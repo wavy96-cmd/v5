@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  ApocalypseSubMode,
   ArkState,
   CharacterPersonalAssets,
   CharacterStartingStats,
@@ -93,6 +94,44 @@ import {
   mergeWithPokemonBuiltInLorebook,
   stripPokemonBuiltInLorebook,
 } from '../data/pokemonBuiltInLorebook';
+import {
+  getHkTriadBuiltInLorebookEntries,
+  HK_TRIAD_BUILTIN_LOREBOOK_META,
+  mergeWithHkTriadBuiltInLorebook,
+  stripHkTriadBuiltInLorebook,
+} from '../data/hkTriadBuiltInLorebook';
+import {
+  ESPORTS_BUILTIN_LOREBOOK_META,
+  getEsportsBuiltInLorebookEntries,
+  mergeWithEsportsBuiltInLorebook,
+  stripEsportsBuiltInLorebook,
+} from '../data/esportsBuiltInLorebook';
+import {
+  COURT_INTRIGUE_BUILTIN_LOREBOOK_META,
+  getCourtIntrigueBuiltInLorebookEntries,
+  mergeWithCourtIntrigueBuiltInLorebook,
+  stripCourtIntrigueBuiltInLorebook,
+} from '../data/courtIntrigueBuiltInLorebook';
+import {
+  getHunterJujutsuBuiltInLorebookEntries,
+  HUNTER_JUJUTSU_BUILTIN_LOREBOOK_META,
+  mergeWithHunterJujutsuBuiltInLorebook,
+  stripHunterJujutsuBuiltInLorebook,
+} from '../data/hunterJujutsuBuiltInLorebook';
+import {
+  getShowbizBuiltInLorebookEntries,
+  mergeWithShowbizBuiltInLorebook,
+  SHOWBIZ_BUILTIN_LOREBOOK_META,
+  stripShowbizBuiltInLorebook,
+} from '../data/showbizBuiltInLorebook';
+import {
+  APOCALYPSE_BUILTIN_LOREBOOK_META,
+  APOCALYPSE_SUB_MODES,
+  DEFAULT_APOCALYPSE_SUB_MODE,
+  getApocalypseBuiltInLorebookEntries,
+  mergeWithApocalypseBuiltInLorebook,
+  stripApocalypseBuiltInLorebook,
+} from '../data/apocalypseBuiltInLorebook';
 import {
   createDefaultPokemonStarterProfile,
   PokemonLobbyCreatorPanel,
@@ -249,6 +288,11 @@ export function WorldSetupView({
     () => state.world?.pokemonStarter || createDefaultPokemonStarterProfile(),
   );
 
+  // Dedicated Apocalypse 3-Mode Sub-Mode Selector (defaults to Mode 3: Tổng Hợp · Xây Dựng Căn Cứ)
+  const [apocalypseSubMode, setApocalypseSubMode] = useState<ApocalypseSubMode>(
+    () => state.world?.apocalypseSubMode || DEFAULT_APOCALYPSE_SUB_MODE,
+  );
+
   // World Lorebook entries (keyword-activated / SillyTavern compatible)
   const [lorebookEntries, setLorebookEntries] = useState<WorldLorebookEntry[]>(
     () =>
@@ -258,7 +302,19 @@ export function WorldSetupView({
           ? getTuTienBuiltInLorebookEntries()
           : initialGenre === 'pokemon'
             ? getPokemonBuiltInLorebookEntries()
-            : [],
+            : initialGenre === 'hong_kong'
+              ? getHkTriadBuiltInLorebookEntries()
+              : initialGenre === 'esports'
+                ? getEsportsBuiltInLorebookEntries()
+                : initialGenre === 'court_intrigue'
+                  ? getCourtIntrigueBuiltInLorebookEntries()
+                  : initialGenre === 'hunter_jujutsu'
+                    ? getHunterJujutsuBuiltInLorebookEntries()
+                    : initialGenre === 'showbiz'
+                      ? getShowbizBuiltInLorebookEntries()
+                      : initialGenre === 'apocalypse'
+                        ? getApocalypseBuiltInLorebookEntries()
+                        : [],
   );
 
   // Opening scenario & launch mode
@@ -384,19 +440,163 @@ export function WorldSetupView({
     if (nextGenre === 'one_piece') {
       setLorebookEntries((prev) =>
         mergeWithOnePieceBuiltInLorebook(
-          stripPokemonBuiltInLorebook(stripTuTienBuiltInLorebook(prev)),
+          stripApocalypseBuiltInLorebook(
+            stripShowbizBuiltInLorebook(
+              stripHunterJujutsuBuiltInLorebook(
+                stripCourtIntrigueBuiltInLorebook(
+                  stripEsportsBuiltInLorebook(
+                    stripHkTriadBuiltInLorebook(
+                      stripPokemonBuiltInLorebook(stripTuTienBuiltInLorebook(prev)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       );
     } else if (nextGenre === 'xianxia') {
       setLorebookEntries((prev) =>
         mergeWithTuTienBuiltInLorebook(
-          stripPokemonBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripApocalypseBuiltInLorebook(
+            stripShowbizBuiltInLorebook(
+              stripHunterJujutsuBuiltInLorebook(
+                stripCourtIntrigueBuiltInLorebook(
+                  stripEsportsBuiltInLorebook(
+                    stripHkTriadBuiltInLorebook(
+                      stripPokemonBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       );
     } else if (nextGenre === 'pokemon') {
       setLorebookEntries((prev) =>
         mergeWithPokemonBuiltInLorebook(
-          stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripApocalypseBuiltInLorebook(
+            stripShowbizBuiltInLorebook(
+              stripHunterJujutsuBuiltInLorebook(
+                stripCourtIntrigueBuiltInLorebook(
+                  stripEsportsBuiltInLorebook(
+                    stripHkTriadBuiltInLorebook(
+                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (nextGenre === 'hong_kong') {
+      setLorebookEntries((prev) =>
+        mergeWithHkTriadBuiltInLorebook(
+          stripApocalypseBuiltInLorebook(
+            stripShowbizBuiltInLorebook(
+              stripHunterJujutsuBuiltInLorebook(
+                stripCourtIntrigueBuiltInLorebook(
+                  stripEsportsBuiltInLorebook(
+                    stripPokemonBuiltInLorebook(
+                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (nextGenre === 'esports') {
+      setLorebookEntries((prev) =>
+        mergeWithEsportsBuiltInLorebook(
+          stripApocalypseBuiltInLorebook(
+            stripShowbizBuiltInLorebook(
+              stripHunterJujutsuBuiltInLorebook(
+                stripCourtIntrigueBuiltInLorebook(
+                  stripHkTriadBuiltInLorebook(
+                    stripPokemonBuiltInLorebook(
+                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (nextGenre === 'court_intrigue') {
+      setLorebookEntries((prev) =>
+        mergeWithCourtIntrigueBuiltInLorebook(
+          stripApocalypseBuiltInLorebook(
+            stripShowbizBuiltInLorebook(
+              stripHunterJujutsuBuiltInLorebook(
+                stripEsportsBuiltInLorebook(
+                  stripHkTriadBuiltInLorebook(
+                    stripPokemonBuiltInLorebook(
+                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (nextGenre === 'hunter_jujutsu') {
+      setLorebookEntries((prev) =>
+        mergeWithHunterJujutsuBuiltInLorebook(
+          stripApocalypseBuiltInLorebook(
+            stripShowbizBuiltInLorebook(
+              stripCourtIntrigueBuiltInLorebook(
+                stripEsportsBuiltInLorebook(
+                  stripHkTriadBuiltInLorebook(
+                    stripPokemonBuiltInLorebook(
+                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (nextGenre === 'showbiz') {
+      setLorebookEntries((prev) =>
+        mergeWithShowbizBuiltInLorebook(
+          stripApocalypseBuiltInLorebook(
+            stripHunterJujutsuBuiltInLorebook(
+              stripCourtIntrigueBuiltInLorebook(
+                stripEsportsBuiltInLorebook(
+                  stripHkTriadBuiltInLorebook(
+                    stripPokemonBuiltInLorebook(
+                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (nextGenre === 'apocalypse') {
+      setLorebookEntries((prev) =>
+        mergeWithApocalypseBuiltInLorebook(
+          stripShowbizBuiltInLorebook(
+            stripHunterJujutsuBuiltInLorebook(
+              stripCourtIntrigueBuiltInLorebook(
+                stripEsportsBuiltInLorebook(
+                  stripHkTriadBuiltInLorebook(
+                    stripPokemonBuiltInLorebook(
+                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       );
     } else if (genre === 'one_piece') {
@@ -405,6 +605,18 @@ export function WorldSetupView({
       setLorebookEntries((prev) => stripTuTienBuiltInLorebook(prev));
     } else if (genre === 'pokemon') {
       setLorebookEntries((prev) => stripPokemonBuiltInLorebook(prev));
+    } else if (genre === 'hong_kong') {
+      setLorebookEntries((prev) => stripHkTriadBuiltInLorebook(prev));
+    } else if (genre === 'esports') {
+      setLorebookEntries((prev) => stripEsportsBuiltInLorebook(prev));
+    } else if (genre === 'court_intrigue') {
+      setLorebookEntries((prev) => stripCourtIntrigueBuiltInLorebook(prev));
+    } else if (genre === 'hunter_jujutsu') {
+      setLorebookEntries((prev) => stripHunterJujutsuBuiltInLorebook(prev));
+    } else if (genre === 'showbiz') {
+      setLorebookEntries((prev) => stripShowbizBuiltInLorebook(prev));
+    } else if (genre === 'apocalypse') {
+      setLorebookEntries((prev) => stripApocalypseBuiltInLorebook(prev));
     }
     if (genreChanged) {
       clearStaleCharacterFieldsOnContextSwitch({ forceClearAvatar: true });
@@ -519,6 +731,7 @@ export function WorldSetupView({
         state,
         idea: query,
         preferredGenre: genre,
+        ...(genre === 'apocalypse' ? { apocalypseSubMode } : {}),
         lorebookEntries,
         signal: controller.signal,
         onLog: onAppendProxyLog,
@@ -692,6 +905,7 @@ export function WorldSetupView({
     resetNpcDraft();
     setNpcComposerOpen(false);
     setLorebookEntries([]);
+    setApocalypseSubMode(DEFAULT_APOCALYPSE_SUB_MODE);
     setOpeningScenario('');
     setAiStatusNote(null);
   };
@@ -947,6 +1161,7 @@ export function WorldSetupView({
         : {}),
       ...(lorebookEntries.length > 0 ? { lorebook: lorebookEntries } : {}),
       ...(normalizedPokemonStarter ? { pokemonStarter: normalizedPokemonStarter } : {}),
+      ...(genre === 'apocalypse' ? { apocalypseSubMode } : {}),
     };
 
     onStartConfiguredWorld(payload);
@@ -1342,6 +1557,211 @@ export function WorldSetupView({
                 <BookMarked className="h-3.5 w-3.5" />
                 <span>Xem Lorebook</span>
               </button>
+            </div>
+          )}
+
+          {/* Built-in HK Triad 80-90 Lorebook + Hong Kong Triad MVU notice */}
+          {genre === 'hong_kong' && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#1a1118]/85 px-3.5 py-2.5 text-xs ring-1 ring-inset ring-rose-400/30">
+              <div className="min-w-0">
+                <div className="font-semibold text-rose-200">
+                  Đã nhúng sẵn Lorebook Giang Hồ Hồng Kông 80–90 ({HK_TRIAD_BUILTIN_LOREBOOK_META.entryCount} mục) &amp; MVU Cổ Hoặc Tử
+                </div>
+                <div className="mt-0.5 text-[11px] leading-relaxed text-slate-300/90">
+                  Tự kích hoạt Hội Tam Hoàng (Tân Nghĩa An, 14K, Hòa Thắng Hòa, Thủy Phòng, Đại Quyển Bang), địa bàn HK–Ma Cao, vũ khí, xe cộ &amp; dàn mỹ nhân thập niên 80–90. Bạn vẫn có thể nhập thêm file JSON Lorebook riêng ở mục bên dưới.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenSections((prev) => ({ ...prev, lorebook: true }))
+                }
+                className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-rose-500/18 px-2.5 text-[11px] font-semibold text-rose-100 ring-1 ring-inset ring-rose-400/35 transition-colors hover:bg-rose-500/28 whitespace-nowrap"
+              >
+                <BookMarked className="h-3.5 w-3.5" />
+                <span>Xem Lorebook</span>
+              </button>
+            </div>
+          )}
+
+          {/* Built-in LoL Esports 2026 Lorebook (Player & Head Coach) notice */}
+          {genre === 'esports' && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0c1629]/90 px-3.5 py-2.5 text-xs ring-1 ring-inset ring-sky-400/30">
+              <div className="min-w-0">
+                <div className="font-semibold text-sky-200">
+                  Đã nhúng sẵn Lorebook LoL Esports 2026 ({ESPORTS_BUILTIN_LOREBOOK_META.entryCount} mục) · Tuyển Thủ &amp; Head Coach
+                </div>
+                <div className="mt-0.5 text-[11px] leading-relaxed text-slate-300/90">
+                  Tự kích hoạt đầy đủ mùa giải 2026: LCK, LPL, LEC, LCP/VCS, LCS, CBLOL, Fearless Draft, First Stand · MSI 2026 (HLE) · CKTG 2026 (BLG), cùng bảng MVU 5v5 có ảnh tướng LMHT. Bạn vẫn có thể nhập thêm file JSON Lorebook riêng bên dưới.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenSections((prev) => ({ ...prev, lorebook: true }))
+                }
+                className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-sky-500/18 px-2.5 text-[11px] font-semibold text-sky-100 ring-1 ring-inset ring-sky-400/35 transition-colors hover:bg-sky-500/28 whitespace-nowrap"
+              >
+                <BookMarked className="h-3.5 w-3.5" />
+                <span>Xem Lorebook</span>
+              </button>
+            </div>
+          )}
+
+          {/* Built-in Court Intrigue & Beauty Board Lorebook notice */}
+          {genre === 'court_intrigue' && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#1c1311]/90 px-3.5 py-2.5 text-xs ring-1 ring-inset ring-amber-400/30">
+              <div className="min-w-0">
+                <div className="font-semibold text-amber-200">
+                  Đã nhúng sẵn Lorebook Quyền Mưu &amp; Mỹ Nhân Bảng ({COURT_INTRIGUE_BUILTIN_LOREBOOK_META.entryCount} mục) &amp; MVU Cung Đấu
+                </div>
+                <div className="mt-0.5 text-[11px] leading-relaxed text-stone-300/90">
+                  Tự kích hoạt 4 nhóm Mỹ Nhân Bảng (Mẫu Nghi, Khuynh Quốc, Thanh Lan, Dị Vực Tài Nữ), thang phẩm hàm – tước vị, sản nghiệp &amp; mưu lược cổ phong thanh nhã. Bạn vẫn có thể nhập thêm file JSON Lorebook riêng bên dưới.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenSections((prev) => ({ ...prev, lorebook: true }))
+                }
+                className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-amber-500/18 px-2.5 text-[11px] font-semibold text-amber-100 ring-1 ring-inset ring-amber-400/35 transition-colors hover:bg-amber-500/28 whitespace-nowrap"
+              >
+                <BookMarked className="h-3.5 w-3.5" />
+                <span>Xem Lorebook</span>
+              </button>
+            </div>
+          )}
+
+          {/* Built-in Hunter & Urban Jujutsu V2 Lorebook notice */}
+          {genre === 'hunter_jujutsu' && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#131126]/90 px-3.5 py-2.5 text-xs ring-1 ring-inset ring-violet-400/35">
+              <div className="min-w-0">
+                <div className="font-semibold text-violet-200">
+                  Đã nhúng sẵn Lorebook Thợ Săn &amp; Chú Thuật Đô Thị V2 ({HUNTER_JUJUTSU_BUILTIN_LOREBOOK_META.entryCount} mục) &amp; MVU Chú Thuật
+                </div>
+                <div className="mt-0.5 text-[11px] leading-relaxed text-slate-300/90">
+                  Tự kích hoạt quy tắc sáng tạo thuật thức tự chế 3 tầng, 4 hệ thuật thức mẫu, Hắc Thiểm / Khế Ước Ràng Buộc / Triển Khai Lãnh Địa, kho Ma Cụ Đặc Cấp và 5 thế lực ngầm &amp; chính thống. Bạn vẫn có thể nhập thêm file JSON Lorebook riêng bên dưới.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenSections((prev) => ({ ...prev, lorebook: true }))
+                }
+                className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-violet-500/18 px-2.5 text-[11px] font-semibold text-violet-100 ring-1 ring-inset ring-violet-400/40 transition-colors hover:bg-violet-500/28 whitespace-nowrap"
+              >
+                <BookMarked className="h-3.5 w-3.5" />
+                <span>Xem Lorebook</span>
+              </button>
+            </div>
+          )}
+
+          {/* Built-in Showbiz & Real Stars Lorebook notice */}
+          {genre === 'showbiz' && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#1b1224]/90 px-3.5 py-2.5 text-xs ring-1 ring-inset ring-fuchsia-400/35">
+              <div className="min-w-0">
+                <div className="font-semibold text-fuchsia-200">
+                  Đã nhúng sẵn Lorebook Showbiz &amp; Creator Đời Thật ({SHOWBIZ_BUILTIN_LOREBOOK_META.entryCount} mục) &amp; MVU Showbiz
+                </div>
+                <div className="mt-0.5 text-[11px] leading-relaxed text-slate-300/90">
+                  Tự kích hoạt quy tắc dùng 100% sao đời thật (US-UK, K-Pop, C-Biz, V-Pop/Rap Việt, Streamer/TikToker, Tiểu Hồng Thư, NBA/F1/Bóng đá), BXH Billboard/Melon/QQ, Fashion Week &amp; quy trình Drop Brand Streetwear. Bạn vẫn có thể nhập thêm file JSON Lorebook riêng bên dưới.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenSections((prev) => ({ ...prev, lorebook: true }))
+                }
+                className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-fuchsia-500/18 px-2.5 text-[11px] font-semibold text-fuchsia-100 ring-1 ring-inset ring-fuchsia-400/40 transition-colors hover:bg-fuchsia-500/28 whitespace-nowrap"
+              >
+                <BookMarked className="h-3.5 w-3.5" />
+                <span>Xem Lorebook</span>
+              </button>
+            </div>
+          )}
+
+          {/* Built-in Apocalypse V2 Lorebook notice + 3-Mode Selector */}
+          {genre === 'apocalypse' && (
+            <div className="mt-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#1f1512]/92 px-3.5 py-2.5 text-xs ring-1 ring-inset ring-amber-400/35">
+                <div className="min-w-0">
+                  <div className="font-semibold text-amber-200">
+                    Đã nhúng sẵn Lorebook Mạt Thế V2 ({APOCALYPSE_BUILTIN_LOREBOOK_META.entryCount} mục) &amp; MVU Sinh Tồn – Căn Cứ
+                  </div>
+                  <div className="mt-0.5 text-[11px] leading-relaxed text-slate-300/90">
+                    Tự kích hoạt Dị năng đa hệ (Không Gian/Thời Gian, Cơ Giới, Tử Linh, Tâm Linh, Khái Niệm), thang tiến hóa Tinh Hạch Cấp 1–7, Xây dựng Căn cứ 4 hạng mục, Xe Bọc Thép, Chu kỳ Thiên tai &amp; 5 nhu yếu phẩm thiết yếu. Bạn vẫn có thể nhập thêm file JSON Lorebook riêng bên dưới.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenSections((prev) => ({ ...prev, lorebook: true }))
+                  }
+                  className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-amber-500/18 px-2.5 text-[11px] font-semibold text-amber-100 ring-1 ring-inset ring-amber-400/40 transition-colors hover:bg-amber-500/28 whitespace-nowrap"
+                >
+                  <BookMarked className="h-3.5 w-3.5" />
+                  <span>Xem Lorebook</span>
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-[#141110]/90 p-3 ring-1 ring-inset ring-white/[0.08]">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-200/90">
+                    Chọn Chế Độ Mạt Thế (3 Chế Độ Tự Chọn)
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    Tự động đồng bộ vào Prompt AI &amp; Bảng MVU
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {APOCALYPSE_SUB_MODES.map((mode) => {
+                    const isActive = apocalypseSubMode === mode.id;
+                    const accentClass =
+                      mode.id === 'ability_evolution'
+                        ? isActive
+                          ? 'bg-violet-500/18 ring-violet-400/65 text-violet-100 shadow-[0_0_18px_-6px_rgba(167,139,250,0.45)]'
+                          : 'bg-white/[0.025] ring-white/[0.08] text-slate-200 hover:bg-white/[0.05] hover:ring-violet-400/35'
+                        : mode.id === 'hardcore_survival'
+                          ? isActive
+                            ? 'bg-rose-500/18 ring-rose-400/65 text-rose-100 shadow-[0_0_18px_-6px_rgba(251,113,133,0.45)]'
+                            : 'bg-white/[0.025] ring-white/[0.08] text-slate-200 hover:bg-white/[0.05] hover:ring-rose-400/35'
+                          : isActive
+                            ? 'bg-amber-500/18 ring-amber-400/65 text-amber-100 shadow-[0_0_18px_-6px_rgba(251,191,36,0.45)]'
+                            : 'bg-white/[0.025] ring-white/[0.08] text-slate-200 hover:bg-white/[0.05] hover:ring-amber-400/35';
+                    const badgeClass =
+                      mode.id === 'ability_evolution'
+                        ? 'bg-violet-500/20 text-violet-200 ring-violet-400/35'
+                        : mode.id === 'hardcore_survival'
+                          ? 'bg-rose-500/20 text-rose-200 ring-rose-400/35'
+                          : 'bg-amber-500/20 text-amber-200 ring-amber-400/35';
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => setApocalypseSubMode(mode.id)}
+                        className={`flex flex-col items-start rounded-xl p-2.5 text-left ring-1 ring-inset transition-all ${accentClass}`}
+                      >
+                        <div className="flex w-full items-center justify-between gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider opacity-85">
+                            {mode.shortLabel}
+                          </span>
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${badgeClass}`}
+                          >
+                            {isActive ? 'Đang chọn' : mode.badge}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 text-xs font-bold leading-snug">
+                          {mode.title}
+                        </div>
+                        <div className="mt-1 text-[11px] leading-relaxed text-slate-300/85">
+                          {mode.subtitle}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 

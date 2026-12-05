@@ -72,6 +72,378 @@ export const DRAMA_LEVEL_OPTIONS: Array<{
 
 export const WORLD_GENRE_PRESETS: WorldGenrePreset[] = [
   {
+    id: 'hong_kong',
+    label: 'Giang Hồ Hồng Kông',
+    shortDesc:
+      'Hồng Kông thập niên 80–90, nghĩa khí anh em, phân chia địa bàn & bến cảng neon',
+    usesEraLabel: true,
+    timeHint:
+      'Gợi ý mốc Hồng Kông thập niên 80–90 (VD: Hồng Kông 1994 · Đêm mưa neon Vượng Giác)',
+    defaultClock: {
+      year: 1994,
+      month: 10,
+      day: 18,
+      hour: 22,
+      minute: 30,
+      eraLabel: 'Hồng Kông 1994 · Đêm Neon Cửu Long',
+    },
+    defaultDramaLevel: 'balanced',
+    placeholders: {
+      worldName: 'VD: Đêm Neon Cửu Long · Phong Vân Vượng Giác 1994',
+      setting:
+        'VD: Hồng Kông thập niên 80–90 rực rỡ biển hiệu neon, trà lâu dimsum khuya nghi ngút khói, hộp đêm Đồng La Loan, phố chợ Vượng Giác, bến phà Tiêm Sa Chủy nơi Hồng Hưng, Đông Tinh và Hòa Liên Thắng chia nhau từng tấc địa bàn dưới ánh mắt dè chừng của tổ trọng án O记 và ICAC...',
+      rules:
+        'VD: Trọng nghĩa khí huynh đệ, tôn trọng quy củ xã đoàn (Tứ Cửu → Thảo Hài → Bạch Chỉ Phiến → Hồng Côn → Phó Sơn Chủ → Long Đầu); mọi chuyện có thể giải quyết trên bàn trà hoặc bàn tiệc trước khi động thủ; tiền bạc HK$, địa bàn, sản nghiệp và sự chú ý của O记 / ICAC đều có nhân quả thực tế; giữ chất điện ảnh TVB / Cổ Hoặc Tử sống động, không máu me u ám cực đoan.',
+      atmosphere:
+        'VD: Rực rỡ đèn neon, bụi bặm đời thường pha nghĩa khí huynh đệ và kịch tính điện ảnh TVB 80–90',
+      eraLabel: 'VD: Hồng Kông 1994 · Mùa thu Cửu Long',
+      mcRole: 'VD: Tân binh Tứ Cửu mới gia nhập Hồng Hưng / Đường chủ trẻ Đồng La Loan',
+      mcDesc:
+        'VD: Mặc áo khoác da đen cũ, đeo đồng hồ thép, nhanh trí, trọng nghĩa khí, giỏi ứng biến trên bàn tiệc lẫn ngoài phố.',
+      openingScenario:
+        'VD: 22h30 tại trà lâu đêm khuya ở Vượng Giác, hơi nước xửng há cảo quyện khói thuốc mờ ảo, tiếng nhạc Quảng Đông vang lên từ chiếc radio cũ khi đàn anh đẩy chén trà nóng về phía bạn trước giờ đi tiếp quản quán bar mới.',
+    },
+    quickIdeas: [
+      'Tân binh Tứ Cửu mới gia nhập Hồng Hưng ở Vượng Giác',
+      'Đường chủ trẻ tiếp quản hộp đêm Đồng La Loan',
+      'Trà lâu đêm khuya ở Tiêm Sa Chủy trước giờ đàm phán',
+    ],
+    starterTemplate: {
+      worldName: 'Đêm Neon Cửu Long · Phong Vân Cảng Thơm 1994',
+      setting:
+        'Hồng Kông năm 1994 — mùa thu ẩm gió biển, hàng nghìn bảng hiệu neon chữ Hoa đỏ rực và xanh lam treo san sát dọc phố Nathan ở Vượng Giác, khu hộp đêm náo nhiệt Đồng La Loan, bến cảng Tiêm Sa Chủy và các quán trà lâu mở thâu đêm ở Du Ma Địa. Dưới lớp vỏ phồn hoa là cuộc phân chia địa bàn giằng co giữa ba đại xã đoàn Hồng Hưng, Đông Tinh và Hòa Liên Thắng, trong khi tổ trọng án O记 (OCTB) và ủy ban chống tham nhũng ICAC luôn rình rập từng bước đi.',
+      rules:
+        'Thứ bậc xã đoàn rõ ràng từ Tứ Cửu → Thảo Hài → Bạch Chỉ Phiến → Hồng Côn → Phó Sơn Chủ → Long Đầu. Làm ăn dựa trên chữ tín, nghĩa khí anh em, sản nghiệp thực tế (quán bar, hộp đêm, sòng bài, bãi xe, trà lâu) và dòng tiền HK$. Tránh bạo lực máu me u ám cực đoan — ưu tiên nhịp sống bụi bặm đời thường (ăn đêm trà lâu, lái xe độ dạo phố, tiệc mừng anh em) đan xen đấu trí bàn tiệc và va chạm địa bàn chuẩn chất phim TVB / Cổ Hoặc Tử thập niên 80–90.',
+      atmosphere:
+        'Điện ảnh Hồng Kông 80–90, đèn neon ướt mưa, nghĩa khí huynh đệ ấm nóng pha kịch tính tranh đoạt địa bàn.',
+      dramaLevel: 'balanced',
+      mc: {
+        name: 'Trần Gia Hào',
+        pronoun: 'Tôi',
+        role: 'Tân binh Tứ Cửu · Chi nhánh Vượng Giác (Hồng Hưng)',
+        description:
+          'Thanh niên 23 tuổi nhanh nhẹn, mặc sơ mi hoa mở cổ khoác ngoài chiếc áo gió đen, ăn nói khéo léo nhưng đụng chuyện anh em thì không lùi bước; biết nhìn người, giỏi xoay xở ngoài phố và giữ đầu lạnh khi đàm phán.',
+        absentAtStart: false,
+      },
+      npcs: [
+        {
+          name: 'Anh Bảy (Lục Chấn Bang)',
+          role: 'Hồng Côn · Đường chủ Vượng Giác (Hồng Hưng)',
+          personality:
+            'Bề ngoài xởi lởi thích ăn dimsum khuya và pha trà Phổ Nhĩ, nhưng mắt sắc như dao, cực trọng chữ tín và sẵn sàng chống lưng cho đàn em biết điều.',
+          appearance:
+            'U40 phong trần, áo sơ mi lụa tối màu, cổ tay đeo đồng hồ Rolex thép, nụ cười nửa hiền nửa giang hồ.',
+          initialLocation: 'Trà lâu Kim Long · Vượng Giác',
+          initialMood: 'Điềm tĩnh',
+        },
+        {
+          name: 'A Kiệt (Lương Vĩ Kiệt)',
+          role: 'Huynh đệ đồng môn · Tay lái xe độ ở Du Ma Địa',
+          personality:
+            'Nhiệt tình, nói nhiều, mê xe độ và nhạc Beyond, sẵn sàng phóng xe tới ứng cứu anh em bất kể nửa đêm.',
+          appearance:
+            'Tóc vuốt keo kiểu 90s, áo thun trắng khoác áo bò bạc màu, luôn giắt bật lửa Zippo và chùm chìa khóa xe bên hông.',
+          initialLocation: 'Cửa trà lâu Kim Long · Vượng Giác',
+          initialMood: 'Hào hứng',
+        },
+        {
+          name: 'Chị Mười Ba (Thẩm Lệ Quỳnh)',
+          role: 'Bà chủ hộp đêm Phượng Hoàng · Đồng La Loan',
+          personality:
+            'Sắc sảo, duyên dáng, giỏi giao tiếp giữa hai bờ hắc bạch, là cầu nối tin tức đắt giá từ Vượng Giác sang đảo Hồng Kông.',
+          appearance:
+            'Đầm lụa đỏ rượu ôm dáng, tóc uốn xoăn sóng cổ điển thập niên 90, giọng nói trầm ấm đầy khí chất.',
+          initialLocation: 'Hộp đêm Phượng Hoàng · Đồng La Loan',
+          initialMood: 'Sắc sảo',
+        },
+      ],
+      openingScenario:
+        '22 giờ 30 phút tối thứ Sáu tại trà lâu Kim Long ở Vượng Giác. Ngoài cửa kính lấm tấm mưa thu, ánh đèn neon xanh đỏ hắt lên mặt đường nhựa ướt bóng và hàng xe taxi đỏ chạy vụt qua. Bên bàn tròn góc trong, hơi nóng từ mấy xửng xíu mại, chân gà tàu xì quyện cùng tiếng nhạc Quảng Đông rè nhẹ từ loa treo tường. Anh Bảy thong thả rót trà Phổ Nhĩ vào chén sứ, đẩy tờ chìa khóa bãi xe đêm và phong bì HK$ 50,000 qua mặt bàn: "Tối nay tụi Đông Tinh hẹn nói chuyện ở cuối phố Nathan, nhưng trước hết cậu dẫn A Kiệt ra tiếp quản bãi xe mới ở ngã tư. Làm cho gọn, đừng để mấy anh O记 có cớ ghé hỏi thăm."',
+    },
+  },
+  {
+    id: 'esports',
+    label: 'Esports · Toàn Chức',
+    shortDesc:
+      'LoL Esports 2026: Tuyển thủ chuyên nghiệp hoặc Head Coach · LCK, LPL, LEC, LCP/VCS & Fearless Draft',
+    usesEraLabel: true,
+    timeHint:
+      'Gợi ý mốc mùa giải LoL Esports 2026 (VD: LCK 2026 · Playoff BO5 Fearless Draft)',
+    defaultClock: {
+      year: 2026,
+      month: 4,
+      day: 18,
+      hour: 18,
+      minute: 30,
+      eraLabel: 'LoL Esports 2026 · Fearless Draft Playoff',
+    },
+    defaultDramaLevel: 'intense',
+    placeholders: {
+      worldName: 'VD: LoL Esports 2026 · Hành Trình Chinh Phục Summoner’s Cup',
+      setting:
+        'VD: Mùa giải Liên Minh Huyền Thoại Chuyên Nghiệp 2026 (LCK, LPL, LEC, LCP/VCS, LCS, CBLOL) với 3 giải quốc tế First Stand · MSI 2026 (HLE vô địch tại Hàn Quốc) · CKTG 2026 (BLG đăng quang tại New York), luật cấm chọn Fearless Draft BO3/BO5 và guồng quay Scrim 12–14h/ngày...',
+      rules:
+        'VD: Hỗ trợ cả 2 vai trò Tuyển thủ hoặc Huấn Luyện Viên Trưởng (Head Coach). Áp dụng luật Fearless Draft (tướng đã chọn ở ván trước bị khóa vĩnh viễn), 5 chỉ số thực chiến (Mechanics · Macro · Champion Pool · Mental · Synergy), phòng Ban/Pick 3 phút trên sân khấu, chuyển nhượng Off-Season và dư luận FMKorea / Hupu / Reddit.',
+      atmosphere:
+        'VD: Chân thực, kịch tính sân khấu LoL Park / LPL Arena, sắc bén đấu trí Ban/Pick Fearless Draft và áp lực truyền thông chuyên nghiệp',
+      eraLabel: 'VD: LCK Mùa Xuân 2026 · Playoff BO5 (Fearless Draft)',
+      mcRole: 'VD: Tuyển thủ Đường Giữa dự bị / Head Coach (HLV Trưởng) / Tân binh Thách Đấu Hàn',
+      mcDesc:
+        'VD: Tuyển thủ 19 tuổi bể tướng rộng (Azir, Orianna, Ahri, Sylas) hoặc Head Coach sắc bén cầm tablet đọc vị Ban/Pick Fearless Draft và quản lý đội hình 5 người.',
+      openingScenario:
+        'VD: Hậu trường LoL Park Seoul, tỷ số BO5 Fearless Draft đang hòa 2–2 và nhạc nền "Silver Scrapes" vừa vang lên. 40 vị tướng đã bị khóa ở 4 ván trước — chỉ còn 3 phút Ban/Pick cho ván 5 quyết định...',
+    },
+    quickIdeas: [
+      'Head Coach dẫn dắt đội tuyển LCK/LPL chinh phục Fearless Draft BO5',
+      'HLV trưởng tái thiết đội hình trẻ LCP/VCS vươn ra CKTG 2026',
+      'Tuyển thủ dự bị lật kèo ván 5 Fearless Draft (Silver Scrapes)',
+      'Tân binh leo Top 1 Thách Đấu Hàn lọt mắt xanh T1, Gen.G hoặc BLG',
+    ],
+    starterTemplate: {
+      worldName: 'LoL Esports 2026 · Đại Chiến Fearless Draft',
+      setting:
+        'Mùa giải Liên Minh Huyền Thoại Chuyên Nghiệp 2026 đang bước vào giai đoạn Playoff BO5 áp dụng thể thức Fearless Draft khốc liệt. Tại nhà thi đấu LoL Park (Seoul), không khí đang sôi sục trước loạt trận quyết định tấm vé bước tới sân khấu quốc tế (First Stand / MSI 2026 / CKTG 2026). Bên ngoài là hàng nghìn cổ động viên, dàn bình luận viên phân tích chuyên sâu cùng làn sóng bàn tán nóng rực trên FMKorea, Hupu và Reddit.',
+      rules:
+        'Thi đấu 5v5 chuẩn LoL Esports 2026 (không yếu tố hư cấu): Phòng Ban/Pick 3 phút trên sân khấu tuân thủ luật Fearless Draft (tướng đã chọn ở các ván trước bị khóa vĩnh viễn); 3 nhịp cao trào trong trận (Đi đường & Sâu Hư Không/Sứ Giả -> Giao tranh Rồng -> Baron/Rồng Ngàn Tuổi). Kết quả dựa trên 5 chỉ số (Mechanics · Macro · Champion Pool · Mental · Synergy), kết hợp đời sống Scrims, VOD Review, chuyển nhượng Off-Season và áp lực truyền thông.',
+      atmosphere:
+        'Chuyên nghiệp, căng như dây đàn trong buồng thi đấu cách âm, đấu trí Ban/Pick sắc lẹm và nhiệt huyết sân khấu LoL Esports thực thụ.',
+      dramaLevel: 'intense',
+      mc: {
+        name: 'Minh Khang (ID: Kairo)',
+        pronoun: 'Tôi',
+        role: 'Tuyển thủ Đường Giữa (Mid) · Tân binh trẻ vừa đôn lên đội hình chính',
+        description:
+          'Tuyển thủ 19 tuổi vừa giữ Top 1 Thách Đấu máy chủ Hàn với bể tướng rộng đáp ứng Fearless Draft (Azir, Orianna, Ahri, Sylas, Yone). Khả năng đi đường micro chắc tay, đảo đường nhịp nhàng cùng Đi Rừng và giữ tâm lý lạnh băng trong các ván 5 Silver Scrapes.',
+        absentAtStart: false,
+      },
+      npcs: [
+        {
+          name: 'HLV Park Jin-woo (Head Coach Jin)',
+          role: 'Huấn luyện viên trưởng · Chỉ đạo Ban/Pick Fearless Draft',
+          personality:
+            'Sắc sảo, thực dụng và am hiểu sâu bể tướng meta 2026, sẵn sàng tung bài dị ván 5 khi đối thủ cạn lựa chọn.',
+          appearance:
+            'Vest tối màu lịch lãm, tay cầm máy tính bảng ghi chi chít biểu đồ bể tướng Fearless Draft và kèo đi đường.',
+          initialLocation: 'Phòng chờ hậu trường · Nhà thi đấu LoL Park',
+          initialMood: 'Tập trung cao độ',
+        },
+        {
+          name: 'Đội trưởng Đi Rừng (ID: Vortex)',
+          role: 'Đi Rừng (Jungle) · Call chính giai đoạn giữa trận',
+          personality:
+            'Kỳ cựu điềm tĩnh, giỏi kiểm soát Sâu Hư Không và căn Trừng Phạt 50-50, luôn bảo vệ tinh thần đàn em trước áp lực truyền thông.',
+          appearance:
+            'Áo khoác đồng phục đội tuyển, tay cầm túi sưởi giữ ấm khớp ngón tay trước giờ lên sân khấu.',
+          initialLocation: 'Phòng chờ hậu trường · Nhà thi đấu LoL Park',
+          initialMood: 'Quyết tâm',
+        },
+        {
+          name: 'Chovy (Jeong Ji-hoon)',
+          role: 'Đường Giữa siêu sao · Gen.G Esports (Đối thủ trực diện)',
+          personality:
+            'Điềm đạm, kỷ luật tuyệt đối trong từng chỉ số lính và góc đứng giao tranh, áp lực đi đường thuộc hàng bậc nhất LCK 2026.',
+          appearance:
+            'Đồng phục đen–vàng kim Gen.G, đeo kính gọng mảnh, phong thái bình thản đầy uy áp trên sân khấu.',
+          initialLocation: 'Khu vực thi đấu Đội Đỏ · Sân khấu LoL Park',
+          initialMood: 'Tự tin',
+        },
+      ],
+      openingScenario:
+        '18 giờ 30 phút tại hậu trường nhà thi đấu LoL Park. Màn hình phát sóng trực tiếp vừa bật giai điệu huyền thoại "Silver Scrapes" — tỷ số loạt BO5 Fearless Draft đang hòa 2–2. Sau 4 ván đấu nghẹt thở, đã có 40 vị tướng bị khóa vĩnh viễn khỏi bể chọn, khiến cả hai ban huấn luyện phải tính toán đến từng quân bài dự phòng cuối cùng. HLV trưởng khép máy tính bảng lại, nhìn thẳng vào bạn giữa tiếng hò reo dội qua lớp cửa cách âm: "Ván 5 quyết định bên Đội Xanh. Bọn họ chắc chắn sẽ nhắm cấm Azir và Orianna của cậu — chuẩn bị tinh thần bước ra sân khấu cho 3 phút Ban/Pick đi."',
+    },
+  },
+  {
+    id: 'hunter_jujutsu',
+    label: 'Thợ Săn · Chú Thuật',
+    shortDesc:
+      'Thợ săn hầm ngục, Chú thuật sư, thuật thức dị năng & nhiệm vụ cấp S',
+    usesEraLabel: true,
+    timeHint:
+      'Gợi ý mốc thời gian đô thị dị năng (VD: Đêm 23:15 · Màn chắn Khu Ga Ngầm Số 4)',
+    defaultClock: {
+      year: 2025,
+      month: 11,
+      day: 7,
+      hour: 22,
+      minute: 45,
+      eraLabel: 'Đêm Đô Thị · Báo Động Cổng Nứt',
+    },
+    defaultDramaLevel: 'intense',
+    placeholders: {
+      worldName: 'VD: Màn Đêm Kết Giới · Hồ Sơ Thợ Săn & Chú Thuật 2025',
+      setting:
+        'VD: Ban ngày là đô thị hiện đại nhộn nhịp với tàu điện, quán mì khuya và tòa nhà văn phòng; ban đêm lại mở ra những Cổng Hầm Ngục xanh thẫm và Màn Chắn thanh tẩy Chú Linh, nơi Hiệp hội Thợ Săn và Cao Chuyên Chú Thuật điều động các tổ đội cấp E → S / Đặc Cấp bảo vệ thành phố...',
+      rules:
+        'VD: Phân cấp rõ từ Cấp E → D → C → B → A → Cấp S / Đặc Cấp cho cả Thợ săn/Chú thuật sư lẫn Cổng hầm ngục/Chú linh; chiến đấu dựa trên Hệ Thuật thức/Dị năng, Triển khai Lãnh địa, tiêu hao Ma lực/Chú lực và nguy cơ tăng Chỉ số Ô nhiễm/Hắc hóa nếu lạm dụng năng lực cấm hoặc dính chú độc.',
+      atmosphere:
+        'VD: Tương phản sắc nét giữa đời sống đô thị hiện đại ban ngày và nhịp chiến đấu siêu nhiên lạnh sắc, bùng nổ thuật thức ban đêm',
+      eraLabel: 'VD: Đêm 22:45 · Khu Phong Tỏa Ga Ngầm',
+      mcRole: 'VD: Thợ săn cấp E mới thức tỉnh / Học viên Chú thuật cao chuyên / Đội trưởng đội cơ động',
+      mcDesc:
+        'VD: Khoác áo đồng phục tác chiến tối màu, ánh mắt sắc lạnh, sở hữu thuật thức dị năng đặc biệt và khả năng kiểm soát ma lực tinh vi.',
+      openingScenario:
+        'VD: 22h45 trong đường hầm tàu điện cũ bị phong tỏa bởi Màn Chắn đen kịt, máy đo ma lực bất ngờ nhảy vọt từ Cấp D lên Cấp A khi cánh cửa đá thứ hai của Hầm Ngục Kép từ từ hé mở.',
+    },
+    quickIdeas: [
+      'Thợ săn cấp E thức tỉnh năng lực ẩn trong hầm ngục kép',
+      'Học viên Chú thuật cao chuyên đi thanh tẩy chú linh đêm',
+      'Đội trưởng đội cơ động phong tỏa cổng nứt không gian',
+    ],
+    starterTemplate: {
+      worldName: 'Màn Chắn Đêm Nay · Thợ Săn & Chú Thuật Đô Thị',
+      setting:
+        'Thành phố cảng hiện đại năm 2025 — ban ngày tràn ngập ánh nắng, quán cà phê góc phố và nhịp sống bình yên, nhưng từ sau 22 giờ đêm, các Cổng Nứt Không Gian và vùng tụ chú khí liên tục xuất hiện tại nhà ga cũ, bệnh viện bỏ hoang và khu cảng container. Hiệp hội Thợ Săn phối hợp cùng Học viện Chú Thuật Cao Chuyên bí mật dựng Màn Chắn tách biệt dân thường, điều động các tổ đội từ Cấp E đến Cấp S / Đặc Cấp đi chinh phạt hầm ngục và thanh tẩy chú linh.',
+      rules:
+        'Thang cấp bậc nghiêm ngặt: Cấp E → Cấp D → Cấp C → Cấp B → Cấp A → Cấp S → Đặc Cấp. Mọi giao tranh đều tiêu hao Ma lực / Chú lực thực tế, phụ thuộc vào khắc chế Thuật thức, Ma cụ đặc chế, phối hợp tổ đội và khả năng Triển khai Lãnh địa ở cảnh giới cao. Sử dụng sức mạnh vượt ngưỡng hoặc tiếp xúc lâu với chú linh cấp cao sẽ đẩy Chỉ số Ô nhiễm / Hắc hóa tăng lên, đòi hỏi thanh lọc hoặc giữ vững tâm trí.',
+      atmosphere:
+        'Đời sống đô thị ấm áp ban ngày đối lập hoàn toàn với những trận chiến thuật thức sắc lạnh, nghẹt thở dưới ánh đèn đường và kết giới đen ban đêm.',
+      dramaLevel: 'intense',
+      mc: {
+        name: 'Tống Dạ',
+        pronoun: 'Tôi',
+        role: 'Thợ Săn Cấp E (vừa thức tỉnh dị năng ẩn) · Tổ Cơ Động Đêm',
+        description:
+          'Thanh niên 21 tuổi từng chật vật ở đáy bảng Cấp E vì lượng ma lực bẩm sinh thấp, mặc áo khoác tác chiến đen cũ giắt con dao ma thạch sứt lưỡi; sau biến cố Hầm Ngục Kép vừa thức tỉnh thuật thức ẩn hệ Ảnh Khắc cho phép đọc luồng chú lực và khắc ấn cắt đứt kết giới.',
+        absentAtStart: false,
+      },
+      npcs: [
+        {
+          name: 'Hàn Thanh Vy',
+          role: 'Chú Thuật Sư Cấp A · Đội trưởng Đội Thanh Tẩy Khu Đông',
+          personality:
+            'Bề ngoài lạnh lùng, nguyên tắc khi làm nhiệm vụ, nhưng ngoài giờ tác chiến lại rất chuộng ăn mì cay đêm và cực kỳ che chở đàn em.',
+          appearance:
+            'Áo khoác dài đen cổ đứng của Hiệp hội, tóc buộc đuôi ngựa gọn gàng, bên hông đeo thanh đoản kiếm chú cụ bọc vải bùa trắng.',
+          initialLocation: 'Cửa Màn Chắn · Ga Tàu Điện Ngầm Số 4',
+          initialMood: 'Cảnh giác',
+        },
+        {
+          name: 'Lục Minh Khải',
+          role: 'Thợ Săn Cấp C · Hỗ trợ Kết giới & Ma cụ',
+          personality:
+            'Vui tính, nói nhiều để xua tan căng thẳng trước cổng hầm ngục, giỏi chế tạo bùa trinh sát và đo chỉ số ma lực.',
+          appearance:
+            'Đeo kính gọng đen, mặc áo hoodie bên trong áo giáp sợi ma thạch, tay luôn cầm máy quét sóng chú lực.',
+          initialLocation: 'Trạm phong tỏa tạm thời · Ga Số 4',
+          initialMood: 'Lo lắng',
+        },
+        {
+          name: 'Bạch Cửu Tiêu',
+          role: 'Thợ Săn Đặc Cấp · Cố vấn Chiến thuật Hiệp hội',
+          personality:
+            'Tùy hứng, nụ cười khó đoán, luôn xuất hiện đúng lúc tình thế vượt ngoài tầm kiểm soát và để mắt đến những dị năng giả đặc biệt.',
+          appearance:
+            'Áo sơ mi đen mở cúc cổ, mắt ánh sắc lam nhạt mỗi khi kích hoạt chú lực, phong thái nhàn nhã đầy áp lực.',
+          initialLocation: 'Tầng thượng đối diện khu phong tỏa Ga Số 4',
+          initialMood: 'Hứng thú',
+        },
+      ],
+      openingScenario:
+        '22 giờ 45 phút tại Ga Tàu Điện Ngầm Số 4 vừa đóng cửa đón khách. Một màn sương đen đặc quánh buông xuống toàn bộ khu nhà ga — Màn Chắn phong tỏa đã được dựng lên để ngăn dân thường tiếp cận. Đáng lẽ đây chỉ là một Cổng Hầm Ngục Cấp D thông thường để đội thu gom ma thạch, nhưng chiếc máy quét trên tay Lục Minh Khải bỗng rít lên chói tai, kim đo nhảy vọt sang vạch đỏ Cấp B: phía sau hành lang đá ẩm ướt bất ngờ xuất hiện một cánh cổng thứ hai tỏa ra hàn khí tím sẫm của Chú Linh. Hàn Thanh Vy rút thanh đoản kiếm chú cụ, quay lại nhìn bạn đang siết chặt con dao găm trong tay: "Chỉ số ô nhiễm đang tăng nhanh! Tống Dạ, giữ khoảng cách và đọc luồng chú lực phía trước — trong kia có thứ không nằm trong hồ sơ của Hiệp hội."',
+    },
+  },
+  {
+    id: 'court_intrigue',
+    label: 'Quyền Mưu · Cung Đấu',
+    shortDesc:
+      'Tranh đấu hậu trạch, chốn quan trường, thương chiến gia tộc & mưu lược triều đình',
+    usesEraLabel: true,
+    timeHint:
+      'Gợi ý Niên hiệu, tiết khí & giờ canh cổ đại để đồng bộ lịch triều hội, yến tiệc và mùa thu tô sản nghiệp',
+    defaultClock: {
+      year: 1068,
+      month: 9,
+      day: 18,
+      hour: 19,
+      minute: 30,
+      eraLabel: 'Năm Vĩnh Hòa thứ 9 · Tiết Thu Phân · Giờ Tuất',
+    },
+    defaultDramaLevel: 'balanced',
+    placeholders: {
+      worldName: 'VD: Phủ Định Quốc Công — Sóng Ngầm Kinh Thành',
+      setting:
+        'VD: Kinh thành phồn hoa giữa triều đại thái bình bề ngoài nhưng sóng ngầm cuộn chảy nơi hậu trạch thế gia, lục cung thâm sâu và bàn cờ tranh trữ triều đình...',
+      rules:
+        'VD: Tôn ti đích – thứ, phẩm hàm quan trường – hậu cung và lễ giáo gia tộc vô cùng nghiêm ngặt; thắng bại nằm ở mưu lược, chứng cứ, quản lý gia sản/của hồi môn, lòng người và sự cân bằng phe phái chứ không dùng võ công đánh đấm.',
+      atmosphere:
+        'VD: Cổ phong nhã nhặn, thâm trầm sâu lắng, hương trầm lặng lẽ giữa ánh đèn lồng hành lang sâu',
+      eraLabel: 'VD: Năm Vĩnh Hòa thứ 9 · Tiết Thu Phân · Đêm Yến Tiệc',
+      mcRole:
+        'VD: Thứ nữ/Thứ tử phủ Quốc Công / Phi tần mới nhập cung / Mưu sĩ trẻ Đông Cung',
+      mcDesc:
+        'VD: Phong thái ôn hòa điềm đạm, ăn mặc thanh nhã đúng quy củ, lời nói kín kẽ chừng mực nhưng mắt nhìn thấu sổ sách và tâm tư người đối diện.',
+      openingScenario:
+        'VD: Giờ Tuất đêm Thu Phân, trước thềm thọ yến Lão Thái Quân ba ngày, quyển sổ chi tiêu điền trang Giang Nam bị sai lệch bất ngờ được đưa thẳng tới án thư của bạn...',
+    },
+    quickIdeas: [
+      'Thứ nữ/Thứ tử phủ Quốc Công tự lập mưu sinh giữa sóng gió nội trạch',
+      'Vị phi tần mới nhập cung từng bước giữ mình nơi hậu cung',
+      'Mưu sĩ trẻ bước vào bàn cờ tranh đoạt ngôi vị Đông Cung',
+    ],
+    starterTemplate: {
+      worldName: 'Phủ Định Quốc Công — Trùng Điệp Nội Trạch',
+      setting:
+        'Kinh thành Trường Ninh thời Vĩnh Hòa phồn hoa thanh nhã, nơi các thế gia huân quý, hậu cung thâm sâu và sáu bộ triều đình đan cài lợi ích bằng hôn nhân, điền trang và cửa hiệu tơ lụa. Phủ Định Quốc Công ngoài mặt lễ nghi mẫu mực, bên trong lại ngầm chia rẽ giữa Chính viện của Đích Mẫu, các phòng thứ xuất và những mắt xích nối thẳng vào bàn cờ Đông Cung.',
+      rules:
+        'Cốt truyện xoay quanh lễ nghi, tâm cơ, lời nói ẩn ý, quản lý của hồi môn/ngân phiếu/ruộng đất/cửa hiệu và bố cục mưu lược nhiều bước chuẩn Minh Lan Truyện / Lang Gia Bảng. Không dùng võ công siêu nhiên hay đánh đấm phô trương; mọi nước cờ đều cần giữ thể diện, chứng cứ xác thực và mạng lưới tâm phúc kín đáo.',
+      atmosphere:
+        'Cổ phong nhã nhặn, thâm trầm, tinh tế — tiếng quân cờ chạm khay gỗ, mùi trà Long Tỉnh và sóng ngầm sau từng nụ cười ôn hòa',
+      dramaLevel: 'balanced',
+      mc: {
+        name: 'Thẩm Thanh Hòa',
+        pronoun: 'ta',
+        role: 'Thứ nữ phủ Định Quốc Công vừa được Lão Thái Quân giao tạm giữ sổ sách viện Tây',
+        description:
+          '18 tuổi, khoác áo lụa xanh ngọc nhạt thêu cành lan mảnh, tính tình điềm đạm biết ẩn nhẫn, tinh thông sổ sách bàn tính, lễ nghi chuẩn mực và giỏi đọc vị ẩn ý sau lời người khác.',
+        absentAtStart: false,
+      },
+      npcs: [
+        {
+          name: 'Trịnh Thị (Quốc Công Phu Nhân)',
+          role: 'Đích Mẫu · Chủ mẫu chưởng quản nội vụ phủ Định Quốc Công',
+          personality:
+            'Bề ngoài đoan trang rộng lượng, thực chất tính toán sâu sắc, rất coi trọng thể diện chính thất và lợi ích của đích tử.',
+          appearance:
+            'Áo gấm đỏ thẫm thêu hoa mẫu đơn chỉ vàng, cài trâm ngọc phỉ thúy, ánh mắt sắc lạnh khi khẽ nhấp trà.',
+          initialLocation: 'Chính sảnh Tùng Hạc Đường',
+          initialMood: 'Điềm tĩnh',
+        },
+        {
+          name: 'Thẩm Minh Huy',
+          role: 'Đích trưởng tử · Hàn Lâm Viện Biên Tu',
+          personality:
+            'Nho nhã, cẩn trọng, có chí tiến thủ nơi quan trường nhưng không muốn nội trạch sinh loạn làm ảnh hưởng thanh danh phủ.',
+          appearance:
+            'Trường bào lam sẫm cổ đứng, cầm quạt xếp đề thơ, cử chỉ khoan thai đúng mực.',
+          initialLocation: 'Thư phòng Thanh Phong',
+          initialMood: 'Trầm ngâm',
+        },
+        {
+          name: 'Tô Ma Ma',
+          role: 'Quản sự lão luyện bên cạnh Lão Thái Quân',
+          personality:
+            'Khôn khéo, kín miệng, hiểu rõ từng góc khuất trong phủ suốt ba mươi năm qua và âm thầm nâng đỡ người biết điều.',
+          appearance:
+            'Áo vải lụa nâu sẫm gọn gàng, tóc búi tròn cài trâm bạc mộc, giọng nói nhỏ nhẹ nhưng đầy sức nặng.',
+          initialLocation: 'Thọ Khang Viện',
+          initialMood: 'Chừng mực',
+        },
+        {
+          name: 'Tiểu Đào',
+          role: 'Nha hoàn thân cận · Tâm phúc của nhân vật chính',
+          personality:
+            'Trung thành tuyệt đối, lanh lợi nhớ dai, thạo nghe ngóng tin tức từ phòng bếp và các tiểu viện.',
+          appearance:
+            'Áo ngắn xanh cốm gọn gàng, tóc vấn hai búi nhỏ, luôn mang theo sổ ghi chép nhỏ bên mình.',
+          initialLocation: 'Trúc Lâm Tiểu Viện',
+          initialMood: 'Cảnh giác',
+        },
+      ],
+      openingScenario:
+        'Giờ Tuất đêm Thu Phân năm Vĩnh Hòa thứ 9, sương lạnh bắt đầu đọng trên hàng trúc ngoài Trúc Lâm Tiểu Viện. Chỉ còn ba ngày nữa là thọ yến lục tuần của Lão Thái Quân với khách khứa từ cả phủ Thái Sư lẫn người của Đông Cung tới dự, vậy mà hai quyển sổ thu tô điền trang Giang Nam vừa chuyển về lại hụt mất đúng sáu trăm lạng bạc — trùng khớp một cách kỳ lạ với thời điểm Chính viện vừa mở lời giao việc kiểm kê cho bạn. Tiểu Đào khẽ khép cánh cửa gỗ chạm hoa, đặt tách trà nóng xuống án thư rồi hạ giọng báo: "Tiểu thư, vừa rồi ma ma bên Chính viện lại ghé ngang phòng sổ sách hỏi thăm, còn nghe phong thanh Tiệm Tơ Lụa Phía Nam của di nương năm xưa cũng đang có người ngoài hỏi mua lại khế ước."',
+    },
+  },
+  {
     id: 'slice_of_life',
     label: 'Đời thường',
     shortDesc: 'Gần gũi, ấm áp, nhịp sống hằng ngày',

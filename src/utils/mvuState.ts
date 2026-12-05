@@ -77,13 +77,43 @@ import {
   reconcileMvuSnapshotWuxiaPvc,
 } from './wuxiaPvcEngine';
 
-import type { MvuPokemonMeta, PokemonStarterProfile } from '../types/ark';
+import type {
+  ApocalypseSubMode,
+  MvuApocalypseMeta,
+  MvuCourtMeta,
+  MvuEsportsMeta,
+  MvuHongKongMeta,
+  MvuHunterMeta,
+  MvuPokemonMeta,
+  PokemonStarterProfile,
+} from '../types/ark';
 import {
   buildStarterPokemonMetaFromProfile,
   enforceStarterPokemonLevelOnInitialMeta,
   mergeMvuPokemonMeta,
   sanitizeMvuPokemonMeta,
 } from './pokemonMvuHelper';
+import {
+  mergeMvuHongKongMeta,
+  sanitizeMvuHongKongMeta,
+} from './hongKongMvuHelper';
+import {
+  mergeMvuEsportsMeta,
+  sanitizeMvuEsportsMeta,
+} from './esportsMvuHelper';
+import {
+  mergeMvuHunterMeta,
+  sanitizeMvuHunterMeta,
+} from './hunterMvuHelper';
+import {
+  mergeMvuCourtMeta,
+  sanitizeMvuCourtMeta,
+} from './courtMvuHelper';
+import {
+  mergeMvuApocalypseMeta,
+  sanitizeMvuApocalypseMeta,
+} from './apocalypseMvuHelper';
+import { getApocalypseSubModeMeta } from '../data/apocalypseBuiltInLorebook';
 import {
   clampPokemonLevel,
   computePokemonPowerRank,
@@ -100,7 +130,12 @@ export type MvuGenreFlavor =
   | 'wuxia'
   | 'one_piece'
   | 'showbiz'
-  | 'pokemon';
+  | 'pokemon'
+  | 'hong_kong'
+  | 'esports'
+  | 'hunter_jujutsu'
+  | 'court_intrigue'
+  | 'apocalypse';
 
 export interface MvuEligibility {
   eligible: boolean;
@@ -1780,6 +1815,66 @@ export function getMvuFlavorMeta(flavor: MvuGenreFlavor): MvuFlavorMeta {
       relUnit: 'nhân mạch',
     };
   }
+  if (flavor === 'hong_kong') {
+    return {
+      panelTitle: 'HỒ SƠ GIANG HỒ · CẢNG THƠM 80–90',
+      badgeLabel: 'Hồng Kông',
+      buttonTitle:
+        'Mở Bảng MVU Giang Hồ Hồng Kông (Thứ bậc Xã đoàn, Địa bàn & Sản nghiệp HK$, Huynh đệ & Bang hội, O记 / ICAC)',
+      buttonAriaLabel: 'Mở MVU Giang Hồ Hồng Kông',
+      techUnit: 'kỹ năng',
+      itemUnit: 'sản nghiệp',
+      relUnit: 'huynh đệ',
+    };
+  }
+  if (flavor === 'esports') {
+    return {
+      panelTitle: 'HỒ SƠ TUYỂN THỦ · ESPORTS TOÀN CHỨC',
+      badgeLabel: 'Esports',
+      buttonTitle:
+        'Mở Bảng MVU Esports (Hồ sơ tuyển thủ, 4 chỉ số, Mùa giải & BXH, Đội hình & Chuyển nhượng)',
+      buttonAriaLabel: 'Mở MVU Esports Toàn Chức',
+      techUnit: 'tướng tủ',
+      itemUnit: 'trang bị',
+      relUnit: 'đồng đội',
+    };
+  }
+  if (flavor === 'hunter_jujutsu') {
+    return {
+      panelTitle: 'HỒ SƠ THỢ SĂN · CHÚ THUẬT ĐÔ THỊ',
+      badgeLabel: 'Thợ Săn',
+      buttonTitle:
+        'Mở Bảng MVU Thợ Săn / Chú Thuật (Cấp bậc E→Đặc Cấp, Ma lực & Ô nhiễm, Cổng Hầm Ngục, Ma cụ & Tổ đội)',
+      buttonAriaLabel: 'Mở MVU Thợ Săn và Chú Thuật',
+      techUnit: 'thuật thức',
+      itemUnit: 'ma cụ',
+      relUnit: 'tổ đội',
+    };
+  }
+  if (flavor === 'court_intrigue') {
+    return {
+      panelTitle: 'HỒ SƠ QUYỀN MƯU · CUNG ĐẤU GIA TỘC',
+      badgeLabel: 'Quyền Mưu',
+      buttonTitle:
+        'Mở Bảng MVU Quyền Mưu & Cung Đấu (Phẩm hàm & Thánh sủng/Uy tín, Phe phái & Tâm phúc, Sản nghiệp & Mưu cục)',
+      buttonAriaLabel: 'Mở MVU Quyền Mưu và Cung Đấu',
+      techUnit: 'mưu cục',
+      itemUnit: 'sản nghiệp',
+      relUnit: 'phe phái',
+    };
+  }
+  if (flavor === 'apocalypse') {
+    return {
+      panelTitle: 'HỒ SƠ MẠT THẾ SINH TỒN · 3 CHẾ ĐỘ',
+      badgeLabel: 'Mạt Thế',
+      buttonTitle:
+        'Mở Bảng MVU Mạt Thế Sinh Tồn (Thức tỉnh & Dị năng/Tinh Hạch, Căn cứ 4 hạng mục & Xe bọc thép, Chu kỳ Thiên tai & Nhân lực)',
+      buttonAriaLabel: 'Mở MVU Mạt Thế Sinh Tồn',
+      techUnit: 'dị năng',
+      itemUnit: 'vật tư',
+      relUnit: 'nhân lực',
+    };
+  }
   return {
     panelTitle: 'Ngọc Giản Tu Chân · Tu Tiên & Huyền Huyễn',
     badgeLabel: 'Ngọc Giản',
@@ -1792,6 +1887,21 @@ export function getMvuFlavorMeta(flavor: MvuGenreFlavor): MvuFlavorMeta {
   };
 }
 
+const APOCALYPSE_HINT_RE =
+  /(?:mạt\s*thế|tận\s*thế|tang\s*thi|zombie|tinh\s*hạch|đêm\s*sương\s*đỏ|mưa\s*axit|mùa\s*đông\s*vĩnh\s*cửu|không\s*gian\s*trữ\s*vật|xe\s*bọc\s*thép|căn\s*cứ\s*sinh\s*tồn|thi\s*triều)/i;
+
+const COURT_INTRIGUE_HINT_RE =
+  /(?:quyền\s*mưu|cung\s*đấu|trạch\s*đấu|hậu\s*trạch|hậu\s*cung|nội\s*trạch|thứ\s*nữ|thứ\s*tử|đích\s*mẫu|phi\s*tần|đông\s*cung|quốc\s*công|lang\s*gia\s*bảng|minh\s*lan\s*truyện|của\s*hồi\s*môn|thánh\s*sủng|chốn\s*quan\s*trường|triều\s*đình)/i;
+
+const HUNTER_HINT_RE =
+  /(?:thợ\s*săn\s*(?:hầm\s*ngục|cấp\s*[edcbas]|đặc\s*cấp)|chú\s*thuật|chú\s*linh|thuật\s*thức|triển\s*khai\s*lãnh\s*địa|hầm\s*ngục\s*kép|cổng\s*hầm\s*ngục|cổng\s*nứt\s*không\s*gian|ma\s*cụ|chú\s*cụ|hiệp\s*hội\s*thợ\s*săn|cao\s*chuyên\s*chú\s*thuật)/i;
+
+const ESPORTS_HINT_RE =
+  /(?:\besports?\b|toàn\s*chức\s*cao\s*thủ|đại\s*chiến\s*toàn\s*chức|tuyển\s*thủ\s*chuyên\s*nghiệp|chiến\s*đội|thách\s*đấu|leo\s*rank|\bplayoff\b|\bbo5\b|\bapm\b|liên\s*minh\s*huyền\s*thoại|\blpl\b|\blck\b|\bvcs\b|chung\s*kết\s*thế\s*giới)/i;
+
+const HONG_KONG_HINT_RE =
+  /(?:giang\s*hồ\s*hồng\s*kông|hồng\s*kông|hong\s*kong|cổ\s*hoặc\s*tử|hồng\s*hưng|đông\s*tinh|hòa\s*liên\s*thắng|vượng\s*giác|đồng\s*la\s*loan|tiêm\s*sa\s*chủy|du\s*ma\s*địa|tứ\s*cửu|bạch\s*chỉ\s*phiến|hồng\s*côn|phó\s*sơn\s*chủ|long\s*đầu|o记|\bicac\b)/i;
+
 const POKEMON_HINT_RE =
   /(?:pok[eé]mon|pok[eé]dex|pok[eé]ball|rotom|đại\s*lục\s*liên\s*minh|huấn\s*luyện\s*viên\s*pok[eé]mon|hội\s*quán\s*gym)/i;
 
@@ -1802,7 +1912,6 @@ const MODERN_NON_MVU_GENRES = new Set([
   'slice_of_life',
   'urban',
   'scifi',
-  'apocalypse',
   'fantasy',
 ]);
 
@@ -1847,6 +1956,26 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
   const genre = state.world?.genre;
   const genreLabel = String(state.world?.genreLabel || '').trim();
 
+  if (genre === 'apocalypse' || (!genre && APOCALYPSE_HINT_RE.test(genreLabel))) {
+    return { eligible: true, flavor: 'apocalypse' };
+  }
+
+  if (genre === 'court_intrigue' || (!genre && COURT_INTRIGUE_HINT_RE.test(genreLabel))) {
+    return { eligible: true, flavor: 'court_intrigue' };
+  }
+
+  if (genre === 'hunter_jujutsu' || (!genre && HUNTER_HINT_RE.test(genreLabel))) {
+    return { eligible: true, flavor: 'hunter_jujutsu' };
+  }
+
+  if (genre === 'esports' || (!genre && ESPORTS_HINT_RE.test(genreLabel))) {
+    return { eligible: true, flavor: 'esports' };
+  }
+
+  if (genre === 'hong_kong' || (!genre && HONG_KONG_HINT_RE.test(genreLabel))) {
+    return { eligible: true, flavor: 'hong_kong' };
+  }
+
   if (genre === 'pokemon' || (!genre && POKEMON_HINT_RE.test(genreLabel))) {
     return { eligible: true, flavor: 'pokemon' };
   }
@@ -1881,6 +2010,41 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
   const fullScanText = enabledLorebookText
     ? `${worldCoreText} ${enabledLorebookText}`
     : worldCoreText;
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    APOCALYPSE_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'apocalypse' };
+  }
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    COURT_INTRIGUE_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'court_intrigue' };
+  }
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    HUNTER_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'hunter_jujutsu' };
+  }
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    ESPORTS_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'esports' };
+  }
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    HONG_KONG_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'hong_kong' };
+  }
 
   if (ONE_PIECE_STRONG_HINT_RE.test(fullScanText)) {
     return { eligible: true, flavor: 'one_piece' };
@@ -1922,13 +2086,45 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
   const enabledModules = (state.tawaPreset?.modules || []).filter(
     (m) => m && m.enabled,
   );
+  const hasEnabledCourtModule = enabledModules.some(
+    (m) =>
+      m.id === 'm_style_court_intrigue' ||
+      /quyền\s*mưu|cung\s*đấu/i.test(m.name || ''),
+  );
+  const hasEnabledHunterModule = enabledModules.some(
+    (m) =>
+      m.id === 'm_style_hunter_jujutsu' ||
+      /thợ\s*săn|chú\s*thuật/i.test(m.name || ''),
+  );
+  const hasEnabledEsportsModule = enabledModules.some(
+    (m) =>
+      m.id === 'm_style_esports' ||
+      /esports|toàn\s*chức/i.test(m.name || ''),
+  );
+  const hasEnabledHongKongModule = enabledModules.some(
+    (m) =>
+      m.id === 'm_style_hong_kong' ||
+      /hồng\s*kông|cổ\s*hoặc\s*tử/i.test(m.name || ''),
+  );
   const hasEnabledXianxiaModule = enabledModules.some((m) =>
     /(?:tiên\s*hiệp|tu\s*tiên|xianxia|tu\s*chân)/i.test(m.name || ''),
   );
   const hasEnabledWuxiaModule = enabledModules.some((m) =>
-    /(?:kiếm\s*hiệp|võ\s*lâm|giang\s*hồ|wuxia)/i.test(m.name || ''),
+    /(?:kiếm\s*hiệp|võ\s*lâm|wuxia)/i.test(m.name || ''),
   );
 
+  if (COURT_INTRIGUE_HINT_RE.test(worldCoreText) || hasEnabledCourtModule) {
+    return { eligible: true, flavor: 'court_intrigue' };
+  }
+  if (HUNTER_HINT_RE.test(worldCoreText) || hasEnabledHunterModule) {
+    return { eligible: true, flavor: 'hunter_jujutsu' };
+  }
+  if (ESPORTS_HINT_RE.test(worldCoreText) || hasEnabledEsportsModule) {
+    return { eligible: true, flavor: 'esports' };
+  }
+  if (HONG_KONG_HINT_RE.test(worldCoreText) || hasEnabledHongKongModule) {
+    return { eligible: true, flavor: 'hong_kong' };
+  }
   if (XIANXIA_HINT_RE.test(worldCoreText) || hasEnabledXianxiaModule) {
     return { eligible: true, flavor: 'xianxia' };
   }
@@ -4414,8 +4610,80 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     pokemon = sanitizeMvuPokemonMeta(rawPokemon);
   }
 
+  // Optional Hong Kong 80-90s Triad (Cổ Hoặc Tử · Neon) metadata
+  let hongKong: MvuHongKongMeta | undefined;
+  const rawHongKong =
+    root.hongKong && typeof root.hongKong === 'object'
+      ? (root.hongKong as Record<string, unknown>)
+      : root.hong_kong && typeof root.hong_kong === 'object'
+        ? (root.hong_kong as Record<string, unknown>)
+        : root.triad && typeof root.triad === 'object'
+          ? (root.triad as Record<string, unknown>)
+          : null;
+  if (rawHongKong) {
+    hongKong = sanitizeMvuHongKongMeta(rawHongKong);
+  }
+
+  // Optional Esports · Toàn Chức pro player metadata
+  let esports: MvuEsportsMeta | undefined;
+  const rawEsports =
+    root.esports && typeof root.esports === 'object'
+      ? (root.esports as Record<string, unknown>)
+      : root.esport && typeof root.esport === 'object'
+        ? (root.esport as Record<string, unknown>)
+        : root.proLeague && typeof root.proLeague === 'object'
+          ? (root.proLeague as Record<string, unknown>)
+          : null;
+  if (rawEsports) {
+    esports = sanitizeMvuEsportsMeta(rawEsports);
+  }
+
+  // Optional Hunter & Urban Jujutsu metadata
+  let hunter: MvuHunterMeta | undefined;
+  const rawHunter =
+    root.hunter && typeof root.hunter === 'object'
+      ? (root.hunter as Record<string, unknown>)
+      : root.jujutsu && typeof root.jujutsu === 'object'
+        ? (root.jujutsu as Record<string, unknown>)
+        : root.hunterJujutsu && typeof root.hunterJujutsu === 'object'
+          ? (root.hunterJujutsu as Record<string, unknown>)
+          : null;
+  if (rawHunter) {
+    hunter = sanitizeMvuHunterMeta(rawHunter);
+  }
+
+  // Optional Court Intrigue & Palace/Household Drama metadata
+  let court: MvuCourtMeta | undefined;
+  const rawCourt =
+    root.court && typeof root.court === 'object'
+      ? (root.court as Record<string, unknown>)
+      : root.courtIntrigue && typeof root.courtIntrigue === 'object'
+        ? (root.courtIntrigue as Record<string, unknown>)
+        : root.palace && typeof root.palace === 'object'
+          ? (root.palace as Record<string, unknown>)
+          : root.hauTrach && typeof root.hauTrach === 'object'
+            ? (root.hauTrach as Record<string, unknown>)
+            : null;
+  if (rawCourt) {
+    court = sanitizeMvuCourtMeta(rawCourt);
+  }
+
+  // Optional Apocalypse Survival (3 Sub-Modes) metadata
+  let apocalypse: MvuApocalypseMeta | undefined;
+  const rawApocalypse =
+    root.apocalypse && typeof root.apocalypse === 'object'
+      ? (root.apocalypse as Record<string, unknown>)
+      : root.survival && typeof root.survival === 'object'
+        ? (root.survival as Record<string, unknown>)
+        : root.matThe && typeof root.matThe === 'object'
+          ? (root.matThe as Record<string, unknown>)
+          : null;
+  if (rawApocalypse) {
+    apocalypse = sanitizeMvuApocalypseMeta(rawApocalypse);
+  }
+
   const consolidatedInventory =
-    showbiz || pokemon
+    showbiz || pokemon || hongKong || esports || hunter || court || apocalypse
       ? inventory
       : cleanAndConsolidateMvuInventory(inventory, {
           techniques,
@@ -4435,6 +4703,11 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     !xianxia &&
     !showbiz &&
     !pokemon &&
+    !hongKong &&
+    !esports &&
+    !hunter &&
+    !court &&
+    !apocalypse &&
     !rawPortraitImage &&
     techniques.length === 0 &&
     consolidatedInventory.length === 0 &&
@@ -4458,6 +4731,11 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     ...(xianxia ? { xianxia } : {}),
     ...(showbiz ? { showbiz } : {}),
     ...(pokemon ? { pokemon } : {}),
+    ...(hongKong ? { hongKong } : {}),
+    ...(esports ? { esports } : {}),
+    ...(hunter ? { hunter } : {}),
+    ...(court ? { court } : {}),
+    ...(apocalypse ? { apocalypse } : {}),
     ...(rawPortraitImage ? { portraitImage: rawPortraitImage } : {}),
   };
 
@@ -4469,7 +4747,7 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
       }).snapshot || baseSnapshot
     );
   }
-  if (pokemon) {
+  if (pokemon || hongKong || esports || hunter || court) {
     return baseSnapshot;
   }
   return reconcileMvuSnapshotJianghuRealm(baseSnapshot).snapshot || baseSnapshot;
@@ -5792,15 +6070,26 @@ export function sanitizeTurnsMvuSnapshots(
       turnChanged = true;
     }
 
-    const cleanedRealm = reconcileMvuSnapshotJianghuRealm(working);
-    if (cleanedRealm.changed && cleanedRealm.snapshot) {
-      working = cleanedRealm.snapshot;
-      turnChanged = true;
+    if (
+      !working.hongKong &&
+      !working.esports &&
+      !working.hunter &&
+      !working.pokemon &&
+      !working.showbiz
+    ) {
+      const cleanedRealm = reconcileMvuSnapshotJianghuRealm(working);
+      if (cleanedRealm.changed && cleanedRealm.snapshot) {
+        working = cleanedRealm.snapshot;
+        turnChanged = true;
+      }
     }
 
     if (
       !working.showbiz &&
       !working.pokemon &&
+      !working.hongKong &&
+      !working.esports &&
+      !working.hunter &&
       !working.journal &&
       !working.xianxia &&
       !showbizContext?.isShowbiz
@@ -6147,6 +6436,14 @@ export function mergeMvuSnapshotPreservingHistory(options: {
         pokemonStarter,
       );
       return syncedMeta ? { ...incoming, pokemon: syncedMeta } : incoming;
+    }
+    if (
+      flavor === 'hong_kong' ||
+      flavor === 'esports' ||
+      flavor === 'hunter_jujutsu' ||
+      flavor === 'court_intrigue'
+    ) {
+      return incoming;
     }
     return (
       reconcileMvuSnapshotTechniquesWithLorebook(incoming, flavor, lorebook)
@@ -6786,6 +7083,14 @@ export function mergeMvuSnapshotPreservingHistory(options: {
       : basePrev.portraitImage;
 
   const mergedPokemon = mergeMvuPokemonMeta(basePrev.pokemon, incoming.pokemon);
+  const mergedHongKong = mergeMvuHongKongMeta(basePrev.hongKong, incoming.hongKong);
+  const mergedEsports = mergeMvuEsportsMeta(basePrev.esports, incoming.esports);
+  const mergedHunter = mergeMvuHunterMeta(basePrev.hunter, incoming.hunter);
+  const mergedCourt = mergeMvuCourtMeta(basePrev.court, incoming.court);
+  const mergedApocalypse = mergeMvuApocalypseMeta(
+    basePrev.apocalypse,
+    incoming.apocalypse,
+  );
 
   const combinedSnapshot: MvuSnapshot = {
     destiny: mergedDestiny,
@@ -6802,6 +7107,11 @@ export function mergeMvuSnapshotPreservingHistory(options: {
     ...(mergedXianxia ? { xianxia: mergedXianxia } : {}),
     ...(mergedShowbiz ? { showbiz: mergedShowbiz } : {}),
     ...(mergedPokemon ? { pokemon: mergedPokemon } : {}),
+    ...(mergedHongKong ? { hongKong: mergedHongKong } : {}),
+    ...(mergedEsports ? { esports: mergedEsports } : {}),
+    ...(mergedHunter ? { hunter: mergedHunter } : {}),
+    ...(mergedCourt ? { court: mergedCourt } : {}),
+    ...(mergedApocalypse ? { apocalypse: mergedApocalypse } : {}),
     ...(mergedPortraitImage ? { portraitImage: mergedPortraitImage } : {}),
     ...(carriedDeletedInv.length > 0
       ? { deletedInventoryKeys: carriedDeletedInv }
@@ -6814,7 +7124,14 @@ export function mergeMvuSnapshotPreservingHistory(options: {
   if (flavor === 'showbiz') {
     return finalizeShowbizSnapshot(combinedSnapshot);
   }
-  if (flavor === 'pokemon') {
+  if (
+    flavor === 'pokemon' ||
+    flavor === 'hong_kong' ||
+    flavor === 'esports' ||
+    flavor === 'hunter_jujutsu' ||
+    flavor === 'court_intrigue' ||
+    flavor === 'apocalypse'
+  ) {
     return combinedSnapshot;
   }
 
@@ -7048,8 +7365,17 @@ export function buildMvuSystemPromptDirective(options: {
   turns?: Turn[];
   turnIndex?: number;
   pokemonStarter?: PokemonStarterProfile;
+  apocalypseSubMode?: ApocalypseSubMode;
 }): string {
-  const { flavor, mcName, lorebook, turns, turnIndex, pokemonStarter } = options;
+  const {
+    flavor,
+    mcName,
+    lorebook,
+    turns,
+    turnIndex,
+    pokemonStarter,
+    apocalypseSubMode,
+  } = options;
   const mcLabel = mcName.trim() || 'Nhân vật chính';
   const branchTurnsForShowbiz =
     flavor === 'showbiz' && Array.isArray(turns)
@@ -7093,6 +7419,11 @@ export function buildMvuSystemPromptDirective(options: {
         ...(previousMvu.rumors?.length ? { rumors: previousMvu.rumors } : {}),
         ...(previousMvu.xianxia ? { xianxia: previousMvu.xianxia } : {}),
         ...(previousMvu.pokemon ? { pokemon: previousMvu.pokemon } : {}),
+        ...(previousMvu.hongKong ? { hongKong: previousMvu.hongKong } : {}),
+        ...(previousMvu.esports ? { esports: previousMvu.esports } : {}),
+        ...(previousMvu.hunter ? { hunter: previousMvu.hunter } : {}),
+        ...(previousMvu.court ? { court: previousMvu.court } : {}),
+        ...(previousMvu.apocalypse ? { apocalypse: previousMvu.apocalypse } : {}),
         ...(previousMvu.showbiz
           ? {
               showbiz: {
@@ -7120,10 +7451,633 @@ export function buildMvuSystemPromptDirective(options: {
           ? 'TRẠNG THÁI MVU SHOWBIZ CỦA LƯỢT TRƯỚC (giữ nguyên toàn bộ sản phẩm âm nhạc, hợp đồng, công ty, thương hiệu thời trang, lookbook thiết kế hợp lệ, BXH & Sao, cộng đồng Fan/Fandom, tài sản, gia đình & Bạn Bè còn hiệu lực; chỉ cập nhật những mục thay đổi trong lượt mới):'
           : flavor === 'pokemon'
             ? 'TRẠNG THÁI MÁY POKÉDEX ROTOM CỦA LƯỢT TRƯỚC (giữ nguyên toàn bộ Đội hình 6 con, Kho PC, Pokédex, Huy Hiệu, Ruy Băng, Tín chỉ, Túi đồ & Bạn Bè; chỉ cập nhật những mục thay đổi như HP/EXP/Lv/Tiến hóa/Pokémon mới bắt/Tiền ₽/Địa điểm):'
-            : 'TRẠNG THÁI MVU CỦA LƯỢT TRƯỚC (giữ nguyên dữ liệu cốt lõi còn hợp lệ; chủ động gộp tàn quyển, dọn vật phẩm rác/đã dùng hết và lược bỏ NPC qua đường ở bản đồ cũ):',
+            : flavor === 'hong_kong'
+              ? 'TRẠNG THÁI HỒ SƠ GIANG HỒ HỒNG KÔNG CỦA LƯỢT TRƯỚC (giữ nguyên Thứ bậc Xã đoàn, Uy danh, Nghĩa khí, Địa bàn, Sản nghiệp, Tiền mặt HK$, Huynh đệ thân tín, Quan hệ các xã đoàn & mức cảnh báo O记 / ICAC còn hiệu lực; chỉ cập nhật những mục thay đổi thực tế trong lượt mới):'
+              : flavor === 'esports'
+                ? 'TRẠNG THÁI HỒ SƠ TUYỂN THỦ ESPORTS CỦA LƯỢT TRƯỚC (giữ nguyên ID thi đấu, Vị trí/Tướng tủ, Chiến đội, Tiền lương/Tài trợ, 4 chỉ số, Vòng đấu, Thành tích Thắng–Bại, BXH, Đồng đội, Đối thủ & Diễn đàn Esports còn hiệu lực; chỉ cập nhật những mục thay đổi thực tế trong lượt mới):'
+                : flavor === 'hunter_jujutsu'
+                  ? 'TRẠNG THÁI HỒ SƠ THỢ SĂN & CHÚ THUẬT CỦA LƯỢT TRƯỚC (giữ nguyên Cấp bậc Hiệp hội, Hệ Thuật thức, Lãnh địa, Ma lực/Chú lực, Chỉ số Ô nhiễm, Bảng Nhiệm vụ & Cổng Hầm Ngục, Kho Ma Cụ & Tổ đội còn hiệu lực; chỉ cập nhật những mục thay đổi thực tế trong lượt mới):'
+                  : flavor === 'court_intrigue'
+                    ? 'TRẠNG THÁI HỒ SƠ QUYỀN MƯU & CUNG ĐẤU CỦA LƯỢT TRƯỚC (giữ nguyên Tước vị/Phẩm hàm, Thế lực hậu thuẫn, Chỉ số Uy tín/Thánh sủng, Sơ đồ Phe phái, Danh sách Tâm phúc/Nha hoàn/Mật thám, Sản nghiệp/Của hồi môn & các Mưu cục/Manh mối còn hiệu lực; chỉ cập nhật những mục thay đổi thực tế trong lượt mới):'
+                    : flavor === 'apocalypse'
+                      ? 'TRẠNG THÁI HỒ SƠ MẠT THẾ SINH TỒN CỦA LƯỢT TRƯỚC (giữ nguyên Chế độ chơi, Cấp tiến hóa, Dị năng đa hệ, Không gian trữ vật, Kho Tinh Hạch, Căn cứ 4 hạng mục, Xe Bọc Thép, Kho vật tư sinh tử, Chu kỳ Thiên tai & Nhân lực căn cứ còn hiệu lực; chỉ cập nhật những mục thay đổi thực tế trong lượt mới):'
+                      : 'TRẠNG THÁI MVU CỦA LƯỢT TRƯỚC (giữ nguyên dữ liệu cốt lõi còn hợp lệ; chủ động gộp tàn quyển, dọn vật phẩm rác/đã dùng hết và lược bỏ NPC qua đường ở bản đồ cũ):',
         JSON.stringify(promptSafePrevMvu),
       ].join('\n')
     : 'Lượt này là khởi đầu (chưa có MVU cũ): hãy khởi tạo đầy đủ các mục gọn nhẹ, chuẩn xác dựa sát vào hồ sơ nhân vật và chính văn mở màn bạn vừa viết.';
+
+  if (flavor === 'apocalypse') {
+    const activeSubMode: ApocalypseSubMode =
+      apocalypseSubMode || previousMvu?.apocalypse?.subMode || 'hybrid_base';
+    const subModeMeta = getApocalypseSubModeMeta(activeSubMode);
+    const isHardcore = activeSubMode === 'hardcore_survival';
+
+    const schemaExample = {
+      destiny: {
+        name: mcLabel,
+        title: isHardcore
+          ? 'Người Sống Sót · Thủ Lĩnh Đoàn Xe Bọc Thép'
+          : 'Người Thức Tỉnh Cấp 1 · Chủ Căn Cứ Sinh Tồn',
+        faction: isHardcore ? 'Đoàn Xe Tự Do' : 'Căn Cứ Độc Lập',
+        location: 'Chung cư kiên cố ven đô · Thành phố đổ nát',
+        bodyStatus: 'Tỉnh táo · Đang cảnh giới',
+      },
+      vitals: {
+        hp: { current: 96, max: 100 },
+        qi: { current: 85, max: 100 },
+        condition: 'Khỏe mạnh · Thể lực ổn định',
+        currency: isHardcore ? 'Vật tư trao đổi & Đạn dược' : '6 Tinh Hạch Cấp 1',
+      },
+      apocalypse: {
+        subMode: activeSubMode,
+        evolutionTier: isHardcore ? 'Người thường' : 'Cấp 1',
+        evolutionNote: isHardcore
+          ? 'Chế độ Thực tế · Dựa vào kỹ năng sinh tồn, chiến thuật & trang bị'
+          : 'Mới thức tỉnh (Nhất Giai) · Cần hấp thụ thêm Tinh Hạch để đột phá Cấp 2',
+        abilities: isHardcore
+          ? []
+          : [
+              {
+                name: 'Không Gian Trữ Vật',
+                element: 'Không Gian',
+                tier: 'Cấp 1',
+                note: 'Ngưng đọng thời gian, chứa lương thực nóng hổi & vũ khí',
+              },
+              {
+                name: 'Lôi Điện / Cơ Giới / Tử Linh / Khái Niệm (tùy chính văn)',
+                element: 'Nguyên Tố / Đặc Biệt',
+                tier: 'Cấp 1',
+                note: 'Ghi đúng dị năng thực sự thức tỉnh trong chính văn (hỗ trợ đa hệ)',
+              },
+            ],
+        spaceStorage: isHardcore
+          ? { active: false, summary: 'Không kích hoạt trong Chế độ 2 (Thực tế)' }
+          : {
+              active: true,
+              capacityLabel: '50 m³ · Ngưng đọng thời gian',
+              summary: 'Đang cất trữ lương thực đóng hộp, nước sạch và dụng cụ y tế',
+              items: ['30 thùng mì & đồ hộp', '120L nước tinh khiết', 'Bộ dụng cụ cơ khí'],
+            },
+        crystalCores: isHardcore
+          ? { totalCount: 0, summary: 'Không sử dụng trong Chế độ 2' }
+          : {
+              totalCount: 6,
+              summary: '6 Tinh Hạch (5 Cấp 1 · 1 Cấp 2)',
+              breakdown: 'Thu được từ Liệp Sát Giả và tang thi biến dị ngoài siêu thị',
+            },
+        base: {
+          name: 'Khu Trú Ẩn Tầng Thượng Chung Cư',
+          location: 'Khu Đông · Ven Quốc lộ 1',
+          levelLabel: 'Cấp 1 · Sơ Khởi',
+          defenseScore: 42,
+          wallLevel: 'Cấp 1 · Cửa sắt hàn thanh giằng & dây thép gai',
+          powerWaterLevel: 'Cấp 1 · 2 tấm pin mặt trời & bộ lọc nước mưa',
+          hydroponicsLevel: 'Cấp 0 · Chưa dựng giàn thủy canh',
+          armoryWorkshopLevel: 'Cấp 1 · Xưởng hàn cơ bản & giá vũ khí lạnh',
+          note: 'Cần gia cố tường rào và lắp lọc nước tuần hoàn trước đợt Mưa Axit',
+        },
+        vehicle: {
+          name: 'Bán Tải Độ Giáp "Bạo Phong"',
+          kind: 'Xe Bán Tải 4x4 Bọc Thép',
+          armorLevel: 'Giáp thép hàn 8mm · Lưỡi ủi trước',
+          fuelPct: 68,
+          durabilityPct: 84,
+          upgrades: ['Lưỡi ủi phá chướng ngại', 'Lốp chống đạn', 'Thùng dầu phụ 80L'],
+          status: 'Đang đỗ trong hầm xe căn cứ',
+          note: 'Đủ nhiên liệu cho 2 chuyến trinh sát vơ vét nội đô',
+        },
+        supplies: {
+          food: 'Đủ 18 ngày (đồ hộp, gạo, lương khô)',
+          water: '140 lít nước sạch tinh khiết',
+          fuel: '95 lít dầu Diesel & xăng dự trữ',
+          medicine: '3 hộp kháng sinh · 6 bộ băng gạc · 1 ống huyết thanh',
+          ammo: '48 viên 9mm · 16 viên shotgun · 2 dao rựa thép',
+        },
+        disaster: {
+          currentOrNext: 'Đêm Sương Đỏ (Red Mist)',
+          countdown: 'Còn ~36 giờ',
+          severity: 'Nguy hiểm cao',
+          preparednessPct: 48,
+          note: 'Sương đỏ kích thích tang thi cuồng bạo gấp đôi; cần bịt kín cửa thông gió và dự trữ đạn dược.',
+        },
+        members: [
+          {
+            name: 'Trần Minh Quân',
+            profession: 'Kỹ sư cơ khí & Độ xe',
+            ability: isHardcore ? 'Chuyên gia cơ khí thực chiến' : 'Chưa thức tỉnh',
+            loyalty: 78,
+            status: 'Đang hàn khung thép gia cố xe bọc thép',
+            note: 'Cực kỳ mát tay trong việc chế tạo bẫy và bảo trì máy phát điện',
+          },
+        ],
+        storyDate: 'Ngày thứ 7 sau Đại Biến · 18:20',
+        headline:
+          'Ánh hoàng hôn ngả màu đỏ sẫm bất thường — tín hiệu radio quân khu cảnh báo Đêm Sương Đỏ sắp bao phủ toàn thành phố.',
+      },
+      objectives: [
+        {
+          title: 'Vơ vét thuốc kháng sinh và pin mặt trời trước khi Đêm Sương Đỏ ập xuống',
+          status: 'active',
+          progress: 'Đã xác định nhà thuốc & cửa hàng thiết bị điện cách căn cứ 2 km',
+          location: 'Khu thương mại bỏ hoang',
+        },
+      ],
+    };
+
+    return [
+      '<mvu_system_protocol>',
+      `BẮT BUỘC — GIAO THỨC ĐỒNG BỘ 1 CHIỀU HỒ SƠ MẠT THẾ SINH TỒN (<mvu_state>) · [${subModeMeta.shortLabel.toUpperCase()}: ${subModeMeta.title}]:`,
+      '1. Sau khi viết xong toàn bộ chính văn lượt này (kể cả thẻ lựa chọn nếu có), BẮT BUỘC đính kèm ĐÚNG 1 khối `<mvu_state>{...}</mvu_state>` chứa JSON thuần hợp lệ (không bọc markdown ```json, không bình luận).',
+      `2. BÁM SÁT CHẾ ĐỘ ĐÃ CHỌN (\`apocalypse.subMode = "${activeSubMode}"\`): ${subModeMeta.promptDirective}`,
+      '3. CHỈ ghi dữ liệu khớp thực tế 100% với thiết lập và chính văn lượt này (đồng bộ 1 chiều). Mọi biến động về Tinh Hạch, thăng cấp dị năng, vật tư tiêu hao/vơ vét, nâng cấp căn cứ, độ xe bọc thép, thành viên mới chiêu mộ hoặc chu kỳ thiên tai phải phản ánh sát diễn biến.',
+      '4. Bám sát 3 nhóm cốt lõi trong `apocalypse`:',
+      '   - **Thức tỉnh & Dị năng**: `evolutionTier` (`"Người thường"` ở Chế độ 2, hoặc `"Cấp 1"` -> `"Cấp 7"` ở Chế độ 1 & 3), `abilities` (hỗ trợ đa hệ: Nguyên Tố, Không Gian/Thời Gian, Trọng Lực/Từ Trường, Tử Linh, Cơ Giới, Ngự Thú, Mộc Hệ, Tâm Linh/Ảo Ảnh, Sao Chép, Độc Tố, Khái Niệm/Nhân Quả), `spaceStorage` (Không gian trữ vật) và `crystalCores` (kho Tinh Hạch).',
+      '   - **Tình trạng Căn cứ & Phương tiện**: `base` (cấp căn cứ & 4 hạng mục cốt lõi: `wallLevel` Tường rào, `powerWaterLevel` Điện/Nước, `hydroponicsLevel` Vườn thủy canh, `armoryWorkshopLevel` Kho vũ khí/Xưởng), `vehicle` (Xe Bọc Thép với giáp, nhiên liệu %, độ bền %, nâng cấp) và `supplies` (5 nguồn vật tư sinh tử: `food` Lương thực, `water` Nước sạch, `fuel` Xăng dầu, `medicine` Thuốc kháng sinh, `ammo` Đạn dược).',
+      '   - **Chu kỳ Thiên tai & Nhân lực**: `disaster` (cảnh báo thiên tai sắp tới: Đêm Sương Đỏ, Mưa Axit, Mùa Đông Vĩnh Cửu, Bão Bụi, Nắng Nóng Cực Hạn kèm `countdown`, `severity`, `preparednessPct`) và `members` (danh sách nhân lực căn cứ kèm `profession` nghề nghiệp, `ability` dị năng/kỹ năng, `loyalty` độ trung thành 0–100, `status`).',
+      '5. KHUÔN MẪU JSON BẮT BUỘC:',
+      JSON.stringify(schemaExample),
+      prevBlock,
+      ...(storyAuditBlock ? [storyAuditBlock] : []),
+      '</mvu_system_protocol>',
+    ].join('\n\n');
+  }
+
+  if (flavor === 'court_intrigue') {
+    const schemaExample = {
+      destiny: {
+        name: mcLabel,
+        title: 'Thứ Nữ Phủ Định Quốc Công · Trúc Ảnh Hiên',
+        faction: 'Phủ Định Quốc Công · Tứ Phòng',
+        location: 'Trúc Ảnh Hiên · Kinh Thành Đại Thịnh',
+        bodyStatus: 'Điềm tĩnh ẩn nhẫn · Lễ nghi đoan trang',
+      },
+      court: {
+        track: 'Nội Trạch · Gia Tộc',
+        rankTitle: 'Thứ Nữ Phủ Định Quốc Công',
+        rankGrade: 'Khuê Các Thứ Nữ · Chưa Xuất Các',
+        residence: 'Trúc Ảnh Hiên · Tây Viện',
+        patron: 'Lão Thái Quân Thẩm Phủ (Thầm nâng đỡ)',
+        prestige: 38,
+        prestigeMetricName: 'Uy Tín',
+        prestigeLabel: 'Từng Bước Gây Dựng · Lặng Lẽ Tích Thế',
+        silverLabel: '320 Lạng Bạc · 2 Tờ Ngân Phiếu Tụ Bảo Trai',
+        dowrySummary: '1 phần di vật của hồi môn mẫu thân + 1 tiệm lụa cổ phần ẩn danh',
+        storyDate: 'Năm Vĩnh Hòa thứ 9 · Tiết Thu Phân · Giờ Tuất',
+        headline: 'Chính viện sắp mở sổ đối chiếu chi thu quý thu; hôn sự phủ Quốc Công và Đông Cung bắt đầu dậy sóng.',
+        factions: [
+          {
+            name: 'Trịnh Thị (Đích Mẫu)',
+            title: 'Đích Phu Nhân Phủ Quốc Công',
+            faction: 'Chính Viện · Trịnh Gia',
+            trust: 28,
+            suspicion: 64,
+            stance: 'Dè chừng',
+            note: 'Bề ngoài giữ lễ giáo đoan trang nhưng luôn canh chừng tài sản và hôn sự của các thứ xuất',
+          },
+          {
+            name: 'Thẩm Minh Huy',
+            title: 'Đích Trưởng Tử · Hàn Lâm Thị Độc',
+            faction: 'Triều Cục · Phe Đông Cung',
+            trust: 56,
+            suspicion: 32,
+            stance: 'Trung lập',
+            note: 'Trọng đại cục gia tộc, sẵn sàng nâng đỡ nếu thấy em có mưu lược và biết giữ thể diện phủ đệ',
+          },
+        ],
+        confidants: [
+          {
+            name: 'Tô Ma Ma',
+            role: 'Ma ma tâm phúc (Cựu nhũ mẫu)',
+            loyalty: 94,
+            specialty: 'Thạo lễ nghi nội trạch & sổ sách hương dược',
+            assignment: 'Giữ chìa khóa rương hồi môn và rà soát nhân sự mới điều vào Tây Viện',
+            status: 'Đang túc trực tại Trúc Ảnh Hiên',
+          },
+          {
+            name: 'Tiểu Đào',
+            role: 'Nha hoàn thân cận',
+            loyalty: 86,
+            specialty: 'Nhanh nhạy dò tin bếp lớn & hành lang hoa viên',
+            assignment: 'Nghe ngóng động tĩnh từ quản sự Chính Viện',
+            status: 'Vừa mang trà sen và tin mật về viện',
+          },
+        ],
+        estates: [
+          {
+            name: 'Rương Di Vật Hồi Môn Mẫu Thân',
+            kind: 'Của hồi môn',
+            valueLabel: 'Ước giá 600 Lạng Bạc',
+            yieldLabel: 'Chưa khai thác',
+            status: 'Niêm phong cẩn mật',
+            note: 'Gồm 3 món phỉ thúy cổ và văn khế một điền trang nhỏ vùng ngoại ô',
+          },
+          {
+            name: 'Cổ Phần Ẩn Danh · Thanh Vân Tơ Lụa',
+            kind: 'Cửa hiệu · Thương điếm',
+            valueLabel: '20% cổ phần ngầm',
+            yieldLabel: '+45 Lạng / quý',
+            status: 'Đang sinh lời ổn định',
+            note: 'Đứng tên người nhà họ Tô quản lý để tránh mắt Chính Viện',
+          },
+        ],
+        schemes: [
+          {
+            title: 'Truy vết khoản hụt sổ sách chi thu quý thu của Chính Viện',
+            kind: 'Manh mối',
+            stage: 'Ẩn nhẫn thu thập',
+            riskLevel: 'Trung bình',
+            target: 'Quản sự Trịnh gia · Chu Quản Sự',
+            note: 'Phát hiện chênh lệch giá nhập than sưởi và dược liệu, chờ chứng cứ chắc chắn mới ra tay',
+          },
+        ],
+      },
+      objectives: [
+        {
+          title: 'Ứng đối buổi thỉnh an sáng mai tại Chính Viện và bảo toàn văn khế điền trang',
+          status: 'active',
+          progress: 'Đã nắm được tin tức từ Tiểu Đào, cần chuẩn bị lễ vật và lời đối đáp kín kẽ',
+          location: 'Phủ Định Quốc Công',
+        },
+      ],
+    };
+
+    return [
+      '<mvu_system_protocol>',
+      'BẮT BUỘC — GIAO THỨC ĐỒNG BỘ 1 CHIỀU HỒ SƠ QUYỀN MƯU & CUNG ĐẤU GIA TỘC (<mvu_state>):',
+      '1. Sau khi viết xong toàn bộ chính văn lượt này (kể cả thẻ lựa chọn nếu có), BẮT BUỘC đính kèm ĐÚNG 1 khối `<mvu_state>{...}</mvu_state>` chứa JSON thuần hợp lệ (không bọc markdown ```json, không bình luận).',
+      '2. CHỈ ghi dữ liệu khớp thực tế với thiết lập và chính văn lượt này (đồng bộ 1 chiều). Mọi biến động về phẩm hàm, Thánh sủng/Uy tín, độ Tín nhiệm/Cảnh giác của phe phái, tâm phúc mới thu phục, ngân lượng/sản nghiệp và tiến độ mưu cục phải bám sát diễn biến truyện.',
+      '3. Bám sát 3 nhóm cốt lõi trong `court`:',
+      '   - **Thân phận & Phẩm hàm**: `track` (`"Hậu Cung" | "Quan Trường" | "Nội Trạch · Gia Tộc"`), `rankTitle` (Tước vị/Phẩm hàm), `rankGrade`, `residence`, `patron` (Thế lực hậu thuẫn), `prestige` (0–100) kèm `prestigeMetricName` (`"Thánh Sủng"` cho Hậu Cung hoặc `"Uy Tín"` cho Quan Trường/Gia Tộc) và `prestigeLabel`.',
+      '   - **Sơ đồ Phe phái & Tâm phúc**: `factions` (nhân vật chủ chốt các phe với `trust` 0–100 độ tín nhiệm, `suspicion` 0–100 độ cảnh giác, `stance` lập trường) và `confidants` (tâm phúc, nha hoàn thân cận, ma ma, mật thám dưới trướng với `loyalty` 0–100, `specialty`, `assignment`).',
+      '   - **Sản nghiệp & Mưu cục**: `estates` (của hồi môn, ngân phiếu, ruộng đất điền trang, cửa hiệu kèm `valueLabel`, `yieldLabel`, `status`) và `schemes` (mưu kế, manh mối, bằng chứng đang triển khai với `kind`, `stage`, `riskLevel`, `target`, `note`).',
+      '4. GIỮ VĂN PHONG CỔ PHONG THANH NHÃ & MỸ NHÂN BẢNG: khắc họa sống động dung mạo, thần thái, y phục gấm vóc và sở trường riêng của dàn mỹ nhân thuộc 4 nhóm Mỹ Nhân Bảng (Mẫu Nghi, Khuynh Quốc, Thanh Lan, Dị Vực Tài Nữ), kết hợp bố cục mưu lược rõ ràng dễ nắm bắt, lễ nghi tôn ti và quản lý sản nghiệp thay vì đánh đấm võ công.',
+      '5. KHUÔN MẪU JSON BẮT BUỘC:',
+      JSON.stringify(schemaExample),
+      prevBlock,
+      ...(storyAuditBlock ? [storyAuditBlock] : []),
+      '</mvu_system_protocol>',
+    ].join('\n\n');
+  }
+
+  if (flavor === 'hunter_jujutsu') {
+    const schemaExample = {
+      destiny: {
+        name: mcLabel,
+        title: 'Thợ Săn Cấp E (Thức Tỉnh Ẩn) · Tổ Cơ Động Đêm',
+        faction: 'Hiệp hội Thợ Săn · Khu Đông',
+        location: 'Ga Tàu Điện Ngầm Số 4 · Bên trong Màn Chắn',
+        bodyStatus: 'Cảnh giác cao độ · Ma lực đang dao động',
+      },
+      hunter: {
+        associationName: 'Hiệp hội Thợ Săn & Cao Chuyên Chú Thuật',
+        rank: 'Cấp E',
+        codename: 'Ảnh Khắc',
+        techniqueSystem: 'Ảnh Khắc · Đọc luồng Chú lực & Cắt Kết Giới',
+        signatureSkills: ['Thị Giác Chú Lực', 'Khắc Ấn Đoạn Ảnh'],
+        domainExpansion: '',
+        manaCurrent: 85,
+        manaMax: 100,
+        manaLabel: 'Ma lực / Chú lực',
+        corruption: 14,
+        corruptionLabel: 'Tinh thần ổn định · Thanh sạch',
+        creditsLabel: '12,000 Điểm Hiệp hội',
+        storyDate: 'Đêm 22:45 · Khu Phong Tỏa Ga Ngầm Số 4',
+        headline: 'Cổng Hầm Ngục Kép bất thường xuất hiện tại Ga Số 4, phát hiện sóng chú lực vượt chuẩn Cấp B.',
+        missions: [
+          {
+            title: 'Thanh tẩy Hầm Ngục Kép · Ga Tàu Điện Số 4',
+            kind: 'Hầm Ngục Kép & Chú Linh',
+            dangerRank: 'Cấp B (Đang biến dị)',
+            location: 'Ga Tàu Điện Ngầm Số 4',
+            reward: '150 triệu + Ma thạch lõi tinh khiết + xét thăng cấp',
+            status: 'Báo động đỏ',
+            note: 'Phát hiện cánh cổng thứ hai tỏa hàn khí chú linh sau hành lang đá',
+          },
+        ],
+        relics: [
+          {
+            name: 'Đoản Đao Ma Thạch Cũ',
+            grade: 'Cấp D',
+            kind: 'Vũ khí cận chiến',
+            effect: 'Dẫn truyền ma lực tốt, có thể khắc ấn chú lực lên lưỡi dao để xuyên giáp chú linh cấp thấp',
+            equipped: true,
+          },
+        ],
+        squad: [
+          {
+            name: 'Hàn Thanh Vy',
+            rank: 'Cấp A',
+            role: 'Đội trưởng · Tiên phong Thanh tẩy',
+            ability: 'Kiếm Thuật Bạch Ấn',
+            trust: 76,
+            status: 'Đang mở đường trong Màn Chắn',
+            note: 'Cực kỳ nghiêm túc khi tác chiến nhưng luôn che chở tổ đội',
+          },
+          {
+            name: 'Lục Minh Khải',
+            rank: 'Cấp C',
+            role: 'Hỗ trợ Kết giới & Trinh sát',
+            ability: 'Định Vị Ma Lực & Bùa Phong Tỏa',
+            trust: 82,
+            status: 'Đang theo dõi máy quét sóng chú lực',
+            note: 'Cung cấp thông số cấp độ nguy hiểm và chỉ số ô nhiễm theo thời gian thực',
+          },
+        ],
+      },
+      objectives: [
+        {
+          title: 'Sống sót và trinh sát cánh cổng thứ hai trong Hầm Ngục Kép',
+          status: 'active',
+          progress: 'Đọc luồng chú lực và hỗ trợ Hàn Thanh Vy xác định cấp bậc chú linh',
+          location: 'Ga Tàu Điện Ngầm Số 4',
+        },
+      ],
+    };
+
+    return [
+      '<mvu_system_protocol>',
+      'BẮT BUỘC — GIAO THỨC ĐỒNG BỘ 1 CHIỀU HỒ SƠ THỢ SĂN & CHÚ THUẬT ĐÔ THỊ (<mvu_state>):',
+      '1. Sau khi viết xong toàn bộ chính văn lượt này (kể cả thẻ lựa chọn nếu có), BẮT BUỘC đính kèm ĐÚNG 1 khối `<mvu_state>{...}</mvu_state>` chứa JSON thuần hợp lệ (không bọc markdown ```json, không bình luận).',
+      '2. CHỈ ghi dữ liệu khớp thực tế với thiết lập và chính văn lượt này (đồng bộ 1 chiều). Mọi thay đổi về Ma lực/Chú lực, Ô nhiễm/Hắc hóa, thăng cấp, nhiệm vụ, ma cụ mới hay đồng đội phải bám sát diễn biến truyện.',
+      '3. Bám sát 3 nhóm cốt lõi trong `hunter`:',
+      '   - **Cấp bậc & Năng lực**: `rank` PHẢI là 1 trong 7 bậc chuẩn: `"Cấp E" | "Cấp D" | "Cấp C" | "Cấp B" | "Cấp A" | "Cấp S" | "Đặc Cấp"`; kèm `techniqueSystem` (Hệ Thuật thức / Dị năng), `signatureSkills`, `domainExpansion` (nếu đã mở Lãnh địa), `manaCurrent`/`manaMax` (Ma lực/Chú lực) và `corruption` (0–100, Chỉ số Ô nhiễm / Hắc hóa).',
+      '   - **Bảng Nhiệm vụ & Cổng Hầm Ngục**: `missions` (tên nhiệm vụ thanh tẩy/cổng hầm ngục, `dangerRank` độ nguy hiểm, `location`, `reward` phần thưởng, `status`).',
+      '   - **Kho Ma Cụ & Tổ đội**: `relics` (vũ khí/ma cụ đặc chế, `grade`, `effect`, `equipped`) và `squad` (đồng đội phối hợp tác chiến, `rank`, `role`, `ability`, `trust` 0–100).',
+      '4. GIỮ VĂN PHONG ĐÔ THỊ SIÊU NHIÊN SẮC BÉN & TỰ DO THUẬT THỨC TỰ CHẾ: kết hợp đời sống đô thị hiện đại ban ngày với chiến đấu thuật thức/lãnh địa sau lớp Màn Chắn ban đêm; tôn trọng tuyệt đối Thuật thức tự chế 3 tầng (Chiêu cơ bản -> Mở rộng/Đảo ngược -> Triển Khai Lãnh Địa), cơ chế Hắc Thiểm & Khế Ước Ràng Buộc, cùng quyền tự do chọn phe của người chơi (Sói Đơn Độc, Hiệp Hội Thợ Săn, Cao Chuyên Chú Thuật, Tam Đại Gia Tộc, Hội Nguyền Sư hoặc Bàn Tinh Giáo).',
+      '5. KHUÔN MẪU JSON BẮT BUỘC:',
+      JSON.stringify(schemaExample),
+      prevBlock,
+      ...(storyAuditBlock ? [storyAuditBlock] : []),
+      '</mvu_system_protocol>',
+    ].join('\n\n');
+  }
+
+  if (flavor === 'esports') {
+    const schemaExample = {
+      destiny: {
+        name: mcLabel,
+        title: 'Tuyển thủ Đường Giữa (hoặc Head Coach) · LCK / LPL / LCP 2026',
+        faction: 'T1 / Gen.G / GAM Esports',
+        location: 'Phòng thi đấu LoL Park · Ván 5 Fearless Draft',
+        bodyStatus: 'Tập trung cao độ · Nhịp thở ổn định',
+      },
+      esports: {
+        careerMode: 'player',
+        ign: 'Kairo',
+        role: 'Đường Giữa (Mid)',
+        signatureChamps: ['Azir', 'Orianna', 'Ahri', 'Sylas', 'Yone'],
+        teamName: 'T1',
+        leagueName: 'LCK 2026 · Mùa Xuân',
+        tournamentEvent: 'LCK Playoff 2026 · Fearless Draft BO5',
+        fearlessDraft: true,
+        mediaPressure: 42,
+        mediaPressureLabel: 'Tranh luận sôi nổi · Kỳ vọng lớn',
+        salaryLabel: '450 triệu KRW / năm + thưởng giải',
+        rankTier: 'Top 1 Thách Đấu Hàn · 1,620 LP',
+        stats: {
+          apm: 93,
+          reflex: 91,
+          tactics: 88,
+          mentality: 87,
+          championPool: 90,
+          synergy: 86,
+        },
+        stage: 'Playoff',
+        seasonLabel: 'LCK Mùa Xuân 2026 · Bán kết BO5',
+        wins: 13,
+        losses: 5,
+        teamRank: '#2 / 10',
+        nextMatch: 'Ván 5 BO5 vs Gen.G (Tỷ số 2–2 · Silver Scrapes)',
+        headline: 'Nhạc nền Silver Scrapes vang lên tại LoL Park — 40 tướng đã bị khóa theo luật Fearless Draft trước ván 5 sinh tử.',
+        activeMatch: {
+          seriesLabel: 'LCK Playoff BO5 · Ván 5 (2–2)',
+          format: 'Fearless Draft · BO5',
+          gameClock: '26:15 · Tranh chấp Rồng 4 & Baron',
+          scoreLabel: '12 – 10 · Rồng 2–2',
+          goldDiff: 'Đội Xanh +1.8k Vàng',
+          blueTeam: 'T1',
+          redTeam: 'Gen.G',
+          blueBans: ['Aatrox', 'Vi', 'Syndra', 'Aphelios', 'Nautilus'],
+          redBans: ['Azir', 'Orianna', 'Lee Sin', "Kai'Sa", 'Thresh'],
+          fearlessLocked: ["K'Sante", 'Gnar', 'Sejuani', 'Viego', 'Ahri', 'LeBlanc', 'Jinx', 'Lucian', 'Rakan', 'Lulu'],
+          blueLineup: [
+            { ign: 'Doran', role: 'Top', champion: 'Jax', kda: '2/1/4', cs: 238 },
+            { ign: 'Oner', role: 'Jungle', champion: 'Nidalee', kda: '4/2/6', cs: 194 },
+            { ign: 'Kairo', role: 'Mid', champion: 'Sylas', kda: '4/1/5', cs: 246, isPlayer: true },
+            { ign: 'Peyz', role: 'ADC', champion: 'Ezreal', kda: '2/2/5', cs: 262 },
+            { ign: 'Keria', role: 'Support', champion: 'Renata Glasc', kda: '0/4/10', cs: 34 },
+          ],
+          redLineup: [
+            { ign: 'Kiin', role: 'Top', champion: 'Renekton', kda: '3/2/3', cs: 241 },
+            { ign: 'Canyon', role: 'Jungle', champion: 'Maokai', kda: '1/3/7', cs: 168 },
+            { ign: 'Chovy', role: 'Mid', champion: 'Yone', kda: '4/2/2', cs: 274 },
+            { ign: 'Ruler', role: 'ADC', champion: 'Caitlyn', kda: '2/2/4', cs: 258 },
+            { ign: 'Duro', role: 'Support', champion: 'Leona', kda: '0/3/8', cs: 31 },
+          ],
+        },
+        standings: [
+          { rank: 1, team: 'Gen.G Esports', wins: 15, losses: 3, pointsLabel: '15W-3L' },
+          { rank: 2, team: 'T1', wins: 13, losses: 5, pointsLabel: '13W-5L', isPlayerTeam: true },
+          { rank: 3, team: 'Hanwha Life Esports (HLE)', wins: 13, losses: 5, pointsLabel: '13W-5L' },
+          { rank: 4, team: 'Dplus KIA (DK)', wins: 11, losses: 7, pointsLabel: '11W-7L' },
+        ],
+        teammates: [
+          {
+            ign: 'Oner',
+            role: 'Đi Rừng (Jungle)',
+            signatureChamps: ['Lee Sin', 'Vi', 'Viego', 'Nidalee'],
+            synergy: 88,
+            form: 'Bùng nổ · Kiểm soát Sâu Hư Không tốt',
+            note: 'Sẵn sàng băng trụ cánh giữa khi có ưu thế đẩy lính',
+          },
+        ],
+        rivals: [
+          {
+            ign: 'Chovy',
+            team: 'Gen.G Esports',
+            role: 'Đường Giữa (Mid)',
+            threatLevel: 'Siêu sao S+',
+            rivalryNote: 'Áp lực đi đường và farm lính hoàn hảo bậc nhất LCK 2026',
+          },
+        ],
+        forumBuzz: [
+          {
+            title: '[HOT] Ván 5 Fearless Draft giữa T1 và Gen.G: Sylas vs Yone ở đường giữa!',
+            source: 'FMKorea · 6.2k bình luận',
+            tag: 'Hot sau trận',
+            summary: 'Cộng đồng Hàn Quốc và Reddit phát sốt khi hai bên tung toàn bộ bài tẩy sau khi 40 vị tướng bị khóa.',
+          },
+        ],
+      },
+      objectives: [
+        {
+          title: 'Giành chiến thắng ván 5 Fearless Draft và đoạt vé dự MSI 2026',
+          status: 'active',
+          progress: 'Đang bước vào pha giao tranh tranh chấp Baron phút 26',
+          location: 'LoL Park · Seoul',
+        },
+      ],
+    };
+
+    return [
+      '<mvu_system_protocol>',
+      'BẮT BUỘC — GIAO THỨC ĐỒNG BỘ 1 CHIỀU HỒ SƠ LOL ESPORTS 2026 (<mvu_state>):',
+      '1. Sau khi viết xong toàn bộ chính văn lượt này (kể cả thẻ lựa chọn nếu có), BẮT BUỘC đính kèm ĐÚNG 1 khối `<mvu_state>{...}</mvu_state>` chứa JSON thuần hợp lệ (không bọc markdown ```json, không bình luận).',
+      '2. BỐI CẢNH THỰC TẾ 100% LOL ESPORTS 2026 (KHÔNG dùng chi tiết tiểu thuyết hư cấu): LCK, LPL, LEC, LCP/VCS, LCS, CBLOL; 3 giải quốc tế First Stand, MSI 2026 (HLE vô địch tại Hàn Quốc), CKTG 2026 (BLG đăng quang tại New York) và luật Fearless Draft BO3/BO5.',
+      '3. Hỗ trợ linh hoạt 2 vai trò `careerMode`: `"player"` (Tuyển thủ) hoặc `"head_coach"` (Huấn luyện viên trưởng). Bám sát các nhóm cốt lõi trong `esports`:',
+      '   - **Hồ sơ & 5 Chỉ Số**: `careerMode`, `ign`, `role`, `signatureChamps` (dùng đúng tên tiếng Anh chuẩn Riot như `Azir`, `Orianna`, `Lee Sin`, `Kai\'Sa`, `K\'Sante`, `Renata Glasc` để hiển thị ảnh tướng CDN), `teamName`, `leagueName`, `tournamentEvent`, `fearlessDraft`, `mediaPressure` (0–100) + `mediaPressureLabel`, và `stats`: `apm` (Mechanics), `reflex`, `tactics` (Macro), `mentality` (Mental), `championPool` (Bể tướng), `synergy` (Độ ăn ý).',
+      '   - **Mùa giải & Trận Đấu 5v5**: `stage` (`"Vòng bảng" | "First Stand" | "Playoff" | "MSI" | "Chung kết Thế giới"`), `wins`, `losses`, `teamRank`, `nextMatch`, `standings`, và khi đang Ban/Pick hoặc trong trận thì cập nhật `activeMatch` (`seriesLabel`, `format`, `gameClock`, `scoreLabel`, `goldDiff`, `blueTeam`, `redTeam`, `blueBans`, `redBans`, `fearlessLocked`, `blueLineup`, `redLineup` gồm `ign`, `role`, `champion` chuẩn tên tiếng Anh LMHT, `kda`, `cs`).',
+      '   - **Đội hình & Truyền thông**: `teammates` (đồng đội kèm `signatureChamps` tiếng Anh chuẩn LMHT & `synergy`), `rivals`, và `forumBuzz` (FMKorea, Hupu, Reddit, tin chuyển nhượng Off-Season).',
+      '4. KHUÔN MẪU JSON BẮT BUỘC:',
+      JSON.stringify(schemaExample),
+      prevBlock,
+      ...(storyAuditBlock ? [storyAuditBlock] : []),
+      '</mvu_system_protocol>',
+    ].join('\n\n');
+  }
+
+  if (flavor === 'hong_kong') {
+    const schemaExample = {
+      destiny: {
+        name: mcLabel,
+        title: 'Tân binh Tứ Cửu · Vượng Giác',
+        faction: 'Hồng Hưng',
+        location: 'Trà lâu Kim Long · Vượng Giác',
+        bodyStatus: 'Sung sức · Tỉnh táo',
+      },
+      hongKong: {
+        societyName: 'Hồng Hưng',
+        branchName: 'Đường khẩu Vượng Giác',
+        rank: 'Tứ Cửu',
+        streetAlias: 'Hào "Vượng Giác"',
+        reputation: 28,
+        reputationLabel: 'Tân binh có tiếng ngoài phố',
+        brotherhood: 76,
+        brotherhoodLabel: 'Huynh đệ đồng lòng',
+        cashHkd: 50000,
+        cashLabel: 'HK$ 50,000',
+        storyDate: 'Hồng Kông 1994 · Đêm mưa neon',
+        headline: 'Hồng Hưng giữ chắc phố Nathan, Đông Tinh bắt đầu thăm dò Đồng La Loan.',
+        territories: [
+          {
+            name: 'Vượng Giác',
+            status: 'Kiểm soát vững',
+            controlPct: 68,
+            incomeLabel: 'HK$ 85,000 / tuần',
+            note: 'Phố Nathan, chợ đêm & bãi xe ngã tư',
+          },
+          {
+            name: 'Đồng La Loan',
+            status: 'Đang tranh chấp',
+            controlPct: 35,
+            incomeLabel: 'HK$ 60,000 / tuần',
+            note: 'Khu hộp đêm sôi động, Đông Tinh đang dòm ngó',
+          },
+          {
+            name: 'Tiêm Sa Chủy',
+            status: 'Hòa hoãn · Khu trung lập',
+            controlPct: 20,
+            note: 'Bến cảng và các trà lâu đàm phán',
+          },
+        ],
+        businesses: [
+          {
+            name: 'Bãi xe Đêm Phố Nathan',
+            kind: 'Bãi xe',
+            district: 'Vượng Giác',
+            revenueLabel: '+HK$ 28,000 / tuần',
+            status: 'Mới tiếp quản',
+            note: 'Thu phí xe đêm & bảo kê ổn định',
+          },
+        ],
+        brothers: [
+          {
+            name: 'A Kiệt',
+            role: 'Tay lái xe độ · Huynh đệ thân tín',
+            loyalty: 86,
+            status: 'Đi cùng ở Vượng Giác',
+            note: 'Trọng nghĩa khí, thông thạo mọi ngõ ngách Cửu Long',
+          },
+        ],
+        factions: [
+          {
+            name: 'Hồng Hưng',
+            relation: 'Bổn bang',
+            relationScore: 80,
+            leader: 'Anh Bảy (Đường chủ Vượng Giác)',
+            turf: 'Vượng Giác · Đồng La Loan',
+            note: 'Trọng quy củ, đang giao nhiệm vụ thử lửa cho nhân vật chính',
+          },
+          {
+            name: 'Đông Tinh',
+            relation: 'Căng thẳng',
+            relationScore: -45,
+            leader: 'Ô Nha',
+            turf: 'Tiêm Sa Chủy · Cửu Long',
+            note: 'Muốn lấn sân sang khu hộp đêm',
+          },
+          {
+            name: 'Hòa Liên Thắng',
+            relation: 'Hòa hoãn',
+            relationScore: 10,
+            leader: 'Chú Đặng',
+            turf: 'Du Ma Địa · Cửu Long',
+            note: 'Giữ thế trung lập, chuộng làm ăn lâu dài',
+          },
+        ],
+        policeHeat: {
+          level: 22,
+          agency: 'O记 (OCTB) / ICAC',
+          statusLabel: 'Êm ấm · Đang quan sát từ xa',
+          alertNote: 'Đừng gây náo loạn lớn ngoài đường phố để tránh tổ O记 vào cuộc.',
+        },
+      },
+      objectives: [
+        {
+          title: 'Tiếp quản bãi xe đêm Vượng Giác gọn gàng',
+          status: 'active',
+          progress: 'Giữ hòa khí với tiểu thương và tránh đánh động O记',
+          location: 'Vượng Giác',
+        },
+      ],
+      relations: [
+        {
+          name: 'Anh Bảy',
+          faction: 'Hồng Hưng · Đường chủ Vượng Giác',
+          realm: 'Hồng Côn',
+          attitude: 'Tin cậy · Nâng đỡ',
+          affinity: 72,
+          statusNote: 'Đánh giá cao sự nhanh trí và giữ chữ tín',
+        },
+      ],
+      inventory: [
+        {
+          name: 'Máy nhắn tin Motorola',
+          category: 'Vật dụng',
+          quantity: '1',
+          effect: 'Liên lạc nhanh với huynh đệ và đường khẩu trong đêm',
+        },
+      ],
+    };
+
+    return [
+      '<mvu_system_protocol>',
+      'BẮT BUỘC — GIAO THỨC ĐỒNG BỘ 1 CHIỀU HỒ SƠ GIANG HỒ HỒNG KÔNG 80–90 (<mvu_state>):',
+      '1. Sau khi viết xong toàn bộ chính văn lượt này (kể cả thẻ lựa chọn nếu có), BẮT BUỘC đính kèm ĐÚNG 1 khối `<mvu_state>{...}</mvu_state>` chứa JSON thuần hợp lệ (không bọc markdown ```json, không bình luận).',
+      '2. CHỈ ghi những dữ liệu đã thực sự xuất hiện trong thiết lập hoặc chính văn (đồng bộ 1 chiều từ truyện sang bảng MVU). Không tự bịa địa bàn/sản nghiệp hay tiền HK$ vô căn cứ.',
+      '3. Bám sát 4 nhóm cốt lõi trong `hongKong`:',
+      '   - **Thứ bậc Xã đoàn & Uy danh**: `rank` PHẢI là 1 trong 6 bậc chuẩn: `"Tứ Cửu" | "Thảo Hài" | "Bạch Chỉ Phiến" | "Hồng Côn" | "Phó Sơn Chủ" | "Long Đầu"`; cập nhật `reputation` (0–100, Uy danh giang hồ) và `brotherhood` (0–100, Nghĩa khí anh em).',
+      '   - **Địa bàn & Sản nghiệp**: `territories` (Vượng Giác, Đồng La Loan, Tiêm Sa Chủy, Cửu Long, Du Ma Địa... với `controlPct` 0–100), `businesses` (quán bar, hộp đêm, sòng bài, bãi xe, trà lâu...) và `cashHkd` / `cashLabel` tính bằng `HK$`.',
+      '   - **Huynh đệ & Bang hội**: `brothers` (đàn em/anh em thân tín kèm `loyalty` 0–100) và `factions` (Hồng Hưng, Đông Tinh, Hòa Liên Thắng... kèm `relation` & `relationScore` từ -100 đến +100).',
+      '   - **Cảnh sát (O记 / ICAC)**: `policeHeat` gồm `level` (0–100), `agency` (`O记 (OCTB)` / `ICAC` / `Cảnh sát Hình sự`), `statusLabel` và `alertNote`. Gây ồn ào lớn hoặc giao tranh lộ liễu làm tăng `level`; lo lót, ém quân hoặc xử lý khéo trên bàn tiệc giúp hạ `level`.',
+      '4. GIỮ VĂN PHONG TVB / CỔ HOẶC TỬ 80–90: sống động, bụi bặm đời thường (trà lâu dimsum, phố neon, xe độ, tiệc mừng) xen nghĩa khí huynh đệ & đàm phán địa bàn; KHÔNG viết máu me u ám cực đoan.',
+      '5. KHUÔN MẪU JSON BẮT BUỘC:',
+      JSON.stringify(schemaExample),
+      prevBlock,
+      ...(storyAuditBlock ? [storyAuditBlock] : []),
+      '</mvu_system_protocol>',
+    ].join('\n\n');
+  }
 
   if (flavor === 'pokemon') {
     const starterLevel = pokemonStarter

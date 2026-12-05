@@ -8011,6 +8011,7 @@ export const ChatView = memo(function ChatView({
           lorebook={appState.world?.lorebook}
           player={appState.player}
           pokemonStarter={appState.world?.pokemonStarter}
+          apocalypseSubMode={appState.world?.apocalypseSubMode}
           showbizPhone={appState.showbizPhone}
           portraits={appState.portraitBank?.portraits}
           companionNpcs={npcs}

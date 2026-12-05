@@ -5,6 +5,7 @@ import {
   resolveEnabledStoryImagePositions,
   STORY_IMAGE_POSITION_META,
   type AiTaskSlotId,
+  type ApocalypseSubMode,
   type AppConfig,
   type ArkState,
   type CharacterIdentityLock,
@@ -46,6 +47,15 @@ import {
 import { mergeWithOnePieceBuiltInLorebook } from '../data/onePieceBuiltInLorebook';
 import { mergeWithTuTienBuiltInLorebook } from '../data/tuTienBuiltInLorebook';
 import { mergeWithPokemonBuiltInLorebook } from '../data/pokemonBuiltInLorebook';
+import { mergeWithHkTriadBuiltInLorebook } from '../data/hkTriadBuiltInLorebook';
+import { mergeWithEsportsBuiltInLorebook } from '../data/esportsBuiltInLorebook';
+import { mergeWithCourtIntrigueBuiltInLorebook } from '../data/courtIntrigueBuiltInLorebook';
+import { mergeWithHunterJujutsuBuiltInLorebook } from '../data/hunterJujutsuBuiltInLorebook';
+import { mergeWithShowbizBuiltInLorebook } from '../data/showbizBuiltInLorebook';
+import {
+  buildApocalypseSubModePromptBlock,
+  mergeWithApocalypseBuiltInLorebook,
+} from '../data/apocalypseBuiltInLorebook';
 import {
   clampPokemonLevel,
   computePokemonPowerRank,
@@ -1766,9 +1776,33 @@ export function buildMessagesPayload(
           ? mergeWithPokemonBuiltInLorebook(
               Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
             )
-          : Array.isArray(rawWorldLorebookEntries) && rawWorldLorebookEntries.length > 0
-            ? rawWorldLorebookEntries
-            : undefined;
+          : state.world?.genre === 'hong_kong'
+            ? mergeWithHkTriadBuiltInLorebook(
+                Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
+              )
+            : state.world?.genre === 'esports'
+              ? mergeWithEsportsBuiltInLorebook(
+                  Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
+                )
+              : state.world?.genre === 'court_intrigue'
+                ? mergeWithCourtIntrigueBuiltInLorebook(
+                    Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
+                  )
+                : state.world?.genre === 'hunter_jujutsu'
+                  ? mergeWithHunterJujutsuBuiltInLorebook(
+                      Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
+                    )
+                  : state.world?.genre === 'showbiz'
+                    ? mergeWithShowbizBuiltInLorebook(
+                        Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
+                      )
+                    : state.world?.genre === 'apocalypse'
+                      ? mergeWithApocalypseBuiltInLorebook(
+                          Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
+                        )
+                      : Array.isArray(rawWorldLorebookEntries) && rawWorldLorebookEntries.length > 0
+                        ? rawWorldLorebookEntries
+                        : undefined;
   if (state.world?.genre === 'pokemon' && state.world.pokemonStarter) {
     const ps = state.world.pokemonStarter;
     const starterLevel = clampPokemonLevel(ps.starterLevel, 5);
@@ -1802,6 +1836,12 @@ export function buildMessagesPayload(
       .filter(Boolean)
       .join('\n');
     msgs.push({ role: 'system', content: starterBlock });
+  }
+  if (state.world?.genre === 'apocalypse') {
+    msgs.push({
+      role: 'system',
+      content: buildApocalypseSubModePromptBlock(state.world.apocalypseSubMode),
+    });
   }
   if (Array.isArray(worldLorebookEntries) && worldLorebookEntries.length > 0) {
     const curTurnForLore = state.turns[turnIndex];
@@ -2917,6 +2957,7 @@ export function buildMessagesPayload(
         turns: state.turns || [],
         turnIndex,
         pokemonStarter: state.world?.pokemonStarter,
+        apocalypseSubMode: state.world?.apocalypseSubMode,
       }),
     });
   }
@@ -19053,6 +19094,10 @@ export interface AiGeneratedWorldSetup {
 const VALID_WORLD_GENRES = new Set<WorldGenreId>([
   'slice_of_life',
   'showbiz',
+  'hong_kong',
+  'esports',
+  'hunter_jujutsu',
+  'court_intrigue',
   'ancient',
   'xianxia',
   'xuanhuan',
@@ -19072,6 +19117,7 @@ export async function generateWorldSetupWithAi(options: {
   state: ArkState;
   idea: string;
   preferredGenre?: WorldGenreId;
+  apocalypseSubMode?: ApocalypseSubMode;
   lorebookEntries?: WorldLorebookEntry[];
   signal?: AbortSignal;
   onLog?: (line: string) => void;
@@ -19081,8 +19127,42 @@ export async function generateWorldSetupWithAi(options: {
   error?: string;
   modelUsed?: string;
 }> {
-  const { state, idea, preferredGenre, lorebookEntries, signal, onLog } = options;
-  const lorebookPayload = buildLorebookWorldSetupBlock(lorebookEntries);
+  const {
+    state,
+    idea,
+    preferredGenre,
+    apocalypseSubMode,
+    lorebookEntries,
+    signal,
+    onLog,
+  } = options;
+  const effectiveSetupLorebook =
+    preferredGenre === 'hong_kong'
+      ? mergeWithHkTriadBuiltInLorebook(
+          Array.isArray(lorebookEntries) ? lorebookEntries : [],
+        )
+      : preferredGenre === 'esports'
+        ? mergeWithEsportsBuiltInLorebook(
+            Array.isArray(lorebookEntries) ? lorebookEntries : [],
+          )
+        : preferredGenre === 'court_intrigue'
+          ? mergeWithCourtIntrigueBuiltInLorebook(
+              Array.isArray(lorebookEntries) ? lorebookEntries : [],
+            )
+          : preferredGenre === 'hunter_jujutsu'
+            ? mergeWithHunterJujutsuBuiltInLorebook(
+                Array.isArray(lorebookEntries) ? lorebookEntries : [],
+              )
+            : preferredGenre === 'showbiz'
+              ? mergeWithShowbizBuiltInLorebook(
+                  Array.isArray(lorebookEntries) ? lorebookEntries : [],
+                )
+              : preferredGenre === 'apocalypse'
+                ? mergeWithApocalypseBuiltInLorebook(
+                    Array.isArray(lorebookEntries) ? lorebookEntries : [],
+                  )
+                : lorebookEntries;
+  const lorebookPayload = buildLorebookWorldSetupBlock(effectiveSetupLorebook);
   const hasLorebook = lorebookPayload.includedCount > 0;
   const rawCleanIdea = (idea || '').trim().slice(0, WORLD_SETUP_IDEA_MAX_CHARS);
   const cleanIdea =
@@ -19106,6 +19186,14 @@ export async function generateWorldSetupWithAi(options: {
   const genreHintMap: Record<WorldGenreId, string> = {
     slice_of_life: 'Đời thường (slice_of_life)',
     showbiz: 'Giải trí & Showbiz (showbiz)',
+    hong_kong:
+      'Giang Hồ Hồng Kông thập niên 80–90 — Cổ Hoặc Tử, TVB, nghĩa khí huynh đệ, phân chia địa bàn (Vượng Giác, Đồng La Loan, Tiêm Sa Chủy, Cửu Long, Du Ma Địa), sản nghiệp HK$ & cảnh sát O记 / ICAC (hong_kong)',
+    esports:
+      'Esports · Đại Chiến Toàn Chức — tuyển thủ chuyên nghiệp, leo rank Thách Đấu, đấu giải Liên Minh (Vòng bảng → Playoff → Chung kết Thế giới), thao tác micro/macro, chuyển nhượng & cộng đồng mạng (esports)',
+    hunter_jujutsu:
+      'Thợ Săn · Chú Thuật Đô Thị — thợ săn hầm ngục, chú thuật sư, thuật thức dị năng, triển khai lãnh địa, ma lực/chú lực, ô nhiễm hắc hóa & nhiệm vụ cấp E → S / Đặc Cấp (hunter_jujutsu)',
+    court_intrigue:
+      'Quyền Mưu · Cung Đấu Gia Tộc — tranh đấu hậu trạch, chốn quan trường, thương chiến gia tộc, mưu lược triều đình, lễ nghi cổ phong, của hồi môn/sản nghiệp, phe phái & tâm phúc chuẩn Minh Lan Truyện / Lang Gia Bảng (court_intrigue)',
     ancient: 'Cổ đại / Kiếm hiệp — giang hồ, môn phái, nội công, triều đình, cổ phong (ancient)',
     xianxia: 'Tiên Hiệp — tu tiên, cảnh giới, linh khí, tông môn, linh thú, đan dược/pháp bảo (xianxia)',
     xuanhuan: 'Huyền Huyễn — huyền khí/hồn lực/huyết mạch, gia tộc, bí cảnh, dị thú/thần thú, đa tầng (xuanhuan)',
@@ -19134,12 +19222,16 @@ export async function generateWorldSetupWithAi(options: {
     : cleanIdea;
 
   const isHanVietGenre =
-    preferredGenre === 'xianxia' ||
-    preferredGenre === 'xuanhuan' ||
-    preferredGenre === 'ancient' ||
-    /(?:tiên\s*hiệp|tu\s*tiên|huyền\s*huyễn|kiếm\s*hiệp|võ\s*hiệp|giang\s*hồ|cổ\s*đại|tông\s*môn|môn\s*phái|ma\s*đạo|cảnh\s*giới|linh\s*căn|nội\s*công)/i.test(
-      combinedThemeScan,
-    );
+    preferredGenre !== 'hong_kong' &&
+    preferredGenre !== 'esports' &&
+    preferredGenre !== 'hunter_jujutsu' &&
+    (preferredGenre === 'court_intrigue' ||
+      preferredGenre === 'xianxia' ||
+      preferredGenre === 'xuanhuan' ||
+      preferredGenre === 'ancient' ||
+      /(?:quyền\s*mưu|cung\s*đấu|hậu\s*trạch|tiên\s*hiệp|tu\s*tiên|huyền\s*huyễn|kiếm\s*hiệp|võ\s*hiệp|cổ\s*đại|tông\s*môn|môn\s*phái|ma\s*đạo|cảnh\s*giới|linh\s*căn|nội\s*công)/i.test(
+        combinedThemeScan,
+      ));
 
   const settingGuidance = isDetailedPrompt
     ? 'Bối cảnh chính đầy đủ & có cấu trúc rõ ràng (có thể xuống dòng bằng \\n): GIỮ TRỌN VẸN mọi dòng thời gian, niên đại, bản đồ địa lý, địa danh, các môn phái/thế lực/gia tộc, tiền tệ và cục diện thế giới từ thiết lập & Lorebook đã nạp, KHÔNG tự ý lược bỏ hay bịa thêm thế lực ngoài Lorebook.'
@@ -19159,10 +19251,13 @@ export async function generateWorldSetupWithAi(options: {
     (preferredGenre
       ? `Thể loại đang chọn gợi ý: ${genreHintMap[preferredGenre]} (nếu thiết lập hoặc Lorebook trên rõ ràng thuộc thể loại khác thì chọn mã genre khớp nhất).\n`
       : '') +
+    (preferredGenre === 'apocalypse'
+      ? `\n${buildApocalypseSubModePromptBlock(apocalypseSubMode)}\n`
+      : '') +
     '\nHãy trả về JSON đúng cấu trúc sau:\n' +
     '{\n' +
     '  "worldName": "Tên thế giới / phiên chơi gợi cảm hứng, bám sát tên gọi trong thiết lập & Lorebook nếu có",\n' +
-    '  "genre": "slice_of_life | showbiz | ancient | xianxia | xuanhuan | one_piece | pokemon | apocalypse | urban | fantasy | scifi",\n' +
+    '  "genre": "slice_of_life | showbiz | hong_kong | esports | hunter_jujutsu | court_intrigue | ancient | xianxia | xuanhuan | one_piece | pokemon | apocalypse | urban | fantasy | scifi",\n' +
     `  "setting": "${settingGuidance}",\n` +
     `  "rules": "${rulesGuidance}",\n` +
     '  "atmosphere": "Không khí, ánh sáng và tông màu chủ đạo (1-3 câu giàu sắc thái)",\n' +
@@ -19272,6 +19367,10 @@ export async function generateWorldSetupWithAi(options: {
     const defaultYearByGenre: Record<WorldGenreId, number> = {
       slice_of_life: 2025,
       showbiz: 2025,
+      hong_kong: 1994,
+      esports: 2025,
+      hunter_jujutsu: 2025,
+      court_intrigue: 1068,
       ancient: 724,
       xianxia: 3420,
       xuanhuan: 2790,

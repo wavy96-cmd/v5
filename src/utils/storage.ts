@@ -1815,6 +1815,62 @@ Văn phong Cổ trang (Cung đình / Xưa cũ chuẩn mực):
 </genre_style_ancient>`,
 };
 
+export const STYLE_HONG_KONG_MODULE: PresetModule = {
+  id: 'm_style_hong_kong',
+  name: 'Văn phong: Giang Hồ Hồng Kông (TVB / Cổ Hoặc Tử)',
+  enabled: false,
+  group: 'style',
+  content: `<genre_style_hong_kong>
+Văn phong Điện ảnh Hồng Kông 80–90 (TVB / Cổ Hoặc Tử · Neon & Nghĩa Khí — KHÔNG u ám cực đoan):
+· Không khí & thị giác thập niên 80–90: Giàu màu sắc điện ảnh Cảng Thơm — bảng hiệu neon chữ Hoa đỏ rực và xanh lam phản chiếu trên mặt đường ướt mưa, mùi trà Phổ Nhĩ và xửng dimsum nghi ngút khói trong trà lâu đêm khuya, nhạc Quảng Đông (Beyond, Trương Học Hữu, Mai Diễm Phương) vang từ radio cũ hay phòng karaoke, ánh đèn chớp nhòa trong hộp đêm Đồng La Loan, tiếng máy xe độ rền vang ở Vượng Giác – Du Ma Địa và gió mặn bến phà Tiêm Sa Chủy.
+· Nhịp sống bụi bặm đời thường đan xen cao trào giang hồ: Luôn xen kẽ tự nhiên giữa những khoảnh khắc đời thường ấm nóng, vui vẻ (rủ anh em đi ăn đêm trà lâu, uống bia chai xanh ở đại bài đương, độ xe, mở tiệc mừng khai trương, trêu ghẹo nhau) với những màn đấu trí trên bàn tiệc, đàm phán chia địa bàn, giữ chữ tín và va chạm xã đoàn giàu kịch tính.
+· Nghĩa khí huynh đệ & khẩu khí chuẩn phim TVB: Tôn vinh tình anh em, sự sảng khoái, hào hiệp, trọng thể diện và quy củ xã đoàn (đại ca, sư huynh, anh em, đường chủ, chú bác, xã đoàn, bãi xe, quán bar, O记, ICAC). Lời thoại sắc gọn, có duyên, pha chút hài hước đời thường kiểu Quảng Đông và khí chất phong trần — tuyệt đối tránh văn phong cổ trang kiếm hiệp hay hiện đại công sở cứng nhắc.
+· CẤM MÁU ME U ÁM CỰC ĐOAN (BẮT BUỘC): Tuyệt đối KHÔNG viết kiểu grimdark bi lụy, tra tấn dã man, chặt chém máu me ghê rợn hay bầu không khí tuyệt vọng nặng nề. Khi xảy ra xung đột, đánh đấm hay tranh giành địa bàn, hãy viết theo tinh thần phim hành động Hồng Kông 80–90 (Cổ Hoặc Tử, Anh Hùng Bản Sắc, TVB): nhanh gọn, hào sảng, trọng thế trận, trọng bản lĩnh và danh dự — có căng thẳng, có đánh đổi nhưng luôn giữ sức sống rực rỡ, nhiệt huyết tuổi trẻ và hơi ấm tình huynh đệ.
+</genre_style_hong_kong>`,
+};
+
+export const STYLE_ESPORTS_MODULE: PresetModule = {
+  id: 'm_style_esports',
+  name: 'Văn phong: LoL Esports 2026 (Tuyển Thủ & Head Coach)',
+  enabled: false,
+  group: 'style',
+  content: `<genre_style_esports>
+Văn phong Liên Minh Huyền Thoại Chuyên Nghiệp — Mùa Giải 2026 (100% Thực Tế, Hỗ Trợ Tuyển Thủ & Head Coach):
+· Không pha yếu tố tiểu thuyết hư cấu: Bám sát bối cảnh LoL Esports 2026 thực tế (LCK, LPL, LEC, LCP/VCS, LCS, CBLOL; 3 giải quốc tế First Stand, MSI 2026 HLE vô địch tại Hàn Quốc, CKTG 2026 BLG đăng quang tại New York) và luật cấm chọn Fearless Draft trong mọi loạt BO3/BO5.
+· Đấu trí Ban/Pick 3 phút & 3 Nhịp Cao Trào trong ván: Dừng lại đúng lúc ở phòng Ban/Pick (tướng đã chọn ở ván trước bị khóa vĩnh viễn, xử lý kèo khắc chế, bài dị ván 5 "Silver Scrapes"). Trong trận miêu tả sắc nét Micro/Mechanics (nhử chiêu, né kỹ năng, thả diều, căn Trừng Phạt 50-50) lẫn Macro (đổi đường, kiểm soát Sâu Hư Không, Sứ Giả, Rồng, Baron và giao tranh tổng 5v5).
+· Nghiệp vụ Tuyển thủ & Head Coach chân thực: Khắc họa rõ voice comms trong buồng thi đấu cách âm, lịch Scrim 12–14h/ngày tại Gaming House, mổ băng VOD Review, quản lý bể tướng (Champion Pool), cái tôi ngôi sao, chấn thương cổ tay và đàm phán chuyển nhượng Off-Season.
+· Bình luận viên & Bão dư luận FMKorea / Hupu / Reddit: Đan xen tự nhiên nhịp gọi pha của bình luận viên khi có highlight, không khí họp báo sau trận và phản ứng sắc bén từ cộng đồng mạng (từ ca ngợi tới chỉ trích hay "xe tải biểu ngữ" nếu chuỗi thua kéo dài).
+</genre_style_esports>`,
+};
+
+export const STYLE_HUNTER_JUJUTSU_MODULE: PresetModule = {
+  id: 'm_style_hunter_jujutsu',
+  name: 'Văn phong: Thợ Săn & Chú Thuật Đô Thị',
+  enabled: false,
+  group: 'style',
+  content: `<genre_style_hunter_jujutsu>
+Văn phong Thợ Săn Hầm Ngục & Chú Thuật Đô Thị (Hiện đại ban ngày · Chiến đấu siêu nhiên sắc bén ban đêm):
+· Tương phản Ngày – Đêm đô thị: Kết hợp mượt mà nhịp sống hiện đại đời thường ban ngày (tiệm tiện lợi, quán mì đêm, tàu điện ngầm, trụ sở Hiệp hội, trêu đùa giữa đồng đội tổ tác chiến) với bầu không khí siêu nhiên lạnh sắc, căng như dây đàn ban đêm khi Màn Chắn buông xuống hoặc bước qua Cổng Hầm Ngục.
+· Cơ chế Thuật thức, Lãnh địa & Ma lực sắc nét: Miêu tả rõ cách vận hành thuật thức / dị năng (điều kiện kích hoạt, phạm vi, khắc chế, phản phệ), dòng chảy Ma lực / Chú lực, uy lực Ma cụ đặc chế và sự choáng ngợp khi Triển khai Lãnh địa (không gian biến dị, quy tắc tất trúng, áp lực tinh thần).
+· Cấp bậc nguy hiểm & Ô nhiễm: Khắc họa rõ sự chênh lệch áp đảo giữa các cấp bậc (Cấp E → D → C → B → A → Cấp S / Đặc Cấp) của quái vật hầm ngục và chú linh; thể hiện sống động cái giá thực chiến khi Ma lực cạn kiệt hoặc Chỉ số Ô nhiễm / Hắc hóa tăng cao.
+· Nhịp chiến đấu & phối hợp tổ đội: Tốc độ dứt khoát, giàu hình ảnh điện ảnh (tiếng gió rít, ánh sáng ma lực cắt ngang màn đêm, kính vỡ, bê tông nứt toác), đề cao bản lĩnh sinh tử, trí tuệ giải mã thuật thức địch và sự ăn ý giữa đồng đội trong tổ tác chiến.
+</genre_style_hunter_jujutsu>`,
+};
+
+export const STYLE_COURT_INTRIGUE_MODULE: PresetModule = {
+  id: 'm_style_court_intrigue',
+  name: 'Văn phong: Quyền Mưu · Cung Đấu (Minh Lan / Lang Gia Bảng)',
+  enabled: false,
+  group: 'style',
+  content: `<genre_style_court_intrigue>
+Văn phong Cổ phong Quyền Mưu, Cung Đấu & Hậu Trạch Gia Tộc (chuẩn Minh Lan Truyện / Lang Gia Bảng):
+· Nhã nhặn, thâm trầm & chuẩn mực lễ nghi: Câu văn cổ phong thanh nhã, tiết chế, giàu sức nặng; chú trọng tôn ti đích – thứ, phẩm hàm hậu cung – quan trường, phép tắc hành lễ, thứ tự chỗ ngồi, tiếng chén trà khẽ chạm nắp sứ và không khí thâm nghiêm nơi phủ đệ, lục cung hay nghị sự đường.
+· Lời nói ẩn ý & đấu trí tâm cơ: Đối thoại lịch thiệp bề ngoài nhưng tầng tầng ẩn ý bên trong ("trong bông giấu kim", giữ thể diện mặt ngoài, thăm dò dò xét, mượn cớ lễ giáo để ép thế hoặc thoát vây). Tuyệt đối tránh kiểu cãi vã chợ búa nông nổi hoặc lộ liễu tâm cơ thô thiển.
+· Quản lý gia sản, thế cục & bố cục nhiều bước: Làm nổi bật chiều sâu đời sống thực tế của chốn quyền quý — kiểm kê sổ sách, giữ gìn của hồi môn, kinh doanh điền trang/cửa hiệu, bồi dưỡng nha hoàn/tâm phúc/mật thám, gom chứng cứ và bày mưu từng bước kín kẽ.
+· Không lạm dụng đánh đấm võ công: Giải quyết xung đột bằng trí tuệ, nhân tâm, chứng cứ, thánh chỉ, quy củ gia tộc và liên minh phe phái thay vì võ công bay nhảy hay đao kiếm phô trương.
+</genre_style_court_intrigue>`,
+};
+
 export const STYLE_NSFW_SENSUAL_MODULE: PresetModule = {
   id: 'm_style_nsfw_sensual',
   name: 'Văn phong: NSFW · Vật hóa heo cái (Nồng diễm)',
@@ -1900,6 +1956,10 @@ export const PERSONAL_SLOT_3_MODULE: PresetModule = {
 export const GENRE_STYLE_MODULES: PresetModule[] = [
   STYLE_POKEMON_MODULE,
   STYLE_ONE_PIECE_MODULE,
+  STYLE_HONG_KONG_MODULE,
+  STYLE_ESPORTS_MODULE,
+  STYLE_HUNTER_JUJUTSU_MODULE,
+  STYLE_COURT_INTRIGUE_MODULE,
   STYLE_MODERN_MODULE,
   STYLE_XIANXIA_MODULE,
   STYLE_WUXIA_MODULE,
@@ -2543,6 +2603,10 @@ export function normalizeTawaPreset(
 export const WORLD_STYLE_MODULE_IDS: readonly string[] = [
   'm_style_pokemon',
   'm_style_one_piece',
+  'm_style_hong_kong',
+  'm_style_esports',
+  'm_style_hunter_jujutsu',
+  'm_style_court_intrigue',
   'm_style_modern',
   MODERN_DIALOGUE_STYLE_MODULE_ID,
   'm_style_wuxia',
@@ -2554,6 +2618,10 @@ export const WORLD_STYLE_MODULE_IDS: readonly string[] = [
 export type WorldProseStyleKey =
   | 'pokemon'
   | 'one_piece'
+  | 'hong_kong'
+  | 'esports'
+  | 'hunter_jujutsu'
+  | 'court_intrigue'
   | 'showbiz'
   | 'modern'
   | 'wuxia'
@@ -2597,6 +2665,26 @@ const STYLE_PROFILE_BY_KEY: Record<WorldProseStyleKey, TargetWorldStyleProfile> 
     key: 'one_piece',
     label: 'Văn phong: One Piece',
     enableIds: ['m_style_one_piece'],
+  },
+  hong_kong: {
+    key: 'hong_kong',
+    label: 'Văn phong: Giang Hồ Hồng Kông (TVB / Cổ Hoặc Tử)',
+    enableIds: ['m_style_hong_kong'],
+  },
+  esports: {
+    key: 'esports',
+    label: 'Văn phong: Esports · Toàn Chức Cao Thủ',
+    enableIds: ['m_style_esports'],
+  },
+  hunter_jujutsu: {
+    key: 'hunter_jujutsu',
+    label: 'Văn phong: Thợ Săn & Chú Thuật Đô Thị',
+    enableIds: ['m_style_hunter_jujutsu'],
+  },
+  court_intrigue: {
+    key: 'court_intrigue',
+    label: 'Văn phong: Quyền Mưu · Cung Đấu (Minh Lan / Lang Gia Bảng)',
+    enableIds: ['m_style_court_intrigue'],
   },
   showbiz: {
     key: 'showbiz',
@@ -2664,14 +2752,42 @@ export function resolveTargetWorldStyleProfile(
     .filter(Boolean)
     .join(' ');
 
-  const hasWuxiaCue =
-    Boolean(ctx.enableMartialSystem) ||
-    ctx.cultivationKind === 'wuxia' ||
-    /cửu\s*âm|kiếm\s*hiệp|võ\s*hiệp|giang\s*hồ|võ\s*lâm|nội\s*công|kinh\s*mạch|môn\s*phái|tàng\s*kinh\s*các|bát\s*đại\s*môn\s*phái/i.test(
+  const hasHongKongCue =
+    /giang\s*hồ\s*hồng\s*kông|hồng\s*kông|hong\s*kong|cổ\s*hoặc\s*tử|hồng\s*hưng|đông\s*tinh|hòa\s*liên\s*thắng|vượng\s*giác|đồng\s*la\s*loan|tiêm\s*sa\s*chủy|du\s*ma\s*địa|tứ\s*cửu|hồng\s*côn|bạch\s*chỉ\s*phiến|phó\s*sơn\s*chủ|o记|\bicac\b/i.test(
       textBlob,
     );
 
+  const hasEsportsCue =
+    /\besports?\b|toàn\s*chức\s*cao\s*thủ|đại\s*chiến\s*toàn\s*chức|tuyển\s*thủ\s*chuyên\s*nghiệp|chiến\s*đội|thách\s*đấu|leo\s*rank|\bplayoff\b|\bbo5\b|\bapm\b|liên\s*minh\s*huyền\s*thoại|\blpl\b|\blck\b|\bvcs\b|chung\s*kết\s*thế\s*giới|giao\s*tranh\s*tổng/i.test(
+      textBlob,
+    );
+
+  const hasHunterCue =
+    /thợ\s*săn\s*(?:hầm\s*ngục|cấp\s*[edcbas]|đặc\s*cấp)|chú\s*thuật|chú\s*linh|thuật\s*thức|triển\s*khai\s*lãnh\s*địa|hầm\s*ngục\s*kép|cổng\s*hầm\s*ngục|cổng\s*nứt\s*không\s*gian|ma\s*cụ|chú\s*cụ|hiệp\s*hội\s*thợ\s*săn|cao\s*chuyên\s*chú\s*thuật|solo\s*leveling|jujutsu/i.test(
+      textBlob,
+    );
+
+  const hasCourtIntrigueCue =
+    /quyền\s*mưu|cung\s*đấu|hậu\s*trạch|nội\s*trạch|trạch\s*đấu|tranh\s*đấu\s*hậu\s*trạch|thứ\s*nữ|thứ\s*tử|đích\s*mẫu|phi\s*tần|hậu\s*cung|thánh\s*sủng|đông\s*cung|thái\s*tử|của\s*hồi\s*môn|minh\s*lan|lang\s*gia\s*bảng|phủ\s*quốc\s*công|phẩm\s*hàm|mưu\s*sĩ\s*triều\s*đình/i.test(
+      textBlob,
+    );
+
+  const hasWuxiaCue =
+    !hasHongKongCue &&
+    !hasEsportsCue &&
+    !hasHunterCue &&
+    !hasCourtIntrigueCue &&
+    (Boolean(ctx.enableMartialSystem) ||
+      ctx.cultivationKind === 'wuxia' ||
+      /cửu\s*âm|kiếm\s*hiệp|võ\s*hiệp|giang\s*hồ|võ\s*lâm|nội\s*công|kinh\s*mạch|môn\s*phái|tàng\s*kinh\s*các|bát\s*đại\s*môn\s*phái/i.test(
+        textBlob,
+      ));
+
   // 1. Khi chọn trực tiếp thể loại ở Sảnh hoặc genre đã rõ ràng hoàn toàn
+  if (genre === 'court_intrigue') return STYLE_PROFILE_BY_KEY.court_intrigue;
+  if (genre === 'hunter_jujutsu') return STYLE_PROFILE_BY_KEY.hunter_jujutsu;
+  if (genre === 'esports') return STYLE_PROFILE_BY_KEY.esports;
+  if (genre === 'hong_kong') return STYLE_PROFILE_BY_KEY.hong_kong;
   if (genre === 'pokemon') return STYLE_PROFILE_BY_KEY.pokemon;
   if (genre === 'one_piece') return STYLE_PROFILE_BY_KEY.one_piece;
   if (genre === 'showbiz') return STYLE_PROFILE_BY_KEY.showbiz;
@@ -2693,6 +2809,24 @@ export function resolveTargetWorldStyleProfile(
   }
 
   // 2. Nhận diện từ Lorebook tích hợp & dữ liệu MVU trong các lượt chơi
+  const hasCourtIntrigueLore = enabledLorebooks.some((e) =>
+    String(e.id || '').startsWith('court_intrigue_builtin_'),
+  );
+  const hasHunterJujutsuLore = enabledLorebooks.some((e) =>
+    String(e.id || '').startsWith('hunter_jujutsu_builtin_'),
+  );
+  const hasShowbizLore = enabledLorebooks.some((e) =>
+    String(e.id || '').startsWith('showbiz_builtin_'),
+  );
+  const hasApocalypseLore = enabledLorebooks.some((e) =>
+    String(e.id || '').startsWith('apocalypse_builtin_'),
+  );
+  const hasEsportsLore = enabledLorebooks.some((e) =>
+    String(e.id || '').startsWith('esports_builtin_'),
+  );
+  const hasHkTriadLore = enabledLorebooks.some((e) =>
+    String(e.id || '').startsWith('hk_triad_builtin_'),
+  );
   const hasPokemonLore = enabledLorebooks.some((e) =>
     String(e.id || '').startsWith('pokemon_builtin_'),
   );
@@ -2707,11 +2841,22 @@ export function resolveTargetWorldStyleProfile(
   );
 
   const turns = Array.isArray(ctx.turns) ? ctx.turns : [];
+  const hasCourtMvu = turns.some((t) => Boolean(t?.mvuState?.court));
+  const hasHunterMvu = turns.some((t) => Boolean(t?.mvuState?.hunter));
+  const hasEsportsMvu = turns.some((t) => Boolean(t?.mvuState?.esports));
+  const hasHongKongMvu = turns.some((t) => Boolean(t?.mvuState?.hongKong));
   const hasPokemonMvu = turns.some((t) => Boolean(t?.mvuState?.pokemon));
   const hasOnePieceMvu = turns.some((t) => Boolean(t?.mvuState?.journal));
   const hasXianxiaMvu = turns.some((t) => Boolean(t?.mvuState?.xianxia));
   const hasShowbizMvu = turns.some((t) => Boolean(t?.mvuState?.showbiz));
+  const hasApocalypseMvu = turns.some((t) => Boolean(t?.mvuState?.apocalypse));
 
+  if (hasCourtIntrigueLore || hasCourtMvu) return STYLE_PROFILE_BY_KEY.court_intrigue;
+  if (hasHunterJujutsuLore || hasHunterMvu) return STYLE_PROFILE_BY_KEY.hunter_jujutsu;
+  if (hasShowbizLore || hasShowbizMvu) return STYLE_PROFILE_BY_KEY.showbiz;
+  if (hasApocalypseLore || hasApocalypseMvu) return STYLE_PROFILE_BY_KEY.apocalypse;
+  if (hasEsportsLore || hasEsportsMvu) return STYLE_PROFILE_BY_KEY.esports;
+  if (hasHkTriadLore || hasHongKongMvu) return STYLE_PROFILE_BY_KEY.hong_kong;
   if (hasPokemonLore || hasPokemonMvu) return STYLE_PROFILE_BY_KEY.pokemon;
   if (hasOnePieceLore || hasOnePieceMvu) return STYLE_PROFILE_BY_KEY.one_piece;
   if (hasCuuAmLore) return STYLE_PROFILE_BY_KEY.wuxia;
@@ -2737,6 +2882,10 @@ export function resolveTargetWorldStyleProfile(
       textBlob,
     );
 
+  if (hasCourtIntrigueCue) return STYLE_PROFILE_BY_KEY.court_intrigue;
+  if (hasHunterCue) return STYLE_PROFILE_BY_KEY.hunter_jujutsu;
+  if (hasEsportsCue) return STYLE_PROFILE_BY_KEY.esports;
+  if (hasHongKongCue) return STYLE_PROFILE_BY_KEY.hong_kong;
   if (hasPokemonText) return STYLE_PROFILE_BY_KEY.pokemon;
   if (hasOnePieceText) return STYLE_PROFILE_BY_KEY.one_piece;
   if (hasShowbizText || hasSubstantialShowbizPhoneData(ctx.showbizPhone)) {

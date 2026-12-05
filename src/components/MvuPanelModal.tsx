@@ -36,6 +36,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type {
+  ApocalypseSubMode,
   CharacterPortrait,
   CharacterStateSnapshot,
   CompanionNpc,
@@ -94,6 +95,11 @@ import { WuxiaChronicleMvu } from './WuxiaChronicleMvu';
 import { XianxiaJadeSlipMvu } from './XianxiaJadeSlipMvu';
 import { ShowbizMagazineMvu } from './ShowbizMagazineMvu';
 import { PokemonRotomMvu } from './PokemonRotomMvu';
+import { HongKongTriadMvu } from './HongKongTriadMvu';
+import { EsportsProMvu } from './EsportsProMvu';
+import { HunterJujutsuMvu } from './HunterJujutsuMvu';
+import { CourtIntrigueMvu } from './CourtIntrigueMvu';
+import { ApocalypseMvu } from './ApocalypseMvu';
 import { ResolvedAvatarImage } from './ResolvedAvatarImage';
 import { MvuPortraitPickerModal } from './MvuPortraitPickerModal';
 import {
@@ -130,6 +136,7 @@ interface MvuPanelModalProps {
   lorebook?: WorldLorebookEntry[];
   player?: PlayerInfo;
   pokemonStarter?: PokemonStarterProfile;
+  apocalypseSubMode?: ApocalypseSubMode;
   showbizPhone?: ShowbizPhoneState;
   portraits?: CharacterPortrait[];
   companionNpcs?: CompanionNpc[];
@@ -971,6 +978,7 @@ export function MvuPanelModal({
   lorebook,
   player,
   pokemonStarter,
+  apocalypseSubMode,
   showbizPhone,
   portraits,
   companionNpcs,
@@ -1093,7 +1101,11 @@ export function MvuPanelModal({
       !onUpdateSnapshot ||
       isOnePiece ||
       flavor === 'showbiz' ||
-      flavor === 'pokemon'
+      flavor === 'pokemon' ||
+      flavor === 'hong_kong' ||
+      flavor === 'esports' ||
+      flavor === 'hunter_jujutsu' ||
+      flavor === 'court_intrigue'
     ) {
       return;
     }
@@ -1706,6 +1718,92 @@ export function MvuPanelModal({
         onDismissObjective={
           onUpdateSnapshot ? handleDismissObjective : undefined
         }
+      />,
+      document.body,
+    );
+  }
+
+  if (flavor === 'hong_kong') {
+    return createPortal(
+      <HongKongTriadMvu
+        snapshot={snapshot}
+        mcName={displayName}
+        mcAvatarData={mcAvatarData}
+        storyDateLabel={storyDateLabel}
+        currentPageIndex={currentPageIndex}
+        sourcePageIndex={sourcePageIndex}
+        isLiveStream={isLiveStream}
+        onClose={onClose}
+        onInjectAction={onInjectAction}
+      />,
+      document.body,
+    );
+  }
+
+  if (flavor === 'esports') {
+    return createPortal(
+      <EsportsProMvu
+        snapshot={snapshot}
+        mcName={displayName}
+        mcAvatarData={mcAvatarData}
+        storyDateLabel={storyDateLabel}
+        currentPageIndex={currentPageIndex}
+        sourcePageIndex={sourcePageIndex}
+        isLiveStream={isLiveStream}
+        onClose={onClose}
+        onInjectAction={onInjectAction}
+      />,
+      document.body,
+    );
+  }
+
+  if (flavor === 'hunter_jujutsu') {
+    return createPortal(
+      <HunterJujutsuMvu
+        snapshot={snapshot}
+        mcName={displayName}
+        mcAvatarData={mcAvatarData}
+        storyDateLabel={storyDateLabel}
+        currentPageIndex={currentPageIndex}
+        sourcePageIndex={sourcePageIndex}
+        isLiveStream={isLiveStream}
+        onClose={onClose}
+        onInjectAction={onInjectAction}
+      />,
+      document.body,
+    );
+  }
+
+  if (flavor === 'court_intrigue') {
+    return createPortal(
+      <CourtIntrigueMvu
+        snapshot={snapshot}
+        mcName={displayName}
+        mcAvatarData={mcAvatarData}
+        storyDateLabel={storyDateLabel}
+        currentPageIndex={currentPageIndex}
+        sourcePageIndex={sourcePageIndex}
+        isLiveStream={isLiveStream}
+        onClose={onClose}
+        onInjectAction={onInjectAction}
+      />,
+      document.body,
+    );
+  }
+
+  if (flavor === 'apocalypse') {
+    return createPortal(
+      <ApocalypseMvu
+        snapshot={snapshot}
+        mcName={displayName}
+        mcAvatarData={mcAvatarData}
+        storyDateLabel={storyDateLabel}
+        apocalypseSubMode={apocalypseSubMode}
+        currentPageIndex={currentPageIndex}
+        sourcePageIndex={sourcePageIndex ?? -1}
+        isLiveStream={isLiveStream}
+        onClose={onClose}
+        onInjectAction={onInjectAction}
       />,
       document.body,
     );

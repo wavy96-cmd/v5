@@ -11,6 +11,10 @@ export type ViewName =
 export type WorldGenreId =
   | 'slice_of_life'
   | 'showbiz'
+  | 'hong_kong'
+  | 'esports'
+  | 'hunter_jujutsu'
+  | 'court_intrigue'
   | 'ancient'
   | 'xianxia'
   | 'xuanhuan'
@@ -22,6 +26,11 @@ export type WorldGenreId =
   | 'scifi';
 
 export type DramaLevel = 'chill' | 'balanced' | 'intense';
+
+export type ApocalypseSubMode =
+  | 'ability_evolution'
+  | 'hardcore_survival'
+  | 'hybrid_base';
 
 export type WorldLaunchMode = 'ai_opening' | 'direct_chat';
 
@@ -2850,6 +2859,551 @@ export interface PokemonStarterProfile {
   starterLevel?: number;
 }
 
+export type MvuHongKongRank =
+  | 'Tứ Cửu'
+  | 'Thảo Hài'
+  | 'Bạch Chỉ Phiến'
+  | 'Hồng Côn'
+  | 'Phó Sơn Chủ'
+  | 'Long Đầu';
+
+export interface MvuHongKongTerritory {
+  /** Tên khu vực (VD: Vượng Giác, Đồng La Loan, Tiêm Sa Chủy, Cửu Long, Du Ma Địa) */
+  name: string;
+  /** Tình trạng kiểm soát (VD: Kiểm soát vững, Đang tranh chấp, Đồng minh quản lý, Địa bàn địch) */
+  status: string;
+  /** Mức độ kiểm soát 0–100 */
+  controlPct: number;
+  /** Thu nhập định kỳ (VD: HK$ 120,000 / tuần) */
+  incomeLabel?: string;
+  /** Ghi chú địa bàn / tụ điểm nổi bật */
+  note?: string;
+}
+
+export interface MvuHongKongBusiness {
+  /** Tên cơ sở (VD: Hộp đêm Phượng Hoàng, Trà lâu Kim Long, Bãi xe Vượng Giác) */
+  name: string;
+  /** Loại hình (Hộp đêm, Quán bar, Sòng bài, Bãi xe, Trà lâu, Karaoke, Bến tàu...) */
+  kind: string;
+  /** Khu vực tọa lạc */
+  district?: string;
+  /** Doanh thu / dòng tiền (VD: +HK$ 45,000 / tuần) */
+  revenueLabel?: string;
+  /** Tình trạng vận hành (Đang làm ăn tốt, Đang bị để mắt, Mới tiếp quản...) */
+  status?: string;
+  note?: string;
+}
+
+export interface MvuHongKongBrother {
+  /** Tên / biệt danh đàn em thân tín (VD: A Kiệt "Tóc Vàng", Đại Phi, Tiểu Bảo) */
+  name: string;
+  /** Vai trò / vị trí trong đường khẩu */
+  role?: string;
+  /** Độ trung thành 0–100 */
+  loyalty: number;
+  /** Trạng thái hiện tại (Đang giữ quán bar, Theo sát hộ tống, Đi thu tiền...) */
+  status?: string;
+  note?: string;
+}
+
+export interface MvuHongKongTriadFaction {
+  /** Tên xã đoàn (VD: Hồng Hưng, Đông Tinh, Hòa Liên Thắng, 14K...) */
+  name: string;
+  /** Quan hệ hiện tại (Bổn bang, Đồng minh, Hòa hoãn, Căng thẳng, Đối địch) */
+  relation: string;
+  /** Điểm quan hệ -100 đến +100 */
+  relationScore: number;
+  /** Đầu tàu / đại ca phụ trách */
+  leader?: string;
+  /** Địa bàn chính */
+  turf?: string;
+  note?: string;
+}
+
+export interface MvuHongKongPoliceHeat {
+  /** Mức độ chú ý của cảnh sát 0–100 */
+  level: number;
+  /** Đơn vị đang theo dõi (VD: O记 (OCTB), ICAC, Cảnh sát Hình sự Cửu Long) */
+  agency: string;
+  /** Nhãn trạng thái (VD: Êm ấm, Đang để mắt, Bám đuôi sát sao, Báo động càn quét) */
+  statusLabel: string;
+  /** Ghi chú diễn biến điều tra / cớm chìm */
+  alertNote?: string;
+}
+
+export interface MvuHongKongMeta {
+  /** Tên xã đoàn đang đầu quân (VD: Hồng Hưng, Hòa Liên Thắng, Đông Tinh) */
+  societyName?: string;
+  /** Đường khẩu / chi nhánh (VD: Đường khẩu Vượng Giác, Chi nhánh Đồng La Loan) */
+  branchName?: string;
+  /** Thứ bậc trong xã đoàn: Tứ Cửu → Thảo Hài → Bạch Chỉ Phiến → Hồng Côn → Phó Sơn Chủ → Long Đầu */
+  rank: MvuHongKongRank;
+  /** Biệt hiệu giang hồ (VD: Hạo Nam Vượng Giác, A Phong Cửu Long) */
+  streetAlias?: string;
+  /** Uy danh giang hồ 0–100 */
+  reputation: number;
+  /** Nhãn mô tả uy danh (VD: Tân binh có tiếng, Đàn anh khu phố, Danh chấn Cảng Thơm) */
+  reputationLabel?: string;
+  /** Nghĩa khí anh em 0–100 */
+  brotherhood: number;
+  /** Nhãn nghĩa khí (VD: Trọng tình trọng nghĩa, Huynh đệ đồng lòng) */
+  brotherhoodLabel?: string;
+  /** Tiền mặt hiện có tính bằng HK$ */
+  cashHkd?: number;
+  /** Chuỗi hiển thị tiền mặt (VD: HK$ 280,000) */
+  cashLabel?: string;
+  /** Mốc thời gian / không khí đêm hiện tại */
+  storyDate?: string;
+  /** Dòng tin ngắn / tình hình giang hồ đêm nay */
+  headline?: string;
+  /** Danh sách địa bàn kiểm soát / tranh chấp */
+  territories?: MvuHongKongTerritory[];
+  /** Danh sách sản nghiệp / cơ sở kinh doanh */
+  businesses?: MvuHongKongBusiness[];
+  /** Danh sách huynh đệ / đàn em thân tín */
+  brothers?: MvuHongKongBrother[];
+  /** Quan hệ với các xã đoàn (Hồng Hưng, Đông Tinh, Hòa Liên Thắng...) */
+  factions?: MvuHongKongTriadFaction[];
+  /** Mức độ chú ý của Cảnh sát (O记 / ICAC) */
+  policeHeat?: MvuHongKongPoliceHeat;
+}
+
+export type MvuEsportsStage =
+  | 'Vòng bảng'
+  | 'First Stand'
+  | 'Playoff'
+  | 'Chung kết Khu vực'
+  | 'MSI'
+  | 'Chung kết Thế giới';
+
+export interface MvuEsportsStats {
+  /** APM / Mechanics — Thao tác cá nhân 0–100 */
+  apm: number;
+  /** Phản xạ giao tranh 0–100 */
+  reflex: number;
+  /** Chiến thuật / Macro 0–100 */
+  tactics: number;
+  /** Tâm lý thi đấu / Mental 0–100 */
+  mentality: number;
+  /** Bể tướng / Champion Pool 0–100 */
+  championPool?: number;
+  /** Độ ăn ý đội hình / Synergy 0–100 */
+  synergy?: number;
+}
+
+export interface MvuEsportsMatchSlot {
+  ign: string;
+  role: string;
+  champion: string;
+  kda?: string;
+  cs?: number;
+  note?: string;
+  isPlayer?: boolean;
+}
+
+export interface MvuEsportsActiveMatch {
+  /** Nhãn loạt trận (VD: LCK Playoff BO5 · Ván 5 · Silver Scrapes) */
+  seriesLabel?: string;
+  /** Thể thức (VD: Fearless Draft · BO5) */
+  format?: string;
+  /** Thời gian / trạng thái trong ván (VD: 28:40 · Tranh chấp Baron) */
+  gameClock?: string;
+  /** Tỷ số mạng / mục tiêu (VD: 14–11 · Rồng 3–2) */
+  scoreLabel?: string;
+  /** Chênh lệch vàng (VD: Đội Xanh +2.4k Vàng) */
+  goldDiff?: string;
+  blueTeam?: string;
+  redTeam?: string;
+  blueBans?: string[];
+  redBans?: string[];
+  /** Danh sách tướng đã bị khóa ở các ván trước (Fearless Draft) */
+  fearlessLocked?: string[];
+  blueLineup?: MvuEsportsMatchSlot[];
+  redLineup?: MvuEsportsMatchSlot[];
+}
+
+export interface MvuEsportsStanding {
+  rank: number;
+  team: string;
+  wins: number;
+  losses: number;
+  pointsLabel?: string;
+  isPlayerTeam?: boolean;
+}
+
+export interface MvuEsportsTeammate {
+  /** ID thi đấu (VD: Oner, Chovy, Levi, Viper) */
+  ign: string;
+  realName?: string;
+  /** Vị trí (Đường Trên, Đi Rừng, Đường Giữa, Xạ Thủ, Hỗ Trợ, Head Coach...) */
+  role: string;
+  /** Tướng tủ nổi bật */
+  signatureChamps?: string[];
+  /** Độ ăn ý phối hợp 0–100 */
+  synergy: number;
+  /** Phong độ hiện tại (Ổn định, Đang bay cao, Hơi căng thẳng...) */
+  form?: string;
+  note?: string;
+}
+
+export interface MvuEsportsRival {
+  /** ID thi đấu đối thủ */
+  ign: string;
+  team?: string;
+  role?: string;
+  threatLevel?: string;
+  rivalryNote?: string;
+}
+
+export interface MvuEsportsForumItem {
+  /** Tiêu đề bài đăng diễn đàn / tin chuyển nhượng */
+  title: string;
+  /** Nguồn (FMKorea, Hupu, Reddit, Chợ Chuyển Nhượng, Bình luận sau trận...) */
+  source: string;
+  /** Loại tin (Chuyển nhượng, Hot sau trận, Drama, Phân tích...) */
+  tag?: string;
+  summary: string;
+}
+
+export interface MvuEsportsMeta {
+  /** Vai trò sự nghiệp: Tuyển thủ chuyên nghiệp hoặc Huấn luyện viên trưởng */
+  careerMode?: 'player' | 'head_coach';
+  /** ID thi đấu / Danh xưng HLV (VD: Zero, Faker, HLV KkOma...) */
+  ign: string;
+  /** Vị trí thi đấu (Đường Giữa, Đi Rừng, Xạ Thủ, Đường Trên, Hỗ Trợ, Huấn Luyện Viên Trưởng) */
+  role: string;
+  /** Danh sách tướng tủ / bài chiến thuật sở trường */
+  signatureChamps?: string[];
+  /** Chiến đội hiện tại */
+  teamName: string;
+  /** Giải đấu / Khu vực (VD: LCK, LPL, LEC, LCP/VCS, LCS, CBLOL) */
+  leagueName?: string;
+  /** Sự kiện giải đấu hiện tại (First Stand 2026 / MSI 2026 / CKTG 2026 / LCK Mùa Xuân 2026) */
+  tournamentEvent?: string;
+  /** Luật Fearless Draft đang áp dụng */
+  fearlessDraft?: boolean;
+  /** Áp lực truyền thông & dư luận 0–100 (FMKorea, Hupu, Reddit, xe tải biểu ngữ) */
+  mediaPressure?: number;
+  mediaPressureLabel?: string;
+  /** Tiền lương / Ngân sách / Hợp đồng tài trợ */
+  salaryLabel?: string;
+  /** Hạng Rank đơn / Danh tiếng HLV (VD: Top 1 Thách Đấu Hàn · 1,620 LP) */
+  rankTier?: string;
+  /** Chỉ số tuyển thủ / đội hình: Mechanics · Macro · Champion Pool · Mental · Synergy */
+  stats: MvuEsportsStats;
+  /** Vòng đấu hiện tại */
+  stage: MvuEsportsStage;
+  /** Tên mùa giải (VD: LCK 2026 · Mùa Xuân · Playoff BO5) */
+  seasonLabel?: string;
+  /** Thành tích Thắng – Bại của chiến đội */
+  wins: number;
+  losses: number;
+  /** Thứ hạng hiện tại của chiến đội (VD: #2 / 10) */
+  teamRank?: string;
+  /** Trận đấu tiếp theo */
+  nextMatch?: string;
+  /** Dòng tin nóng nổi bật sau trận */
+  headline?: string;
+  /** Diễn biến ván đấu 5v5 hiện tại / gần nhất (Ban/Pick Fearless Draft & KDA) */
+  activeMatch?: MvuEsportsActiveMatch;
+  /** BXH mùa giải rút gọn */
+  standings?: MvuEsportsStanding[];
+  /** Danh sách đội hình / đồng đội chủ lực */
+  teammates?: MvuEsportsTeammate[];
+  /** Danh sách đối thủ truyền kiếp */
+  rivals?: MvuEsportsRival[];
+  /** Tin đồn chuyển nhượng & phản ứng cộng đồng mạng / diễn đàn Esports */
+  forumBuzz?: MvuEsportsForumItem[];
+}
+
+export type MvuHunterRank =
+  | 'Cấp E'
+  | 'Cấp D'
+  | 'Cấp C'
+  | 'Cấp B'
+  | 'Cấp A'
+  | 'Cấp S'
+  | 'Đặc Cấp';
+
+export interface MvuHunterMission {
+  /** Tên nhiệm vụ thanh tẩy / Cổng Hầm Ngục */
+  title: string;
+  /** Phân loại (Cổng Hầm Ngục, Thanh tẩy Chú linh, Phong tỏa Không gian, Hộ tống...) */
+  kind?: string;
+  /** Độ nguy hiểm (Cấp E, Cấp C, Cấp A, Cấp S, Đặc Cấp...) */
+  dangerRank: string;
+  /** Địa điểm xuất hiện cổng / chú linh */
+  location?: string;
+  /** Phần thưởng (Tiền thưởng, Ma thạch, Ma cụ, Điểm cống hiến...) */
+  reward?: string;
+  /** Trạng thái (Đang thực hiện, Báo động đỏ, Hoàn thành...) */
+  status?: string;
+  note?: string;
+}
+
+export interface MvuHunterRelic {
+  /** Tên vũ khí / ma cụ đặc chế */
+  name: string;
+  /** Phẩm cấp (Đặc Cấp, Cấp S, Cấp A, Chú cụ Cấp 1...) */
+  grade?: string;
+  /** Loại (Đoản đao, Chú cụ, Bùa chú, Giáp ma thạch, Nhẫn phong ấn...) */
+  kind?: string;
+  /** Hiệu ứng thuật thức / đặc tính thực chiến */
+  effect: string;
+  /** Đang trang bị hay cất trong kho */
+  equipped?: boolean;
+}
+
+export interface MvuHunterSquadMate {
+  /** Tên đồng đội */
+  name: string;
+  /** Cấp bậc (Cấp B, Cấp A, Chú thuật sư Cấp 1, Cấp S...) */
+  rank?: string;
+  /** Vai trò tác chiến (Tiên phong, Trị liệu, Kết giới, Sát thủ, Pháp sư...) */
+  role?: string;
+  /** Hệ thuật thức / dị năng đặc trưng */
+  ability?: string;
+  /** Độ tin cậy / ăn ý tác chiến 0–100 */
+  trust: number;
+  /** Trạng thái hiện tại */
+  status?: string;
+  note?: string;
+}
+
+export interface MvuHunterMeta {
+  /** Tổ chức / Hiệp hội (VD: Hiệp hội Thợ Săn, Cao Chuyên Chú Thuật, Đội Cơ Động Đặc Biệt) */
+  associationName?: string;
+  /** Cấp bậc Hiệp hội: Cấp E → D → C → B → A → Cấp S → Đặc Cấp */
+  rank: MvuHunterRank;
+  /** Danh hiệu / Biệt danh tác chiến */
+  codename?: string;
+  /** Hệ Thuật thức / Dị năng chính */
+  techniqueSystem: string;
+  /** Danh sách thuật thức / chiêu thức đã nắm vững */
+  signatureSkills?: string[];
+  /** Lãnh địa (Triển khai Lãnh địa) nếu đã thức tỉnh */
+  domainExpansion?: string;
+  /** Ma lực / Chú lực hiện tại */
+  manaCurrent: number;
+  /** Ma lực / Chú lực tối đa */
+  manaMax: number;
+  /** Nhãn hiển thị hệ năng lượng (VD: Ma lực / Chú lực) */
+  manaLabel?: string;
+  /** Chỉ số Ô nhiễm / Hắc hóa 0–100 */
+  corruption: number;
+  /** Nhãn trạng thái ô nhiễm (VD: Tinh thần ổn định, Nhiễu chú nhẹ, Nguy cơ bạo tẩu) */
+  corruptionLabel?: string;
+  /** Quỹ tiền thưởng / Điểm cống hiến Hiệp hội */
+  creditsLabel?: string;
+  /** Mốc thời gian / không khí đêm */
+  storyDate?: string;
+  /** Cảnh báo dị thường / bản tin Hiệp hội */
+  headline?: string;
+  /** Bảng Nhiệm vụ & Cổng Hầm Ngục đang nhận */
+  missions?: MvuHunterMission[];
+  /** Kho Ma Cụ & Vũ khí đặc chế */
+  relics?: MvuHunterRelic[];
+  /** Tổ đội phối hợp tác chiến */
+  squad?: MvuHunterSquadMate[];
+}
+
+export type MvuCourtTrack = 'Hậu Cung' | 'Quan Trường' | 'Nội Trạch · Gia Tộc';
+
+export interface MvuCourtFactionMember {
+  name: string;
+  /** Phẩm hàm / Vai vế (VD: Đích Mẫu, Hoàng Hậu, Thái Sư, Đích Trưởng Tử) */
+  title?: string;
+  /** Phe phái (VD: Phủ Quốc Công · Chính Viện, Phe Đông Cung, Phe Hoàng Hậu) */
+  faction?: string;
+  /** Độ tín nhiệm 0–100 */
+  trust: number;
+  /** Độ cảnh giác 0–100 */
+  suspicion: number;
+  /** Lập trường ngắn gọn: Đồng minh | Trung lập | Dè chừng | Đối địch */
+  stance?: string;
+  note?: string;
+}
+
+export interface MvuCourtConfidant {
+  name: string;
+  /** Vai trò: Nha hoàn thân cận | Ma ma tâm phúc | Quản sự | Mật thám | Mưu sĩ */
+  role: string;
+  /** Trung thành 0–100 */
+  loyalty: number;
+  /** Sở trường (sổ sách, dò tin, trà dược, liên lạc...) */
+  specialty?: string;
+  /** Nhiệm vụ đang phụ trách */
+  assignment?: string;
+  status?: string;
+}
+
+export interface MvuCourtEstateItem {
+  name: string;
+  /** Loại sản nghiệp: Của hồi môn | Ngân phiếu | Ruộng đất · Điền trang | Cửa hiệu · Thương điếm | Trân bảo */
+  kind: string;
+  /** Giá trị / Quy mô (VD: 800 Lạng Bạc, 120 Mẫu ruộng tốt) */
+  valueLabel?: string;
+  /** Hoa lợi định kỳ (VD: +120 Lạng / quý) */
+  yieldLabel?: string;
+  status?: string;
+  note?: string;
+}
+
+export interface MvuCourtSchemeItem {
+  title: string;
+  /** Loại: Mưu cục | Manh mối | Bằng chứng | Lời đồn cần hóa giải */
+  kind?: string;
+  /** Tiến độ: Ẩn nhẫn thu thập | Đang bày cục | Sắp thu lưới | Đã thành công | Bị phát giác */
+  stage: string;
+  /** Mức độ rủi ro: Thấp | Trung bình | Cao */
+  riskLevel?: string;
+  /** Mục tiêu / Nhân vật liên quan */
+  target?: string;
+  note?: string;
+}
+
+export interface MvuCourtMeta {
+  /** Lộ tuyến: Hậu Cung | Quan Trường | Nội Trạch · Gia Tộc */
+  track: MvuCourtTrack;
+  /** Tước vị / Phẩm hàm đầy đủ */
+  rankTitle: string;
+  /** Phẩm cấp ngắn gọn (VD: Tòng Ngũ Phẩm, Chính Lục Phẩm · Quý Nhân, Thứ Nữ Phủ Quốc Công) */
+  rankGrade?: string;
+  /** Phủ đệ / Cung viện / Nha môn hiện cư trú */
+  residence?: string;
+  /** Thế lực hậu thuẫn */
+  patron: string;
+  /** Chỉ số Uy tín / Thánh sủng (0–100) */
+  prestige: number;
+  /** Nhãn động của Uy tín / Thánh sủng */
+  prestigeLabel?: string;
+  /** Nhãn chỉ số chính: Thánh Sủng (Hậu cung) hoặc Uy Tín (Quan trường / Gia tộc) */
+  prestigeMetricName?: 'Thánh Sủng' | 'Uy Tín';
+  /** Ngân phiếu & bạc mặt hiện có */
+  silverLabel?: string;
+  /** Tóm tắt sản nghiệp / của hồi môn */
+  dowrySummary?: string;
+  /** Niên đại / Giờ canh */
+  storyDate?: string;
+  /** Tin mật / Biến động nội trạch · triều cục */
+  headline?: string;
+  /** Sơ đồ phe phái & nhân vật chủ chốt */
+  factions?: MvuCourtFactionMember[];
+  /** Danh sách tâm phúc / nha hoàn / mật thám dưới trướng */
+  confidants?: MvuCourtConfidant[];
+  /** Của hồi môn / Ngân phiếu / Ruộng đất / Cửa hiệu đang nắm giữ */
+  estates?: MvuCourtEstateItem[];
+  /** Các mưu kế / manh mối đang triển khai */
+  schemes?: MvuCourtSchemeItem[];
+}
+
+export type MvuApocalypseEvolutionTier =
+  | 'Người thường'
+  | 'Cấp 1'
+  | 'Cấp 2'
+  | 'Cấp 3'
+  | 'Cấp 4'
+  | 'Cấp 5'
+  | 'Cấp 6'
+  | 'Cấp 7';
+
+export interface MvuApocalypseAbilityItem {
+  name: string;
+  element: string;
+  tier?: string;
+  note?: string;
+}
+
+export interface MvuApocalypseSpaceStorage {
+  active: boolean;
+  capacityLabel?: string;
+  summary?: string;
+  items?: string[];
+}
+
+export interface MvuApocalypseCrystalCores {
+  totalCount?: number;
+  summary: string;
+  breakdown?: string;
+}
+
+export interface MvuApocalypseBase {
+  name: string;
+  location?: string;
+  levelLabel: string;
+  defenseScore?: number;
+  wallLevel: string;
+  powerWaterLevel: string;
+  hydroponicsLevel: string;
+  armoryWorkshopLevel: string;
+  note?: string;
+}
+
+export interface MvuApocalypseVehicle {
+  name: string;
+  kind?: string;
+  armorLevel?: string;
+  fuelPct?: number;
+  durabilityPct?: number;
+  upgrades?: string[];
+  status?: string;
+  note?: string;
+}
+
+export interface MvuApocalypseSupplies {
+  food: string;
+  water: string;
+  fuel: string;
+  medicine: string;
+  ammo: string;
+}
+
+export interface MvuApocalypseDisaster {
+  currentOrNext: string;
+  countdown?: string;
+  severity?: string;
+  preparednessPct?: number;
+  note?: string;
+}
+
+export interface MvuApocalypseMember {
+  name: string;
+  profession: string;
+  ability?: string;
+  loyalty: number;
+  status?: string;
+  note?: string;
+}
+
+export interface MvuApocalypseMeta {
+  /** Chế độ chơi Mạt Thế đang kích hoạt */
+  subMode?: ApocalypseSubMode;
+  /** Cấp tiến hóa (Cấp 1–7 hoặc Người thường ở Chế độ 2) */
+  evolutionTier: MvuApocalypseEvolutionTier;
+  /** Tiến độ đột phá / trạng thái dị năng */
+  evolutionNote?: string;
+  /** Danh sách dị năng đa hệ đang sở hữu */
+  abilities?: MvuApocalypseAbilityItem[];
+  /** Không gian trữ vật (nếu đã thức tỉnh) */
+  spaceStorage?: MvuApocalypseSpaceStorage;
+  /** Kho Tinh Hạch (Crystal Core) */
+  crystalCores?: MvuApocalypseCrystalCores;
+  /** Tình trạng Căn cứ & 4 hạng mục nâng cấp cốt lõi */
+  base?: MvuApocalypseBase;
+  /** Phương tiện / Xe Bọc Thép */
+  vehicle?: MvuApocalypseVehicle;
+  /** Kho vật tư sinh tồn cốt lõi (Lương thực · Nước sạch · Xăng dầu · Thuốc kháng sinh · Đạn dược) */
+  supplies?: MvuApocalypseSupplies;
+  /** Cảnh báo Chu kỳ Thiên tai kép sắp tới */
+  disaster?: MvuApocalypseDisaster;
+  /** Nhân lực căn cứ / Đồng đội sinh tồn */
+  members?: MvuApocalypseMember[];
+  /** Ngày mạt thế / Mốc thời gian */
+  storyDate?: string;
+  /** Diễn biến tình thế sinh tồn mới nhất */
+  headline?: string;
+}
+
 export interface MvuSnapshot {
   destiny: MvuDestinyProfile;
   vitals?: MvuVitals;
@@ -2869,6 +3423,16 @@ export interface MvuSnapshot {
   showbiz?: MvuShowbizMeta;
   /** Dữ liệu mở rộng dành riêng cho Máy Pokédex Rotom (Thế Giới Pokémon MVU) */
   pokemon?: MvuPokemonMeta;
+  /** Dữ liệu mở rộng dành riêng cho Hồ Sơ Giang Hồ Hồng Kông 80–90 (Cổ Hoặc Tử · Neon MVU) */
+  hongKong?: MvuHongKongMeta;
+  /** Dữ liệu mở rộng dành riêng cho Hồ Sơ Tuyển Thủ Esports · Đại Chiến Toàn Chức MVU */
+  esports?: MvuEsportsMeta;
+  /** Dữ liệu mở rộng dành riêng cho Hồ Sơ Thợ Săn & Chú Thuật Đô Thị MVU */
+  hunter?: MvuHunterMeta;
+  /** Dữ liệu mở rộng dành riêng cho Hồ Sơ Quyền Mưu & Cung Đấu Gia Tộc MVU */
+  court?: MvuCourtMeta;
+  /** Dữ liệu mở rộng dành riêng cho Hồ Sơ Mạt Thế Sinh Tồn 3 Chế Độ MVU */
+  apocalypse?: MvuApocalypseMeta;
   /** Ảnh chân dung hồ sơ nhân vật chính (DataURL đã nén gọn ~320x380px, URL trực tiếp, hoặc mã ảnh phiên chơi) */
   portraitImage?: string;
   /** Internal tombstones of normalized keys manually deleted by the player so history merge never resurrects them. */
@@ -3051,6 +3615,7 @@ export interface WorldInfo {
   openingScenario?: string;
   lorebook?: WorldLorebookEntry[];
   pokemonStarter?: PokemonStarterProfile;
+  apocalypseSubMode?: ApocalypseSubMode;
 }
 
 export interface WorldSetupNpcDraft {
@@ -3103,6 +3668,7 @@ export interface WorldSetupPayload {
   enableMartialSystem?: boolean;
   lorebook?: WorldLorebookEntry[];
   pokemonStarter?: PokemonStarterProfile;
+  apocalypseSubMode?: ApocalypseSubMode;
 }
 
 export type MemoryEntryCategory =

@@ -7469,6 +7469,9 @@ export default function App() {
         ...(payload.pokemonStarter
           ? { pokemonStarter: payload.pokemonStarter }
           : {}),
+        ...(payload.apocalypseSubMode
+          ? { apocalypseSubMode: payload.apocalypseSubMode }
+          : {}),
       };
 
       // Build synchronized profile so NPCs, vivid profiles, blue name badges & Portrait Bank work seamlessly
