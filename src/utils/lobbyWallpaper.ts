@@ -1,10 +1,11 @@
 /**
  * Lobby Wallpaper Manager & Mobile-Friendly Image Compressor
- * Supports 6 curated 9:16 themed presets + standalone custom upload + per-slot overrides + dark overlay opacity (0-80%).
+ * Supports built-in offline mystic SVG default + curated themed presets + custom device upload + direct URL input + overlay opacity (0-80%).
  */
 
 export type LobbyWallpaperSlotId =
   | 'default'
+  | 'classic'
   | 'one_piece'
   | 'pokemon'
   | 'showbiz'
@@ -27,15 +28,188 @@ export interface LobbyWallpaperSettings {
 }
 
 export const LOBBY_WALLPAPER_STORAGE_KEY = 'ark_lite_lobby_wallpaper_v1';
-export const DEFAULT_LOBBY_OVERLAY_OPACITY = 42;
+export const DEFAULT_LOBBY_OVERLAY_OPACITY = 45;
 export const MIN_LOBBY_OVERLAY_OPACITY = 0;
 export const MAX_LOBBY_OVERLAY_OPACITY = 80;
+
+/**
+ * Built-in high-resolution artistic mystic SVG wallpaper (zero external dependencies, never breaks offline).
+ */
+const BUILT_IN_MYSTIC_SVG_RAW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="18%" y2="100%">
+      <stop offset="0%" stop-color="#071026"/>
+      <stop offset="32%" stop-color="#0f2347"/>
+      <stop offset="64%" stop-color="#1a345c"/>
+      <stop offset="86%" stop-color="#2c3d63"/>
+      <stop offset="100%" stop-color="#0b1328"/>
+    </linearGradient>
+    <radialGradient id="moonHalo" cx="50%" cy="28%" r="42%">
+      <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.95"/>
+      <stop offset="16%" stop-color="#fde68a" stop-opacity="0.52"/>
+      <stop offset="44%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#071026" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaCyan" cx="22%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#0ea5e9" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#071026" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaGold" cx="78%" cy="56%" r="44%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.3"/>
+      <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#071026" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aurora1" x1="0%" y1="0%" x2="100%" y2="25%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#22d3ee" stop-opacity="0.38"/>
+      <stop offset="58%" stop-color="#818cf8" stop-opacity="0.28"/>
+      <stop offset="84%" stop-color="#fcd34d" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="aurora2" x1="100%" y1="0%" x2="0%" y2="30%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#67e8f9" stop-opacity="0.28"/>
+      <stop offset="68%" stop-color="#a78bfa" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#071026" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="peakFar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#27406b"/>
+      <stop offset="100%" stop-color="#111d38"/>
+    </linearGradient>
+    <linearGradient id="peakMid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#192c4d"/>
+      <stop offset="100%" stop-color="#0b152a"/>
+    </linearGradient>
+    <linearGradient id="peakNear" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#101c34"/>
+      <stop offset="100%" stop-color="#050a16"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#183257"/>
+      <stop offset="45%" stop-color="#0c1b36"/>
+      <stop offset="100%" stop-color="#050a16"/>
+    </linearGradient>
+    <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="1"/>
+      <stop offset="45%" stop-color="#f59e0b" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="auroraBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+  </defs>
+
+  <!-- Celestial Sky Base -->
+  <rect width="1200" height="1600" fill="url(#sky)"/>
+  <rect width="1200" height="1600" fill="url(#nebulaCyan)"/>
+  <rect width="1200" height="1600" fill="url(#nebulaGold)"/>
+  <rect width="1200" height="1600" fill="url(#moonHalo)"/>
+
+  <!-- Flowing Astral Aurora Ribbons -->
+  <path d="M-120,420 C180,260 440,520 740,330 C960,190 1120,280 1340,210 L1340,410 C1080,470 920,390 710,510 C420,670 180,450 -120,580 Z" fill="url(#aurora1)" filter="url(#auroraBlur)"/>
+  <path d="M-100,260 C260,150 560,360 880,190 C1060,95 1200,150 1320,115 L1320,250 C1120,310 920,280 740,390 C440,540 200,330 -100,410 Z" fill="url(#aurora2)" filter="url(#auroraBlur)"/>
+
+  <!-- Starfield & Constellations -->
+  <g fill="#f8fafc" opacity="0.88">
+    <circle cx="112" cy="118" r="2.2"/><circle cx="218" cy="84" r="1.4"/><circle cx="344" cy="166" r="2.6"/>
+    <circle cx="468" cy="112" r="1.5"/><circle cx="678" cy="96" r="2.4"/><circle cx="812" cy="144" r="1.8"/>
+    <circle cx="944" cy="92" r="2.5"/><circle cx="1078" cy="158" r="1.9"/><circle cx="152" cy="264" r="1.7"/>
+    <circle cx="288" cy="312" r="2.1"/><circle cx="412" cy="238" r="1.3"/><circle cx="776" cy="242" r="2.2"/>
+    <circle cx="908" cy="298" r="1.6"/><circle cx="1036" cy="272" r="2.3"/><circle cx="1136" cy="348" r="1.5"/>
+    <circle cx="78" cy="408" r="2.1"/><circle cx="242" cy="456" r="1.5"/><circle cx="972" cy="412" r="1.9"/>
+    <circle cx="1096" cy="466" r="2.4"/><circle cx="546" cy="158" r="1.4"/><circle cx="722" cy="186" r="1.6"/>
+  </g>
+  <g stroke="#bae6fd" stroke-opacity="0.22" stroke-width="1.2" fill="none">
+    <path d="M112,118 L218,84 L344,166 L468,112"/>
+    <path d="M776,242 L908,298 L1036,272 L1078,158"/>
+  </g>
+
+  <!-- Astral Rings & Radiant Moon -->
+  <g transform="translate(600, 445)">
+    <circle r="196" fill="none" stroke="#fde68a" stroke-opacity="0.18" stroke-width="1.4" stroke-dasharray="6 10"/>
+    <circle r="144" fill="none" stroke="#7dd3fc" stroke-opacity="0.28" stroke-width="1.2"/>
+    <circle r="102" fill="#fef3c7" opacity="0.22" filter="url(#softGlow)"/>
+    <circle r="76" fill="#fffbeb"/>
+    <circle cx="20" cy="-14" r="64" fill="#13294d" opacity="0.14"/>
+  </g>
+
+  <!-- Distant Celestial Mountains -->
+  <path d="M-40,940 L140,740 L285,845 L465,670 L620,805 L810,640 L980,795 L1140,695 L1250,820 L1250,1150 L-40,1150 Z" fill="url(#peakFar)" opacity="0.88"/>
+  <path d="M-40,940 L140,740 L190,810 L125,840 Z" fill="#7dd3fc" opacity="0.12"/>
+  <path d="M465,670 L535,760 L452,792 Z" fill="#fde68a" opacity="0.14"/>
+  <path d="M810,640 L890,748 L792,775 Z" fill="#7dd3fc" opacity="0.13"/>
+
+  <!-- Midground Cloud Sea Mist -->
+  <ellipse cx="320" cy="955" rx="460" ry="95" fill="url(#mist)" filter="url(#auroraBlur)"/>
+  <ellipse cx="900" cy="925" rx="440" ry="88" fill="url(#mist)" filter="url(#auroraBlur)"/>
+
+  <!-- Midground Peaks & Ancient Pavilion Silhouette -->
+  <path d="M-40,1095 L120,910 L265,980 L435,845 L605,990 L795,865 L975,980 L1120,885 L1260,995 L1260,1280 L-40,1280 Z" fill="url(#peakMid)"/>
+  <!-- Floating Cloud Pavilion Silhouette on Right Ridge -->
+  <g transform="translate(766, 818)" fill="#0a1326" opacity="0.92">
+    <path d="M0,48 L58,48 L52,32 L6,32 Z"/>
+    <path d="M-12,33 Q29,19 70,33 L58,25 Q29,13 0,25 Z"/>
+    <path d="M8,22 L50,22 L45,10 L13,10 Z"/>
+    <path d="M-4,12 Q29,-2 62,12 L52,5 Q29,-6 6,5 Z"/>
+    <rect x="27" y="-10" width="4" height="12"/>
+    <circle cx="29" cy="27" r="3.5" fill="#fde047"/>
+  </g>
+
+  <!-- Mirror Lake Reflection -->
+  <rect x="0" y="1095" width="1200" height="505" fill="url(#water)"/>
+  <ellipse cx="600" cy="1165" rx="220" ry="34" fill="#fde68a" opacity="0.22" filter="url(#softGlow)"/>
+  <g stroke="#bae6fd" stroke-opacity="0.22" stroke-width="2" stroke-linecap="round">
+    <line x1="485" y1="1152" x2="715" y2="1152"/>
+    <line x1="515" y1="1184" x2="685" y2="1184"/>
+    <line x1="542" y1="1218" x2="658" y2="1218"/>
+    <line x1="564" y1="1256" x2="636" y2="1256"/>
+  </g>
+
+  <!-- Foreground Framing Cliffs -->
+  <path d="M-30,1150 L175,1065 L350,1215 L445,1345 L390,1620 L-30,1620 Z" fill="url(#peakNear)"/>
+  <path d="M1230,1140 L1010,1045 L830,1225 L750,1360 L820,1620 L1230,1620 Z" fill="url(#peakNear)"/>
+
+  <!-- Drifting Golden Spirit Lanterns -->
+  <g>
+    <circle cx="264" cy="706" r="34" fill="url(#lanternGlow)"/>
+    <rect x="259" y="698" width="10" height="15" rx="3" fill="#fef08a"/>
+    <circle cx="352" cy="596" r="22" fill="url(#lanternGlow)"/>
+    <rect x="349" y="591" width="6" height="10" rx="2" fill="#fef9c3"/>
+    <circle cx="924" cy="662" r="30" fill="url(#lanternGlow)"/>
+    <rect x="920" y="655" width="8" height="13" rx="3" fill="#fef08a"/>
+    <circle cx="848" cy="552" r="20" fill="url(#lanternGlow)"/>
+    <rect x="845" y="547" width="6" height="9" rx="2" fill="#fef9c3"/>
+    <circle cx="482" cy="792" r="18" fill="url(#lanternGlow)"/>
+    <circle cx="716" cy="744" r="24" fill="url(#lanternGlow)"/>
+    <circle cx="608" cy="918" r="16" fill="url(#lanternGlow)"/>
+  </g>
+</svg>`;
+
+export const BUILT_IN_DEFAULT_WALLPAPER_SVG = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  BUILT_IN_MYSTIC_SVG_RAW.replace(/\s+/g, ' ').trim(),
+)}`;
 
 export const THEMED_LOBBY_WALLPAPERS: LobbyWallpaperPreset[] = [
   {
     id: 'default',
     label: 'Mặc định',
-    subtitle: 'Hội họa cổ điển',
+    subtitle: 'Tinh Vân Huyền Ảo',
+    defaultSrc: BUILT_IN_DEFAULT_WALLPAPER_SVG,
+    badgeText: 'Tích hợp',
+  },
+  {
+    id: 'classic',
+    label: 'Cổ điển',
+    subtitle: 'Hội họa huyền bí',
     defaultSrc:
       '/assets/aistudio/b05853c8-40e5-45fc-acea-a3a925c12543-3_4b6e2be6.jpg',
     badgeText: 'Classic',
@@ -84,6 +258,7 @@ export const THEMED_LOBBY_WALLPAPERS: LobbyWallpaperPreset[] = [
 
 const VALID_SLOT_IDS = new Set<LobbyWallpaperSlotId>([
   'default',
+  'classic',
   'one_piece',
   'pokemon',
   'showbiz',
@@ -205,7 +380,7 @@ export function resolveSlotSource(
     return (legacyLobbyBgDataUrl || '').trim();
   }
   const preset = findPresetById(slotId);
-  return preset?.defaultSrc || THEMED_LOBBY_WALLPAPERS[0].defaultSrc;
+  return preset?.defaultSrc || BUILT_IN_DEFAULT_WALLPAPER_SVG;
 }
 
 export function resolveActiveLobbyWallpaper(
@@ -261,10 +436,41 @@ export function resolveActiveLobbyWallpaper(
   return {
     slotId: preset.id,
     label: preset.label,
-    src: preset.defaultSrc,
+    src: preset.defaultSrc || BUILT_IN_DEFAULT_WALLPAPER_SVG,
     isCustomOverride: false,
     overlayOpacity: settings.overlayOpacity,
   };
+}
+
+/**
+ * Validates and normalizes a user-pasted image URL (https://, http://, relative /assets/..., or data:image/...).
+ */
+export function normalizeWallpaperImageUrl(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) {
+    throw new Error('Vui lòng dán đường dẫn URL ảnh nền hợp lệ.');
+  }
+  if (
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('./')
+  ) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new Error('URL ảnh phải bắt đầu bằng https:// hoặc http://.');
+    }
+    return parsed.toString();
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('https://')) {
+      throw err;
+    }
+    throw new Error(
+      'Đường dẫn ảnh không hợp lệ. Vui lòng dán link đầy đủ (https://...).',
+    );
+  }
 }
 
 /**
@@ -326,7 +532,7 @@ export async function compressLobbyWallpaperFile(file: File): Promise<string> {
   const naturalW = img.naturalWidth || img.width || 1080;
   const naturalH = img.naturalHeight || img.height || 1920;
 
-  // Scale down proportionally to fit within 1280x1920 (portrait) or 1920x1280 (landscape)
+  // Scale down proportionally to fit within 1080x1920 (portrait) or 1600x1080 (landscape)
   const maxW = naturalH >= naturalW ? 1080 : 1600;
   const maxH = naturalH >= naturalW ? 1920 : 1080;
   const scale = Math.min(1, maxW / naturalW, maxH / naturalH);

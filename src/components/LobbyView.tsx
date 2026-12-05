@@ -72,12 +72,12 @@ export function LobbyView({
       }}
     >
       {/* Top Bar: Frosted Glass Pills ("Ảnh nền" left + "Sao lưu" right) */}
-      <header className="flex w-full items-center justify-between gap-2.5 pt-0.5">
+      <header className="relative z-20 flex w-full items-center justify-between gap-2.5 pt-0.5">
         <button
           type="button"
-          onClick={onOpenWallpaperModal}
-          title="Chọn ảnh nền chủ đề, tải ảnh riêng & chỉnh độ tối lớp phủ"
-          className="ark-lobby-blur-md inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-slate-950/45 px-4 py-2 text-xs font-semibold text-slate-100 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.65)] transition-all hover:border-cyan-300/60 hover:shadow-[0_0_18px_rgba(34,211,238,0.28)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 whitespace-nowrap touch-manipulation"
+          onClick={() => onOpenWallpaperModal()}
+          title="Chọn ảnh nền mặc định, tải ảnh từ máy hoặc dán URL ảnh nền"
+          className="ark-lobby-blur-md inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-slate-950/50 px-4 py-2 text-xs font-semibold text-slate-100 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.65)] transition-all hover:border-cyan-300/65 hover:bg-slate-900/65 hover:shadow-[0_0_18px_rgba(34,211,238,0.28)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 whitespace-nowrap touch-manipulation"
         >
           <ImageIcon className="h-4 w-4 shrink-0 text-cyan-300" />
           <span>Ảnh nền</span>

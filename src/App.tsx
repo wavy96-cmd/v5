@@ -37,9 +37,12 @@ import { PresetView } from './components/PresetView';
 import { SwitchMainCharacterModal } from './components/SwitchMainCharacterModal';
 import { WorldSetupView } from './components/WorldSetupView';
 import {
+  BUILT_IN_DEFAULT_WALLPAPER_SVG,
+  DEFAULT_LOBBY_OVERLAY_OPACITY,
   clampOverlayOpacity,
   compressLobbyWallpaperFile,
   loadLobbyWallpaperSettings,
+  normalizeWallpaperImageUrl,
   resolveActiveLobbyWallpaper,
   saveLobbyWallpaperSettings,
   type LobbyWallpaperSettings,
@@ -808,6 +811,7 @@ export default function App() {
   const [wallpaperUploadError, setWallpaperUploadError] = useState<string | null>(
     null,
   );
+  const [bgImageFailed, setBgImageFailed] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
     open: false,
     title: '',
@@ -8203,7 +8207,19 @@ export default function App() {
       enabled: Boolean(activeWallpaper.src),
     },
   );
-  const globalBgUrlToRender = resolvedGlobalBg || activeWallpaper.src;
+  const candidateGlobalBgUrl =
+    resolvedGlobalBg ||
+    (activeWallpaper.src && !isMediaRef(activeWallpaper.src)
+      ? activeWallpaper.src
+      : '');
+  const globalBgUrlToRender =
+    !bgImageFailed && candidateGlobalBgUrl
+      ? candidateGlobalBgUrl
+      : BUILT_IN_DEFAULT_WALLPAPER_SVG;
+
+  useEffect(() => {
+    setBgImageFailed(false);
+  }, [candidateGlobalBgUrl]);
 
   const syncAppLobbyBg = useCallback(
     (nextSettings: LobbyWallpaperSettings) => {
@@ -8223,6 +8239,7 @@ export default function App() {
   const handleSelectWallpaperSlot = useCallback(
     (slotId: LobbyWallpaperSlotId) => {
       setWallpaperUploadError(null);
+      setBgImageFailed(false);
       const next = saveLobbyWallpaperSettings({
         ...wallpaperSettings,
         activeSlotId: slotId,
@@ -8244,6 +8261,40 @@ export default function App() {
     [wallpaperSettings],
   );
 
+  const handleApplyWallpaperUrl = useCallback(
+    (rawUrl: string) => {
+      setWallpaperUploadError(null);
+      try {
+        const normalizedUrl = normalizeWallpaperImageUrl(rawUrl);
+        const prevSlotVal = wallpaperSettings.customSlots.custom;
+        if (prevSlotVal && isMediaRef(prevSlotVal)) {
+          void deleteMediaBlob(extractMediaKey(prevSlotVal));
+        }
+        revokeMediaKey('lobby_wp_thumb:custom');
+        revokeMediaKey('lobby_bg:active:custom');
+        setBgImageFailed(false);
+
+        const next = saveLobbyWallpaperSettings({
+          ...wallpaperSettings,
+          activeSlotId: 'custom',
+          customSlots: {
+            ...wallpaperSettings.customSlots,
+            custom: normalizedUrl,
+          },
+        });
+        setWallpaperSettings(next);
+        syncAppLobbyBg(next);
+      } catch (err) {
+        setWallpaperUploadError(
+          err instanceof Error
+            ? err.message
+            : 'Đường dẫn URL ảnh nền không hợp lệ.',
+        );
+      }
+    },
+    [syncAppLobbyBg, wallpaperSettings],
+  );
+
   const handleUploadWallpaperForSlot = useCallback(
     async (slotId: LobbyWallpaperSlotId, file: File) => {
       setWallpaperUploadError(null);
@@ -8261,6 +8312,7 @@ export default function App() {
         }
         revokeMediaKey(`lobby_wp_thumb:${slotId}`);
         revokeMediaKey(`lobby_bg:active:${slotId}`);
+        setBgImageFailed(false);
 
         const next = saveLobbyWallpaperSettings({
           ...wallpaperSettings,
@@ -8294,6 +8346,7 @@ export default function App() {
       }
       revokeMediaKey(`lobby_wp_thumb:${slotId}`);
       revokeMediaKey(`lobby_bg:active:${slotId}`);
+      setBgImageFailed(false);
 
       const nextCustomSlots = { ...wallpaperSettings.customSlots };
       delete nextCustomSlots[slotId];
@@ -8328,10 +8381,11 @@ export default function App() {
       void deleteMediaBlob(extractMediaKey(oldBg));
     }
     revokeMediaKey('inline:lobby_bg:active');
+    setBgImageFailed(false);
 
     const next = saveLobbyWallpaperSettings({
       activeSlotId: 'default',
-      overlayOpacity: wallpaperSettings.overlayOpacity,
+      overlayOpacity: DEFAULT_LOBBY_OVERLAY_OPACITY,
       customSlots: {},
     });
     setWallpaperSettings(next);
@@ -10638,17 +10692,24 @@ export default function App() {
 
   const hideGlobalWallpaperInStory = isChatView && useStoryOriginalBg;
 
+  const lobbyOverlayRatio = activeWallpaper.overlayOpacity / 100;
+
   return (
     <div
-      className={`relative min-h-[100dvh] text-[#ecf2f9] ${
+      className={`relative isolate min-h-[100dvh] text-[#ecf2f9] ${
         hideGlobalWallpaperInStory ? 'bg-[#0f172a]' : 'bg-transparent'
       }`}
     >
-      {/* Global Synchronized Wallpaper Background Layer (All Views unless Nền gốc is active in Story) */}
+      {/* Global Synchronized Wallpaper Background Layer (z-0 inside isolated root so body background never covers it) */}
       {!hideGlobalWallpaperInStory && (
         <div
           aria-hidden="true"
-          className="app-bg-layer fixed inset-0 -z-10 pointer-events-none overflow-hidden select-none bg-[#060a14]"
+          className="app-bg-layer fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
+          style={{
+            backgroundImage: `url("${BUILT_IN_DEFAULT_WALLPAPER_SVG}")`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
         >
           {globalBgUrlToRender && (
             <img
@@ -10657,35 +10718,39 @@ export default function App() {
               decoding="async"
               loading="eager"
               fetchPriority="high"
-              className="w-full h-full object-cover object-center"
+              onError={() => {
+                if (globalBgUrlToRender !== BUILT_IN_DEFAULT_WALLPAPER_SVG) {
+                  setBgImageFailed(true);
+                }
+              }}
+              className="h-full w-full object-cover object-center"
             />
           )}
-          {/* User-adjustable Darkness Overlay (0%–80% on Home; protective readability veil on inner text-heavy screens) */}
+          {/* Balanced Semi-Transparent Gradient Veil (default ~rgba(0,0,0,0.45) on Lobby so wallpaper shines while text & CTA pop) */}
           <div
             className="absolute inset-0 transition-colors duration-150"
             style={{
-              backgroundColor: isLobby
-                ? `rgba(4, 8, 18, ${activeWallpaper.overlayOpacity / 100})`
-                : `rgba(5, 10, 22, ${(
-                    0.28 +
-                    (activeWallpaper.overlayOpacity / 100) * 0.62
-                  ).toFixed(3)})`,
+              background: isLobby
+                ? `linear-gradient(180deg, rgba(0, 0, 0, ${Math.min(
+                    0.82,
+                    lobbyOverlayRatio * 1.12,
+                  ).toFixed(3)}) 0%, rgba(0, 0, 0, ${(
+                    lobbyOverlayRatio * 0.62
+                  ).toFixed(3)}) 44%, rgba(0, 0, 0, ${Math.min(
+                    0.86,
+                    lobbyOverlayRatio * 1.24,
+                  ).toFixed(3)}) 100%)`
+                : `linear-gradient(180deg, rgba(5, 10, 22, ${Math.min(
+                    0.9,
+                    0.42 + lobbyOverlayRatio * 0.52,
+                  ).toFixed(3)}) 0%, rgba(7, 13, 27, ${Math.min(
+                    0.88,
+                    0.34 + lobbyOverlayRatio * 0.56,
+                  ).toFixed(3)}) 50%, rgba(5, 10, 22, ${Math.min(
+                    0.92,
+                    0.48 + lobbyOverlayRatio * 0.5,
+                  ).toFixed(3)}) 100%)`,
             }}
-          />
-          {/* Soft Top & Bottom Gradient Scrims + Subtle Radial Vignette */}
-          <div
-            className={`absolute inset-0 transition-opacity duration-200 ${
-              isLobby
-                ? 'bg-gradient-to-b from-slate-950/75 via-slate-950/15 to-slate-950/88'
-                : 'bg-gradient-to-b from-[#070d1b]/65 via-[#091124]/45 to-[#060b16]/78'
-            }`}
-          />
-          <div
-            className={`absolute inset-0 ${
-              isLobby
-                ? 'bg-[radial-gradient(ellipse_90%_68%_at_50%_40%,transparent_20%,rgba(2,6,18,0.52)_100%)]'
-                : 'bg-[radial-gradient(ellipse_92%_68%_at_50%_38%,transparent_20%,rgba(4,8,18,0.56)_100%)]'
-            }`}
           />
         </div>
       )}
@@ -12123,6 +12188,7 @@ export default function App() {
         onUploadForSlot={(slotId, file) =>
           void handleUploadWallpaperForSlot(slotId, file)
         }
+        onApplyImageUrl={handleApplyWallpaperUrl}
         onResetSlot={handleResetWallpaperSlot}
         onResetAllToDefault={handleResetAllWallpapersToDefault}
         onChangeOverlayOpacity={handleChangeWallpaperOverlayOpacity}

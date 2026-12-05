@@ -21,12 +21,18 @@
   --ark-hairline: rgba(196, 214, 245, 0.16);
 }
 
-html,
-body {
+html {
   margin: 0;
   padding: 0;
   min-height: 100dvh;
   background-color: #09101e;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  background-color: transparent;
   color: #edf3fb;
   font-family: var(--font-sans);
   overflow-x: hidden;
