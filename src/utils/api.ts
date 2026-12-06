@@ -51,6 +51,7 @@ import { mergeWithPokemonBuiltInLorebook } from '../data/pokemonBuiltInLorebook'
 import { mergeWithHkTriadBuiltInLorebook } from '../data/hkTriadBuiltInLorebook';
 import { mergeWithEsportsBuiltInLorebook } from '../data/esportsBuiltInLorebook';
 import { mergeWithCourtIntrigueBuiltInLorebook } from '../data/courtIntrigueBuiltInLorebook';
+import { mergeWithDongKinhBuiltInLorebook } from '../data/dongKinhBuiltInLorebook';
 import { mergeWithHunterJujutsuBuiltInLorebook } from '../data/hunterJujutsuBuiltInLorebook';
 import { mergeWithShowbizBuiltInLorebook } from '../data/showbizBuiltInLorebook';
 import {
@@ -1793,7 +1794,11 @@ export function buildMessagesPayload(
                 ? mergeWithCourtIntrigueBuiltInLorebook(
                     Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
                   )
-                : state.world?.genre === 'hunter_jujutsu'
+                : state.world?.genre === 'dong_kinh'
+                  ? mergeWithDongKinhBuiltInLorebook(
+                      Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
+                    )
+                  : state.world?.genre === 'hunter_jujutsu'
                   ? mergeWithHunterJujutsuBuiltInLorebook(
                       Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
                     )
@@ -2987,7 +2992,7 @@ export function buildMessagesPayload(
     content: [
       '[CHỈ THỊ BẮT BUỘC CUỐI MỌI LƯỢT — THẺ LỰA CHỌN <lk_choices>]',
       'BẮT BUỘC ÁP DỤNG CHO MỌI LƯỢT TRUYỆN (cả Trang 1 mở màn lẫn mọi trang tiếp theo):',
-      `Ở vị trí CUỐI CÙNG của toàn bộ hồi đáp (sau khi viết xong trọn vẹn chính văn${hasAttachedImages ? ', thẻ <visual_memory>' : ''}${mvuEligibility.eligible ? ', khối <mvu_state>' : ''} và khối <story_image_prompts> nếu có), BẮT BUỘC phải xuất đúng 1 cặp thẻ <lk_choices>...</lk_choices> chứa ĐÚNG 4 dòng lựa chọn hành động/lời thoại tiếp theo cho ${choicesMcRef}.`,
+      `Ở vị trí CUỐI CÙNG của toàn bộ hồi đáp (sau khi viết xong trọn vẹn chính văn${hasAttachedImages ? ', thẻ <visual_memory>' : ''}${mvuEligibility.eligible ? (mvuEligibility.flavor === 'dong_kinh' ? ', khối <UpdateVariable>' : ', khối <mvu_state>') : ''} và khối <story_image_prompts> nếu có), BẮT BUỘC phải xuất đúng 1 cặp thẻ <lk_choices>...</lk_choices> chứa ĐÚNG 4 dòng lựa chọn hành động/lời thoại tiếp theo cho ${choicesMcRef}.`,
       'Quy tắc bắt buộc bên trong <lk_choices>:',
       `1. NGÔI THỨ BA TUYỆT ĐỐI: Cả 4 dòng PHẢI viết ở ngôi thứ ba (gọi thẳng tên ${exampleMcName} hoặc đại từ ngôi thứ ba phù hợp như anh/cô/hắn/y/nàng). TUYỆT ĐỐI KHÔNG dùng "tôi", "mình", "ta" trong phần dẫn truyện (chỉ được xuất hiện trong dấu ngoặc kép nếu là lời thoại trực tiếp).`,
       '2. ĐÚNG 4 DÒNG — 4 SẮC THÁI theo đúng mẫu `[Nhãn] Nội dung` (mỗi dòng 1–2 câu tiếng Việt tự nhiên, bám sát cảnh vừa kết thúc):',
@@ -3353,7 +3358,11 @@ function buildContinueFragmentMessages(
     '2. TUYỆT ĐỐI KHÔNG lặp lại bất kỳ câu/đoạn nào đã viết, KHÔNG tóm tắt lại, KHÔNG mở lại thẻ <wave_mind> và KHÔNG độc thoại suy nghĩ tiếng Anh.',
     '3. Giữ độ dài phần nối tiếp gọn sạch (~300 - 700 từ) để kết thúc trọn vẹn cảnh hiện tại trong 1 lần gọi.',
     `4. Sau khi kết thúc phần chính văn nối tiếp, xuất đầy đủ thẻ cuối lượt còn thiếu (${
-      mvuEligibility.eligible ? 'khối <mvu_state>...</mvu_state> và ' : ''
+      mvuEligibility.eligible
+        ? mvuEligibility.flavor === 'dong_kinh'
+          ? 'khối <UpdateVariable>...</UpdateVariable> và '
+          : 'khối <mvu_state>...</mvu_state> và '
+        : ''
     }đúng 4 lựa chọn ngôi thứ ba bên trong <lk_choices>...</lk_choices>) rồi dừng.`,
     ...(mvuEligibility.eligible && mvuEligibility.flavor === 'showbiz'
       ? [
@@ -10489,6 +10498,10 @@ export function stripStoryPlanningAndMeta(raw: string): string {
   txt = txt
     .replace(/<visual_memory\b[^>]*>[\s\S]*?(?:<\/visual_memory\s*>|$)/gi, '\n')
     .replace(/<mvu_state\b[^>]*>[\s\S]*?(?:<\/mvu_state\s*>|$)/gi, '\n')
+    .replace(/<UpdateVariable\b[^>]*>[\s\S]*?(?:<\/UpdateVariable\s*>|$)/gi, '\n')
+    .replace(/<JSONPatch\b[^>]*>[\s\S]*?(?:<\/JSONPatch\s*>|$)/gi, '\n')
+    .replace(/<initvar\b[^>]*>[\s\S]*?(?:<\/initvar\s*>|$)/gi, '\n')
+    .replace(/<StatusPlaceHolderImpl\s*\/?>/gi, '')
     .replace(/<lk_choices\b[^>]*>[\s\S]*?(?:<\/lk_choices\s*>|$)/gi, '\n')
     .replace(/<story_image_prompts\b[^>]*>[\s\S]*?(?:<\/story_image_prompts>|$)/gi, '\n')
     .replace(/<image_prompts\b[^>]*>[\s\S]*?(?:<\/image_prompts>|$)/gi, '\n')
@@ -19114,6 +19127,7 @@ const VALID_WORLD_GENRES = new Set<WorldGenreId>([
   'esports',
   'hunter_jujutsu',
   'court_intrigue',
+  'dong_kinh',
   'ancient',
   'xianxia',
   'xuanhuan',
@@ -19167,7 +19181,11 @@ export async function generateWorldSetupWithAi(options: {
           ? mergeWithCourtIntrigueBuiltInLorebook(
               Array.isArray(lorebookEntries) ? lorebookEntries : [],
             )
-          : preferredGenre === 'hunter_jujutsu'
+          : preferredGenre === 'dong_kinh'
+            ? mergeWithDongKinhBuiltInLorebook(
+                Array.isArray(lorebookEntries) ? lorebookEntries : [],
+              )
+            : preferredGenre === 'hunter_jujutsu'
             ? mergeWithHunterJujutsuBuiltInLorebook(
                 Array.isArray(lorebookEntries) ? lorebookEntries : [],
               )
@@ -19216,6 +19234,8 @@ export async function generateWorldSetupWithAi(options: {
       'Thợ Săn · Chú Thuật Đô Thị — thợ săn hầm ngục, chú thuật sư, thuật thức dị năng, triển khai lãnh địa, ma lực/chú lực, ô nhiễm hắc hóa & nhiệm vụ cấp E → S / Đặc Cấp (hunter_jujutsu)',
     court_intrigue:
       'Quyền Mưu · Cung Đấu Gia Tộc — tranh đấu hậu trạch, chốn quan trường, thương chiến gia tộc, mưu lược triều đình, lễ nghi cổ phong, của hồi môn/sản nghiệp, phe phái & tâm phúc chuẩn Minh Lan Truyện / Lang Gia Bảng (court_intrigue)',
+    dong_kinh:
+      'Lịch Sử · Đông Kinh Mộng Hoa Lục — mô phỏng đời sống thị thành phồn hoa phủ Khai Phong năm Tuyên Hòa thứ sáu (1124) triều Bắc Tống, phố Mã Hành, chợ đêm Châu Kiều, chùa Đại Tương Quốc, rạp ngõ câu lan, hồ Kim Minh, Yến Nhi & Mạnh Nguyên Lão (dong_kinh)',
     ancient: 'Cổ đại / Kiếm hiệp — giang hồ, môn phái, nội công, triều đình, cổ phong (ancient)',
     xianxia: 'Tiên Hiệp — tu tiên, cảnh giới, linh khí, tông môn, linh thú, đan dược/pháp bảo (xianxia)',
     xuanhuan:
@@ -19249,6 +19269,7 @@ export async function generateWorldSetupWithAi(options: {
     preferredGenre !== 'esports' &&
     preferredGenre !== 'hunter_jujutsu' &&
     (preferredGenre === 'court_intrigue' ||
+      preferredGenre === 'dong_kinh' ||
       preferredGenre === 'xianxia' ||
       preferredGenre === 'xuanhuan' ||
       preferredGenre === 'ancient' ||
@@ -19282,7 +19303,7 @@ export async function generateWorldSetupWithAi(options: {
     '\nHãy trả về JSON đúng cấu trúc sau:\n' +
     '{\n' +
     '  "worldName": "Tên thế giới / phiên chơi gợi cảm hứng, bám sát tên gọi trong thiết lập & Lorebook nếu có",\n' +
-    '  "genre": "slice_of_life | showbiz | hong_kong | esports | hunter_jujutsu | court_intrigue | ancient | xianxia | xuanhuan | one_piece | pokemon | apocalypse | urban | fantasy | scifi",\n' +
+    '  "genre": "slice_of_life | showbiz | hong_kong | esports | hunter_jujutsu | court_intrigue | dong_kinh | ancient | xianxia | xuanhuan | one_piece | pokemon | apocalypse | urban | fantasy | scifi",\n' +
     `  "setting": "${settingGuidance}",\n` +
     `  "rules": "${rulesGuidance}",\n` +
     '  "atmosphere": "Không khí, ánh sáng và tông màu chủ đạo (1-3 câu giàu sắc thái)",\n' +
@@ -19396,6 +19417,7 @@ export async function generateWorldSetupWithAi(options: {
       esports: 2025,
       hunter_jujutsu: 2025,
       court_intrigue: 1068,
+      dong_kinh: 1124,
       ancient: 724,
       xianxia: 3420,
       xuanhuan: 2790,
@@ -21531,6 +21553,10 @@ export async function generateTurnSuggestionsWithAi(options: {
     return main
       .replace(/<visual_memory\b[^>]*>[\s\S]*?(?:<\/visual_memory\s*>|$)/gi, '')
       .replace(/<mvu_state\b[^>]*>[\s\S]*?(?:<\/mvu_state\s*>|$)/gi, '')
+      .replace(/<UpdateVariable\b[^>]*>[\s\S]*?(?:<\/UpdateVariable\s*>|$)/gi, '')
+      .replace(/<JSONPatch\b[^>]*>[\s\S]*?(?:<\/JSONPatch\s*>|$)/gi, '')
+      .replace(/<initvar\b[^>]*>[\s\S]*?(?:<\/initvar\s*>|$)/gi, '')
+      .replace(/<StatusPlaceHolderImpl\s*\/?>/gi, '')
       .replace(/<lk_choices\b[^>]*>[\s\S]*?(?:<\/lk_choices\s*>|$)/gi, '')
       .replace(/<story_image_prompts\b[^>]*>[\s\S]*?(?:<\/story_image_prompts>|$)/gi, '')
       .replace(/<image_prompts\b[^>]*>[\s\S]*?(?:<\/image_prompts>|$)/gi, '')

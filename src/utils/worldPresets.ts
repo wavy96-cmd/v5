@@ -444,6 +444,86 @@ export const WORLD_GENRE_PRESETS: WorldGenrePreset[] = [
     },
   },
   {
+    id: 'dong_kinh',
+    label: 'Lịch Sử · Đông Kinh Mộng Hoa Lục',
+    shortDesc:
+      'Mô phỏng đời sống thị thành phồn hoa phủ Khai Phong năm Tuyên Hòa thứ sáu (1124) triều Bắc Tống — dạo phố Mã Hành, chợ đêm Châu Kiều, rạp ngõ câu lan, hội hồ Kim Minh, buôn bán lập nghiệp và giao du cùng Yến Nhi, Mạnh Nguyên Lão.',
+    usesEraLabel: true,
+    timeHint:
+      'Mốc lịch sử Bắc Tống năm Tuyên Hòa thứ sáu (1124) — ngày 15 tháng Hai, Canh năm',
+    defaultClock: {
+      year: 1124,
+      month: 2,
+      day: 15,
+      hour: 5,
+      minute: 0,
+      eraLabel: 'Năm Tuyên Hòa thứ sáu · Canh năm',
+    },
+    defaultDramaLevel: 'balanced',
+    placeholders: {
+      worldName: 'Đông Kinh Mộng Hoa Lục — Biện Kinh Năm Tuyên Hòa Thứ Sáu',
+      setting:
+        'Phủ Khai Phong (Đông Kinh / Biện Kinh) năm Tuyên Hòa thứ sáu (1124) triều Bắc Tống: ba vòng thành ngoại – nội – hoàng cung, sông Biện xuôi ngược thuyền lương, phố Mã Hành, chợ đêm Châu Kiều, chợ phiên chùa Đại Tương Quốc, rạp ngõ câu lan và hội xuân hồ Kim Minh.',
+      rules:
+        'Tuân thủ nghiêm ngặt khảo chứng lịch sử Bắc Tống năm 1124 (chưa xảy ra biến cố Tĩnh Khang); chuẩn xưng hô thời Tống (quan nhân, nương tử, khách quan, bác sĩ, tiểu ất, Quan gia), đơn vị tiền văn/quán/mạch/lượng và đồng bộ Sổ Hành Tung 7 nhóm biến sau mỗi lượt.',
+      atmosphere:
+        'Cổ phong thị thành Bắc Tống sống động, gần gũi giàu ngũ quan — sương sớm cầu Kim Lương, tiếng rao hàng, khói bếp quán trà và nhịp sống Biện Kinh phồn hoa',
+      eraLabel: 'Năm Tuyên Hòa thứ sáu · Ngày 15 tháng Hai · Canh năm',
+      mcRole: 'Khách trú cầu Kim Lương · Chủ hộ sân nhỏ mạn tây châu thành',
+      mcDesc:
+        'Sở hữu một căn nhà nhỏ có sân vườn phía tây cầu Kim Lương, túi tiền có 2.400 văn và chút vốn liếng điền sản nhỏ, tự do dạo phố thị, buôn bán, kết giao hoặc thưởng ngoạn phong hoa Biện Kinh.',
+      openingScenario:
+        'Canh năm ngày 15 tháng Hai năm Tuyên Hòa thứ sáu tại ngõ nhỏ phía tây cầu Kim Lương — sương sớm còn giăng trên mặt sông Biện, Yến Nhi bưng bát trà nóng đứng nép ngoài ngưỡng cửa khẽ hỏi: "Hôm nay quan nhân có định ra ngoài không ạ?"',
+    },
+    quickIdeas: [
+      'Khách trú cầu Kim Lương dạo chợ phiên chùa Đại Tương Quốc và phố Mã Hành',
+      'Gặp Mạnh Nguyên Lão nghe chuyện rạp Tây Oa, rồi ghé chợ đêm Châu Kiều thưởng thức ẩm thực Tống',
+      'Mở quán trà hoặc buôn hàng lụa gốm nơi bến sông Biện, gây dựng danh tiếng khắp phủ Khai Phong',
+    ],
+    starterTemplate: {
+      worldName: 'Đông Kinh Mộng Hoa Lục',
+      setting:
+        'Kinh thành Đông Kinh (phủ Khai Phong · Biện Kinh) năm Tuyên Hòa thứ sáu (1124) triều Bắc Tống — thời kỳ phồn hoa bậc nhất trước khi sương gió biên cương ập tới. Từ gian nhà nhỏ có sân phía tây cầu Kim Lương, bước chân ra ngõ là tiếng mõ báo sáng của nhà chùa, ấm đồng bán trà của Phùng Tam, đường lớn Lương Môn, chợ đêm Châu Kiều thâu đêm suốt sáng, chợ phiên vạn dân chùa Đại Tương Quốc, lầu rượu Phan Lâu – Phong Lạc, rạp ngõ câu lan phố Mã Hành và hội xuân hồ Kim Minh – vườn Quỳnh Lâm.',
+      rules:
+        'Mô phỏng chân thực đời sống thị thành Bắc Tống năm 1124 theo khảo chứng lịch sử Đông Kinh Mộng Hoa Lục. Ngôi kể thứ ba khách quan, không thay người chơi hành động hay suy nghĩ; luôn mở đầu lượt bằng 【Năm Tuyên Hòa thứ X, ngày X tháng X, Giờ/Canh...】. Dùng đúng từ vựng & xưng hô thời Tống (quan nhân, nương tử, khách quan, lão trượng, bác sĩ, tiểu ất, Quan gia, nội thị; tiền văn/quán/mạch/lượng), tuyệt đối cấm từ ngữ hiện đại/hậu thế và cấm tiên tri biến cố Tĩnh Khang. Mọi diễn biến tiền nong, hành tung, thiện cảm (Yến Nhi, Mạnh Nguyên Lão, người mới gặp), danh tiếng 6 thế lực và thế sự đều đồng bộ trực tiếp vào Sổ Hành Tung.',
+      atmosphere:
+        'Giấy tuyên chỉ cổ phong, mực tàu mộc mạc, hơi ấm chén trà sớm và muôn thanh âm phồn hoa của kinh kỳ Biện Kinh năm Tuyên Hòa thứ sáu',
+      dramaLevel: 'balanced',
+      mc: {
+        name: 'Khách trú cầu Kim Lương',
+        pronoun: 'ta',
+        role: 'Chủ hộ gian nhà nhỏ phía tây cầu Kim Lương · Dân kinh kỳ Biện Kinh',
+        description:
+          'Có một căn nhà nhỏ có sân vườn ở lối ngõ hẹp phía tây cầu Kim Lương, mạn tây châu thành, nắm chút vốn liếng đất đai nhỏ và 2.400 văn tiền mặt; tự do dạo chơi, giao du, buôn bán hoặc khám phá mọi ngóc ngách Biện Kinh.',
+        absentAtStart: false,
+      },
+      npcs: [
+        {
+          name: 'Yến Nhi',
+          role: 'Người hầu gái trong nhà (17 tuổi)',
+          personality:
+            'Nhanh nhẹn, chu đáo, tinh ý nắm rõ thói quen sinh hoạt của chủ nhà, nói năng nhỏ nhẹ lễ phép.',
+          appearance:
+            'Áo vải mộc gọn gàng, búi tóc đơn sơ đôi khi còn vương vệt tro bếp sáng sớm, đôi mắt sáng nhanh nhẹn.',
+          initialLocation: 'Ngưỡng cửa gian nhà ngõ tây cầu Kim Lương',
+          initialMood: 'Ân cần, lễ phép',
+        },
+        {
+          name: 'Mạnh Nguyên Lão',
+          role: 'Cư sĩ U Lan nhà bên · Người am tường phố phường Biện Kinh',
+          personality:
+            'Hào sảng, ham thích nghe kể chuyện rạp ngõ và ghi chép phong tục kinh thành, bụng chứa đầy giai thoại phố thị.',
+          appearance:
+            'Áo dài nho sĩ cũ mà sạch sẽ, dáng người thư sinh trung niên, hay phe phẩy quạt giấy khi đàm đạo chuyện phường phố.',
+          initialLocation: 'Nhà kế bên ngõ tây cầu Kim Lương',
+          initialMood: 'Hào hứng',
+        },
+      ],
+      openingScenario:
+        '【Năm Tuyên Hòa thứ sáu, ngày 15 tháng Hai, Canh năm】 — Sáng sớm tại ngõ nhỏ phía tây cầu Kim Lương, Yến Nhi đã nhóm lửa pha trà nóng đứng đợi ngoài ngưỡng cửa, hỏi hôm nay quan nhân có định ra ngoài dạo phố Biện Kinh không.',
+    },
+  },
+  {
     id: 'slice_of_life',
     label: 'Đời thường',
     shortDesc: 'Gần gũi, ấm áp, nhịp sống hằng ngày',

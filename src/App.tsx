@@ -102,6 +102,8 @@ import {
   normalizeAnimeJourneyHistory,
   upsertAnimeJourneyHistory,
 } from './utils/animeJourney';
+import { DONG_KINH_DEFAULT_FIRST_MES } from './data/dongKinhBuiltInLorebook';
+import { createDefaultDongKinhMvuSnapshot } from './utils/dongKinhMvuHelper';
 import {
   AVATAR_COMFYUI_TIMEOUT_MS,
   AVATAR_SEEDREAM_TIMEOUT_MS,
@@ -310,6 +312,7 @@ import {
   resolveActiveStoryCompanionKey,
   truncatePreClockMapFromIndex,
   truncateTurnsFromState,
+  updateTurnAndTruncateAfterInState,
 } from './utils/turnSync';
 
 const VIEW_LABELS: Record<ViewName, string> = {
@@ -6216,6 +6219,7 @@ export default function App() {
 
       // Clear target turn's assistant text ONLY when starting a fresh turn / Regenerate.
       // In "Nối tiếp đoạn dở" mode, NEVER wipe the existing prose!
+      // Keep any existing `mvuState` intact until a newer snapshot arrives so the MVU strip never flickers or resets to empty.
       if (!isContinueMode) {
         updateTurnsWithCompanionSync((turns) =>
           turns.map((t) =>
@@ -6225,7 +6229,6 @@ export default function App() {
                   assistant: '',
                   rawAssistant: undefined,
                   lkChoices: undefined,
-                  mvuState: undefined,
                   incompleteReason: undefined,
                 }
               : t,
@@ -6696,23 +6699,26 @@ export default function App() {
       const extractedLkChoices = result.ok
         ? extractLkChoicesFromText(rawFinalText || result.text || '').slice(0, 4)
         : [];
-      const rawExtractedMvuState = result.ok
-        ? extractMvuStateFromText(rawFinalText || result.text || '')
-        : null;
-      const mvuEligibilityForSave = rawExtractedMvuState
+      const mvuEligibilityForSave = result.ok
         ? getMvuEligibility(latest)
         : null;
       const priorBranchTurnsForMvu =
         resolvedTurnIndex > 0 ? latest.turns.slice(0, resolvedTurnIndex) : [];
       const previousMvuBeforeTurn =
-        rawExtractedMvuState &&
-        mvuEligibilityForSave?.eligible &&
-        resolvedTurnIndex > 0
+        mvuEligibilityForSave?.eligible && resolvedTurnIndex > 0
           ? resolveMvuSnapshotForPage({
               turns: latest.turns || [],
               pageIndex: resolvedTurnIndex - 1,
             }).snapshot
           : null;
+      const mvuMcNameForSave =
+        getShowbizMcProfile(latest).name || latest.player?.name || '';
+      const rawExtractedMvuState = result.ok
+        ? extractMvuStateFromText(rawFinalText || result.text || '', {
+            previousMvu: previousMvuBeforeTurn,
+            mcName: mvuMcNameForSave,
+          })
+        : null;
       const boundCompForMvu =
         rawExtractedMvuState && mvuEligibilityForSave?.eligible
           ? getStoryBoundCompanionFromState(latest)
@@ -6727,7 +6733,7 @@ export default function App() {
               currentTurnRawAssistant: rawFinalText || result.text || '',
               flavor: mvuEligibilityForSave.flavor,
               lorebook: latest.world?.lorebook,
-              mcName: getShowbizMcProfile(latest).name || latest.player?.name || '',
+              mcName: mvuMcNameForSave,
               player: latest.player,
               showbizPhone: latest.showbizPhone,
               portraits: latest.portraitBank?.portraits,
@@ -6826,11 +6832,7 @@ export default function App() {
                     : isContinueMode
                       ? {}
                       : { lkChoices: undefined }),
-                  ...(extractedMvuState
-                    ? { mvuState: extractedMvuState }
-                    : isContinueMode
-                      ? {}
-                      : { mvuState: undefined }),
+                  ...(extractedMvuState ? { mvuState: extractedMvuState } : {}),
                   ...(resolvedVisualMemory
                     ? { visualMemoryLog: resolvedVisualMemory }
                     : {}),
@@ -6906,11 +6908,7 @@ export default function App() {
                     : isContinueMode
                       ? {}
                       : { lkChoices: undefined }),
-                  ...(extractedMvuState
-                    ? { mvuState: extractedMvuState }
-                    : isContinueMode
-                      ? {}
-                      : { mvuState: undefined }),
+                  ...(extractedMvuState ? { mvuState: extractedMvuState } : {}),
                   ...(resolvedVisualMemory
                     ? { visualMemoryLog: resolvedVisualMemory }
                     : {}),
@@ -7689,8 +7687,33 @@ export default function App() {
       };
 
       const wantAiOpening = payload.launchMode === 'ai_opening';
+      const trimmedOpeningScenario = (payload.openingScenario || '').trim();
+      const isDefaultDongKinhOpening =
+        payload.genre === 'dong_kinh' &&
+        (!trimmedOpeningScenario ||
+          trimmedOpeningScenario.startsWith('【Năm Tuyên Hòa thứ sáu') ||
+          /cầu\s*kim\s*lương|yến\s*nhi/i.test(trimmedOpeningScenario));
+      const usedDongKinhBuiltInOpening = isDefaultDongKinhOpening;
+      const defaultDongKinhMvu =
+        payload.genre === 'dong_kinh'
+          ? createDefaultDongKinhMvuSnapshot(
+              payload.mc.name || 'Khách trú cầu Kim Lương',
+            )
+          : undefined;
+
       let initialTurns: Turn[] = [];
-      if (wantAiOpening) {
+      if (usedDongKinhBuiltInOpening) {
+        initialTurns = [
+          {
+            id: `turn_${nowTs}`,
+            user: '',
+            assistant: DONG_KINH_DEFAULT_FIRST_MES,
+            createdAt: nowTs,
+            storyClockSnapshot: 'Năm Tuyên Hòa thứ sáu · Ngày 15 tháng Hai · Canh năm',
+            mvuState: defaultDongKinhMvu,
+          },
+        ];
+      } else if (wantAiOpening) {
         const openingPrompt = payload.openingScenario
           ? payload.openingScenario
           : [
@@ -7708,6 +7731,7 @@ export default function App() {
             assistant: '',
             createdAt: nowTs,
             storyClockSnapshot: formattedStartClock.compactLabel,
+            ...(defaultDongKinhMvu ? { mvuState: defaultDongKinhMvu } : {}),
           },
         ];
       }
@@ -7883,7 +7907,11 @@ export default function App() {
       setPendingImages([]);
       setImageCaption('');
 
-      if (wantAiOpening) {
+      if (usedDongKinhBuiltInOpening) {
+        showBanner(
+          `Đã mở "${payload.worldName}" · Năm Tuyên Hòa thứ sáu, ngày 15 tháng Hai, Canh năm — Sổ Hành Tung đã sẵn sàng.`,
+        );
+      } else if (wantAiOpening) {
         showBanner(
           `Đã khởi tạo "${payload.worldName}" (${formattedStartClock.compactLabel}) — đang gọi AI viết cảnh mở màn...`,
         );
@@ -10579,23 +10607,103 @@ export default function App() {
   );
 
   const handleChatUpdateTurn = useCallback(
-    (idx: number, patch: Partial<Turn>) => {
-      updateTurnsWithCompanionSync((turns) =>
-        turns.map((t, i) =>
-          i === idx
-            ? {
-                ...t,
-                ...patch,
-                ...(Object.prototype.hasOwnProperty.call(patch, 'assistant')
-                  ? { rawAssistant: undefined }
-                  : {}),
-              }
-            : t,
-        ),
+    (
+      idx: number,
+      patch: Partial<Turn>,
+      options?: { truncateAfter?: boolean },
+    ) => {
+      const shouldTruncateDownstream =
+        Boolean(options?.truncateAfter) ||
+        Object.prototype.hasOwnProperty.call(patch, 'user') ||
+        Object.prototype.hasOwnProperty.call(patch, 'assistant');
+
+      if (!shouldTruncateDownstream) {
+        updateTurnsWithCompanionSync((turns) =>
+          turns.map((t, i) =>
+            i === idx
+              ? {
+                  ...t,
+                  ...patch,
+                }
+              : t,
+          ),
+        );
+        scheduleDeferredPersist('edit_turn', 450);
+        return;
+      }
+
+      const cur = stateRef.current;
+      if (idx < 0 || idx >= cur.turns.length) return;
+      const targetTurn = cur.turns[idx];
+      const targetTurnId = targetTurn?.id || '';
+
+      // Stop any in-flight generation / image / portrait scan so no stale response writes into the truncated branch
+      if (streamTargetRef.current || abortControllerRef.current) {
+        const affectsStream =
+          streamTargetRef.current?.turnId === targetTurnId ||
+          (typeof streamTargetRef.current?.turnIndex === 'number' &&
+            streamTargetRef.current.turnIndex >= idx);
+        if (affectsStream) {
+          handleStopGeneration(false);
+        }
+      }
+      if (imageAbortControllerRef.current) {
+        handleCancelStoryImage();
+      }
+      if (bgPortraitAbortRef.current) {
+        handleCancelBgPortraits();
+      }
+
+      const latest = stateRef.current;
+      const exactIdx = targetTurnId
+        ? latest.turns.findIndex((t) => t.id === targetTurnId)
+        : idx;
+      if (exactIdx === -1 || exactIdx >= latest.turns.length) return;
+
+      const exactCutIndex = exactIdx + 1;
+      const preCutClock =
+        exactCutIndex < latest.turns.length
+          ? turnPreClockRef.current.get(exactCutIndex) || null
+          : null;
+      if (exactCutIndex < latest.turns.length) {
+        truncatePreClockMapFromIndex(turnPreClockRef.current, exactCutIndex);
+      }
+
+      const { nextState, removedCount, nextPage } =
+        updateTurnAndTruncateAfterInState(
+          latest,
+          exactIdx,
+          patch,
+          activeStoryCompanionIdRef.current,
+          preCutClock,
+        );
+
+      userNavigatedPageRef.current = true;
+      userMutatedBeforeRestoreRef.current = true;
+      stateRef.current = nextState;
+      setState(nextState);
+      flushPersistNow(
+        nextState,
+        removedCount > 0 ? 'edit_turn_truncate' : 'edit_turn',
       );
-      scheduleDeferredPersist('edit_turn', 450);
+
+      if (removedCount > 0) {
+        showBanner(
+          `Đã lưu chỉnh sửa Trang ${nextPage + 1} và xóa ${removedCount} trang phía sau để nối tiếp từ mốc này.`,
+        );
+      } else {
+        showBanner(`Đã lưu chỉnh sửa Trang ${nextPage + 1}.`);
+      }
     },
-    [updateTurnsWithCompanionSync, scheduleDeferredPersist],
+    [
+      flushPersistNow,
+      handleCancelBgPortraits,
+      handleCancelStoryImage,
+      handleStopGeneration,
+      scheduleDeferredPersist,
+      showBanner,
+      updateTurnsWithCompanionSync,
+    ],
   );
 
   const handleChatPickImage = useCallback(() => {

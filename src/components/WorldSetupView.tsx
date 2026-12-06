@@ -114,6 +114,12 @@ import {
   stripCourtIntrigueBuiltInLorebook,
 } from '../data/courtIntrigueBuiltInLorebook';
 import {
+  DONG_KINH_BUILTIN_LOREBOOK_META,
+  getDongKinhBuiltInLorebookEntries,
+  mergeWithDongKinhBuiltInLorebook,
+  stripDongKinhBuiltInLorebook,
+} from '../data/dongKinhBuiltInLorebook';
+import {
   getHunterJujutsuBuiltInLorebookEntries,
   HUNTER_JUJUTSU_BUILTIN_LOREBOOK_META,
   mergeWithHunterJujutsuBuiltInLorebook,
@@ -322,15 +328,17 @@ export function WorldSetupView({
                 ? getEsportsBuiltInLorebookEntries()
                 : initialGenre === 'court_intrigue'
                   ? getCourtIntrigueBuiltInLorebookEntries()
-                  : initialGenre === 'hunter_jujutsu'
-                    ? getHunterJujutsuBuiltInLorebookEntries()
-                    : initialGenre === 'showbiz'
-                      ? getShowbizBuiltInLorebookEntries()
-                      : initialGenre === 'apocalypse'
-                        ? getApocalypseBuiltInLorebookEntries()
-                        : initialGenre === 'xuanhuan'
-                          ? getDouluoBuiltInLorebookEntries()
-                          : [],
+                  : initialGenre === 'dong_kinh'
+                    ? getDongKinhBuiltInLorebookEntries()
+                    : initialGenre === 'hunter_jujutsu'
+                      ? getHunterJujutsuBuiltInLorebookEntries()
+                      : initialGenre === 'showbiz'
+                        ? getShowbizBuiltInLorebookEntries()
+                        : initialGenre === 'apocalypse'
+                          ? getApocalypseBuiltInLorebookEntries()
+                          : initialGenre === 'xuanhuan'
+                            ? getDouluoBuiltInLorebookEntries()
+                            : [],
   );
 
   // Opening scenario & launch mode
@@ -453,189 +461,9 @@ export function WorldSetupView({
       genre: nextGenre,
       enableMartialSystem: nextMartial,
     });
-    if (nextGenre === 'one_piece') {
-      setLorebookEntries((prev) =>
-        mergeWithOnePieceBuiltInLorebook(
-          stripDouluoBuiltInLorebook(
-            stripApocalypseBuiltInLorebook(
-              stripShowbizBuiltInLorebook(
-                stripHunterJujutsuBuiltInLorebook(
-                  stripCourtIntrigueBuiltInLorebook(
-                    stripEsportsBuiltInLorebook(
-                      stripHkTriadBuiltInLorebook(
-                        stripPokemonBuiltInLorebook(stripTuTienBuiltInLorebook(prev)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (nextGenre === 'xianxia') {
-      setLorebookEntries((prev) =>
-        mergeWithTuTienBuiltInLorebook(
-          stripDouluoBuiltInLorebook(
-            stripApocalypseBuiltInLorebook(
-              stripShowbizBuiltInLorebook(
-                stripHunterJujutsuBuiltInLorebook(
-                  stripCourtIntrigueBuiltInLorebook(
-                    stripEsportsBuiltInLorebook(
-                      stripHkTriadBuiltInLorebook(
-                        stripPokemonBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (nextGenre === 'pokemon') {
-      setLorebookEntries((prev) =>
-        mergeWithPokemonBuiltInLorebook(
-          stripDouluoBuiltInLorebook(
-            stripApocalypseBuiltInLorebook(
-              stripShowbizBuiltInLorebook(
-                stripHunterJujutsuBuiltInLorebook(
-                  stripCourtIntrigueBuiltInLorebook(
-                    stripEsportsBuiltInLorebook(
-                      stripHkTriadBuiltInLorebook(
-                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (nextGenre === 'hong_kong') {
-      setLorebookEntries((prev) =>
-        mergeWithHkTriadBuiltInLorebook(
-          stripDouluoBuiltInLorebook(
-            stripApocalypseBuiltInLorebook(
-              stripShowbizBuiltInLorebook(
-                stripHunterJujutsuBuiltInLorebook(
-                  stripCourtIntrigueBuiltInLorebook(
-                    stripEsportsBuiltInLorebook(
-                      stripPokemonBuiltInLorebook(
-                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (nextGenre === 'esports') {
-      setLorebookEntries((prev) =>
-        mergeWithEsportsBuiltInLorebook(
-          stripDouluoBuiltInLorebook(
-            stripApocalypseBuiltInLorebook(
-              stripShowbizBuiltInLorebook(
-                stripHunterJujutsuBuiltInLorebook(
-                  stripCourtIntrigueBuiltInLorebook(
-                    stripHkTriadBuiltInLorebook(
-                      stripPokemonBuiltInLorebook(
-                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (nextGenre === 'court_intrigue') {
-      setLorebookEntries((prev) =>
-        mergeWithCourtIntrigueBuiltInLorebook(
-          stripDouluoBuiltInLorebook(
-            stripApocalypseBuiltInLorebook(
-              stripShowbizBuiltInLorebook(
-                stripHunterJujutsuBuiltInLorebook(
-                  stripEsportsBuiltInLorebook(
-                    stripHkTriadBuiltInLorebook(
-                      stripPokemonBuiltInLorebook(
-                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (nextGenre === 'hunter_jujutsu') {
-      setLorebookEntries((prev) =>
-        mergeWithHunterJujutsuBuiltInLorebook(
-          stripDouluoBuiltInLorebook(
-            stripApocalypseBuiltInLorebook(
-              stripShowbizBuiltInLorebook(
-                stripCourtIntrigueBuiltInLorebook(
-                  stripEsportsBuiltInLorebook(
-                    stripHkTriadBuiltInLorebook(
-                      stripPokemonBuiltInLorebook(
-                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (nextGenre === 'showbiz') {
-      setLorebookEntries((prev) =>
-        mergeWithShowbizBuiltInLorebook(
-          stripDouluoBuiltInLorebook(
-            stripApocalypseBuiltInLorebook(
-              stripHunterJujutsuBuiltInLorebook(
-                stripCourtIntrigueBuiltInLorebook(
-                  stripEsportsBuiltInLorebook(
-                    stripHkTriadBuiltInLorebook(
-                      stripPokemonBuiltInLorebook(
-                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (nextGenre === 'apocalypse') {
-      setLorebookEntries((prev) =>
-        mergeWithApocalypseBuiltInLorebook(
-          stripDouluoBuiltInLorebook(
-            stripShowbizBuiltInLorebook(
-              stripHunterJujutsuBuiltInLorebook(
-                stripCourtIntrigueBuiltInLorebook(
-                  stripEsportsBuiltInLorebook(
-                    stripHkTriadBuiltInLorebook(
-                      stripPokemonBuiltInLorebook(
-                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (nextGenre === 'xuanhuan') {
-      setLorebookEntries((prev) =>
-        mergeWithDouluoBuiltInLorebook(
+    const stripOtherBuiltIns = (entries: WorldLorebookEntry[]) =>
+      stripDongKinhBuiltInLorebook(
+        stripDouluoBuiltInLorebook(
           stripApocalypseBuiltInLorebook(
             stripShowbizBuiltInLorebook(
               stripHunterJujutsuBuiltInLorebook(
@@ -643,7 +471,9 @@ export function WorldSetupView({
                   stripEsportsBuiltInLorebook(
                     stripHkTriadBuiltInLorebook(
                       stripPokemonBuiltInLorebook(
-                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                        stripTuTienBuiltInLorebook(
+                          stripOnePieceBuiltInLorebook(entries),
+                        ),
                       ),
                     ),
                   ),
@@ -653,26 +483,52 @@ export function WorldSetupView({
           ),
         ),
       );
-    } else if (genre === 'one_piece') {
-      setLorebookEntries((prev) => stripOnePieceBuiltInLorebook(prev));
-    } else if (genre === 'xianxia') {
-      setLorebookEntries((prev) => stripTuTienBuiltInLorebook(prev));
-    } else if (genre === 'pokemon') {
-      setLorebookEntries((prev) => stripPokemonBuiltInLorebook(prev));
-    } else if (genre === 'hong_kong') {
-      setLorebookEntries((prev) => stripHkTriadBuiltInLorebook(prev));
-    } else if (genre === 'esports') {
-      setLorebookEntries((prev) => stripEsportsBuiltInLorebook(prev));
-    } else if (genre === 'court_intrigue') {
-      setLorebookEntries((prev) => stripCourtIntrigueBuiltInLorebook(prev));
-    } else if (genre === 'hunter_jujutsu') {
-      setLorebookEntries((prev) => stripHunterJujutsuBuiltInLorebook(prev));
-    } else if (genre === 'showbiz') {
-      setLorebookEntries((prev) => stripShowbizBuiltInLorebook(prev));
-    } else if (genre === 'apocalypse') {
-      setLorebookEntries((prev) => stripApocalypseBuiltInLorebook(prev));
-    } else if (genre === 'xuanhuan') {
-      setLorebookEntries((prev) => stripDouluoBuiltInLorebook(prev));
+    if (nextGenre === 'one_piece') {
+      setLorebookEntries((prev) =>
+        mergeWithOnePieceBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'xianxia') {
+      setLorebookEntries((prev) =>
+        mergeWithTuTienBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'pokemon') {
+      setLorebookEntries((prev) =>
+        mergeWithPokemonBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'hong_kong') {
+      setLorebookEntries((prev) =>
+        mergeWithHkTriadBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'esports') {
+      setLorebookEntries((prev) =>
+        mergeWithEsportsBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'court_intrigue') {
+      setLorebookEntries((prev) =>
+        mergeWithCourtIntrigueBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'dong_kinh') {
+      setLorebookEntries((prev) =>
+        mergeWithDongKinhBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'hunter_jujutsu') {
+      setLorebookEntries((prev) =>
+        mergeWithHunterJujutsuBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'showbiz') {
+      setLorebookEntries((prev) =>
+        mergeWithShowbizBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'apocalypse') {
+      setLorebookEntries((prev) =>
+        mergeWithApocalypseBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'xuanhuan') {
+      setLorebookEntries((prev) =>
+        mergeWithDouluoBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else {
+      setLorebookEntries((prev) => stripOtherBuiltIns(prev));
     }
     if (genreChanged) {
       clearStaleCharacterFieldsOnContextSwitch({ forceClearAvatar: true });
@@ -1684,6 +1540,30 @@ export function WorldSetupView({
                   setOpenSections((prev) => ({ ...prev, lorebook: true }))
                 }
                 className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-amber-500/18 px-2.5 text-[11px] font-semibold text-amber-100 ring-1 ring-inset ring-amber-400/35 transition-colors hover:bg-amber-500/28 whitespace-nowrap"
+              >
+                <BookMarked className="h-3.5 w-3.5" />
+                <span>Xem Lorebook</span>
+              </button>
+            </div>
+          )}
+
+          {/* Built-in Đông Kinh Mộng Hoa Lục (Bắc Tống 1124) Lorebook & Sổ Hành Tung notice */}
+          {genre === 'dong_kinh' && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#221712]/90 px-3.5 py-2.5 text-xs ring-1 ring-inset ring-[#b79b5c]/45">
+              <div className="min-w-0">
+                <div className="font-semibold text-[#f3d9a4]">
+                  Đã nhúng sẵn Lorebook Đông Kinh Mộng Hoa Lục ({DONG_KINH_BUILTIN_LOREBOOK_META.entryCount} mục) · Cảnh mở màn cầu Kim Lương &amp; Sổ Hành Tung
+                </div>
+                <div className="mt-0.5 text-[11px] leading-relaxed text-stone-300/90">
+                  Khởi tạo trực tiếp vào sáng sớm canh năm ngày 15 tháng Hai năm Tuyên Hòa thứ sáu (1124) cùng Yến Nhi, Mạnh Nguyên Lão, 2.400 văn tiền mặt và bảng MVU 7 nhóm biến cổ phong. Bạn vẫn có thể nhập thêm file JSON Lorebook riêng bên dưới.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenSections((prev) => ({ ...prev, lorebook: true }))
+                }
+                className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-[#9e2b25]/25 px-2.5 text-[11px] font-semibold text-[#fbe9c8] ring-1 ring-inset ring-[#b79b5c]/45 transition-colors hover:bg-[#9e2b25]/40 whitespace-nowrap"
               >
                 <BookMarked className="h-3.5 w-3.5" />
                 <span>Xem Lorebook</span>

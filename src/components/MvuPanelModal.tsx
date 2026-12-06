@@ -100,6 +100,7 @@ import { HongKongTriadMvu } from './HongKongTriadMvu';
 import { EsportsProMvu } from './EsportsProMvu';
 import { HunterJujutsuMvu } from './HunterJujutsuMvu';
 import { CourtIntrigueMvu } from './CourtIntrigueMvu';
+import { DongKinhMvu } from './DongKinhMvu';
 import { ApocalypseMvu } from './ApocalypseMvu';
 import { DouluoMvu } from './DouluoMvu';
 import { ResolvedAvatarImage } from './ResolvedAvatarImage';
@@ -1788,6 +1789,23 @@ export function MvuPanelModal({
         currentPageIndex={currentPageIndex}
         sourcePageIndex={sourcePageIndex}
         isLiveStream={isLiveStream}
+        onClose={onClose}
+        onInjectAction={onInjectAction}
+      />,
+      document.body,
+    );
+  }
+
+  if (flavor === 'dong_kinh') {
+    const dkPageLabel =
+      sourcePageIndex !== null && sourcePageIndex !== undefined && sourcePageIndex >= 0
+        ? `Trang ${sourcePageIndex + 1}`
+        : `Trang ${currentPageIndex + 1}`;
+    return createPortal(
+      <DongKinhMvu
+        snapshot={snapshot}
+        pageLabel={dkPageLabel}
+        mcName={displayName}
         onClose={onClose}
         onInjectAction={onInjectAction}
       />,

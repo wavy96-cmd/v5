@@ -106,6 +106,7 @@ import {
   type TurnSuggestionCategory,
   type TurnSuggestionItem,
 } from '../utils/api';
+import { formatDongKinhCurrencyLabel } from '../utils/dongKinhMvuHelper';
 import {
   computeAgeFromBirthday,
   formatAgeBirthdayLabel,
@@ -542,7 +543,11 @@ interface ChatViewProps {
     turnIndex: number,
     position?: StoryImagePosition,
   ) => void;
-  onUpdateTurn: (index: number, patch: Partial<Turn>) => void;
+  onUpdateTurn: (
+    index: number,
+    patch: Partial<Turn>,
+    options?: { truncateAfter?: boolean },
+  ) => void;
   onDeleteTurn: (index: number) => void;
   onPickImage: () => void;
   onSelectPendingImage: (img: PendingImage, suggestedCaption?: string) => void;
@@ -1420,19 +1425,46 @@ export const ChatView = memo(function ChatView({
     };
   }, [invalidateActiveRestore]);
 
-  // MVU (Bảng Trạng Thái Đa Biến 1 chiều) — Kiếm Hiệp, Tiên Hiệp & One Piece
-  const mvuEligibility = useMemo(
-    () => getMvuEligibility(appState),
-    [
-      appState.world,
-      appState.memory,
-      appState.companionMemories,
-      appState.tawaPreset,
-      appState.companions,
-      appState.activeCompanionId,
-      appState.player,
-    ],
-  );
+  // MVU (Bảng Trạng Thái Đa Biến 1 chiều) — tự nhận diện mọi hệ thống MVU và giữ ổn định khi sửa/cắt trang
+  const storyMvuIdentityKey = `${appState.activeSlotId || ''}|${appState.activeStoryCompanionId || ''}|${appState.world?.name || ''}|${appState.world?.genre || ''}`;
+  const lastEligibleMvuRef = useRef<{
+    key: string;
+    eligibility: ReturnType<typeof getMvuEligibility>;
+  } | null>(null);
+
+  const mvuEligibility = useMemo(() => {
+    const computed = getMvuEligibility(appState);
+    if (computed.eligible) {
+      lastEligibleMvuRef.current = {
+        key: storyMvuIdentityKey,
+        eligibility: computed,
+      };
+      return computed;
+    }
+    if (
+      lastEligibleMvuRef.current &&
+      lastEligibleMvuRef.current.key === storyMvuIdentityKey &&
+      lastEligibleMvuRef.current.eligibility.eligible
+    ) {
+      return lastEligibleMvuRef.current.eligibility;
+    }
+    lastEligibleMvuRef.current = null;
+    return computed;
+  }, [
+    storyMvuIdentityKey,
+    appState.world,
+    appState.memory,
+    appState.companionMemories,
+    appState.tawaPreset,
+    appState.companions,
+    appState.activeCompanionId,
+    appState.activeStoryCompanionId,
+    appState.activeSlotId,
+    appState.slots,
+    appState.player,
+    appState.turns,
+    appState.showbizPhone,
+  ]);
   const mvuFlavorMeta = useMemo(
     () => getMvuFlavorMeta(mvuEligibility.flavor),
     [mvuEligibility.flavor],
@@ -4954,11 +4986,13 @@ export const ChatView = memo(function ChatView({
                         ? 'bg-[#dc2626]/90 text-white ring-[#38bdf8]/70 hover:bg-[#b91c1c]'
                         : mvuEligibility.flavor === 'showbiz'
                           ? 'bg-[#1a1712] text-[#f3d98b] ring-[#d4af37]/50 hover:bg-[#241f16]'
-                          : mvuEligibility.flavor === 'xianxia'
-                            ? 'bg-emerald-500/16 text-emerald-100 ring-emerald-400/38 hover:bg-emerald-500/26'
-                            : mvuEligibility.flavor === 'one_piece'
-                              ? 'bg-sky-500/16 text-sky-100 ring-sky-400/38 hover:bg-sky-500/26'
-                              : 'bg-amber-500/16 text-amber-100 ring-amber-400/38 hover:bg-amber-500/26'
+                          : mvuEligibility.flavor === 'dong_kinh'
+                            ? 'bg-[#361814]/90 text-[#f6e4c1] ring-[#b79b5c]/60 hover:bg-[#491e18]'
+                            : mvuEligibility.flavor === 'xianxia'
+                              ? 'bg-emerald-500/16 text-emerald-100 ring-emerald-400/38 hover:bg-emerald-500/26'
+                              : mvuEligibility.flavor === 'one_piece'
+                                ? 'bg-sky-500/16 text-sky-100 ring-sky-400/38 hover:bg-sky-500/26'
+                                : 'bg-amber-500/16 text-amber-100 ring-amber-400/38 hover:bg-amber-500/26'
                     }`}
                   >
                     {mvuEligibility.flavor === 'pokemon' ? (
@@ -5882,8 +5916,8 @@ export const ChatView = memo(function ChatView({
               </div>
             )}
 
-            {/* Clean single-line MVU Quick Stats strip (Kiếm Hiệp / Tiên Hiệp / One Piece / Showbiz) */}
-            {!zenMode && mvuEligibility.eligible && (
+            {/* Clean single-line MVU Quick Stats strip — ALWAYS visible on MVU worlds or saves with MVU data */}
+            {!zenMode && (mvuEligibility.eligible || Boolean(resolvedMvu.snapshot)) && (
               <div className="flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2 text-[11px] text-slate-300">
                 <button
                   type="button"
@@ -5901,7 +5935,11 @@ export const ChatView = memo(function ChatView({
                       className={`h-3.5 w-3.5 shrink-0 ${
                         mvuEligibility.flavor === 'xianxia'
                           ? 'text-emerald-300'
-                          : 'text-amber-300'
+                          : mvuEligibility.flavor === 'douluo'
+                            ? 'text-violet-300'
+                            : mvuEligibility.flavor === 'dong_kinh'
+                              ? 'text-[#e3b975]'
+                              : 'text-amber-300'
                       }`}
                     />
                   )}
@@ -5911,11 +5949,15 @@ export const ChatView = memo(function ChatView({
                         ? 'text-sky-200'
                         : mvuEligibility.flavor === 'showbiz'
                           ? 'text-[#f3d98b]'
-                          : mvuEligibility.flavor === 'xianxia'
-                            ? 'text-emerald-200'
-                            : mvuEligibility.flavor === 'one_piece'
-                              ? 'text-sky-200'
-                              : 'text-amber-200'
+                          : mvuEligibility.flavor === 'dong_kinh'
+                            ? 'text-[#f3d9a4]'
+                            : mvuEligibility.flavor === 'xianxia'
+                              ? 'text-emerald-200'
+                              : mvuEligibility.flavor === 'douluo'
+                                ? 'text-violet-200'
+                                : mvuEligibility.flavor === 'one_piece'
+                                  ? 'text-sky-200'
+                                  : 'text-amber-200'
                     }`}
                   >
                     {mvuEligibility.flavor === 'pokemon'
@@ -5926,10 +5968,18 @@ export const ChatView = memo(function ChatView({
                         ? resolvedMvu.snapshot?.showbiz?.starTier?.trim() ||
                           resolvedMvu.snapshot?.destiny.realm?.trim() ||
                           'Hồ Sơ Đỉnh Lưu · VOGUE / BILLBOARD'
-                        : resolvedMvu.snapshot?.destiny.realm?.trim() ||
-                          (mvuEligibility.flavor === 'one_piece'
-                            ? 'Chưa ghi nhận thực lực / truy nã'
-                            : 'Chờ đồng bộ cảnh giới MVU')}
+                        : mvuEligibility.flavor === 'dong_kinh'
+                          ? resolvedMvu.snapshot?.dongKinh
+                            ? `${resolvedMvu.snapshot.dongKinh.time.era} · ${resolvedMvu.snapshot.dongKinh.time.date} · ${resolvedMvu.snapshot.dongKinh.time.hour}`
+                            : 'Sổ Hành Tung · Biện Kinh 1124'
+                          : mvuEligibility.flavor === 'douluo'
+                            ? resolvedMvu.snapshot?.douluo?.rankTitle?.trim() ||
+                              resolvedMvu.snapshot?.destiny.realm?.trim() ||
+                              'Đấu La Đại Lục · Hồ Sơ Hồn Sư'
+                            : resolvedMvu.snapshot?.destiny.realm?.trim() ||
+                              (mvuEligibility.flavor === 'one_piece'
+                                ? 'Chưa ghi nhận thực lực / truy nã'
+                                : 'Chờ đồng bộ cảnh giới MVU')}
                   </span>
                   <span className="text-slate-500 shrink-0" aria-hidden="true">
                     ·
@@ -5948,22 +5998,52 @@ export const ChatView = memo(function ChatView({
                           ]
                             .filter(Boolean)
                             .join(' · ') || 'Sự Nghiệp · Công Ty & Brand · Tài Sản'
-                        : resolvedMvu.snapshot
-                          ? (() => {
-                              const snap = resolvedMvu.snapshot;
-                              const livingCount = snap.relations.filter(
-                                (r) => !r.isDeceased,
-                              ).length;
-                              const hpChunk = snap.vitals?.hp
-                                ? `HP ${getMvuVitalPercent(snap.vitals.hp)}% · `
-                                : '';
-                              return `${hpChunk}${snap.techniques.length} ${mvuFlavorMeta.techUnit} · ${snap.inventory.length} ${mvuFlavorMeta.itemUnit} · ${livingCount} ${mvuFlavorMeta.relUnit}`;
-                            })()
-                          : `0 ${mvuFlavorMeta.techUnit} · 0 ${mvuFlavorMeta.itemUnit} · 0 ${mvuFlavorMeta.relUnit}`}
+                        : mvuEligibility.flavor === 'dong_kinh'
+                          ? resolvedMvu.snapshot?.dongKinh
+                            ? `${formatDongKinhCurrencyLabel(resolvedMvu.snapshot.dongKinh.wealth)} · ${resolvedMvu.snapshot.dongKinh.travel.location}`
+                            : '2.400 văn · Cầu Kim Lương, Biện Kinh'
+                          : mvuEligibility.flavor === 'douluo'
+                            ? (() => {
+                                const dl = resolvedMvu.snapshot?.douluo;
+                                if (!dl) {
+                                  return 'Võ Hồn · Hồn Hoàn · Hồn Cốt · Thần Vị';
+                                }
+                                const totalRings = (dl.martialSouls || []).reduce(
+                                  (sum, ms) => sum + (ms.rings?.length || 0),
+                                  0,
+                                );
+                                return (
+                                  [
+                                    dl.soulPowerRank
+                                      ? `Cấp ${dl.soulPowerRank}`
+                                      : null,
+                                    dl.martialSouls?.[0]?.name || null,
+                                    totalRings > 0
+                                      ? `${totalRings} Hồn Hoàn`
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ') ||
+                                  'Võ Hồn · Hồn Hoàn · Hồn Cốt · Thần Vị'
+                                );
+                              })()
+                            : resolvedMvu.snapshot
+                              ? (() => {
+                                  const snap = resolvedMvu.snapshot;
+                                  const livingCount = snap.relations.filter(
+                                    (r) => !r.isDeceased,
+                                  ).length;
+                                  const hpChunk = snap.vitals?.hp
+                                    ? `HP ${getMvuVitalPercent(snap.vitals.hp)}% · `
+                                    : '';
+                                  return `${hpChunk}${snap.techniques.length} ${mvuFlavorMeta.techUnit} · ${snap.inventory.length} ${mvuFlavorMeta.itemUnit} · ${livingCount} ${mvuFlavorMeta.relUnit}`;
+                                })()
+                              : `0 ${mvuFlavorMeta.techUnit} · 0 ${mvuFlavorMeta.itemUnit} · 0 ${mvuFlavorMeta.relUnit}`}
                   </span>
                   {resolvedMvu.snapshot &&
                     mvuEligibility.flavor !== 'showbiz' &&
                     mvuEligibility.flavor !== 'pokemon' &&
+                    mvuEligibility.flavor !== 'dong_kinh' &&
                     isMvuVitalDanger(
                       resolvedMvu.snapshot.vitals,
                       resolvedMvu.snapshot.destiny.bodyStatus,
@@ -5981,11 +6061,15 @@ export const ChatView = memo(function ChatView({
                       ? 'text-[#38bdf8] hover:text-sky-200'
                       : mvuEligibility.flavor === 'showbiz'
                         ? 'text-[#d4af37] hover:text-[#f3d98b]'
-                        : mvuEligibility.flavor === 'xianxia'
-                          ? 'text-emerald-300 hover:text-emerald-200'
-                          : mvuEligibility.flavor === 'one_piece'
-                            ? 'text-sky-300 hover:text-sky-200'
-                            : 'text-amber-300 hover:text-amber-200'
+                        : mvuEligibility.flavor === 'dong_kinh'
+                          ? 'text-[#e3b975] hover:text-[#fbe9c8]'
+                          : mvuEligibility.flavor === 'xianxia'
+                            ? 'text-emerald-300 hover:text-emerald-200'
+                            : mvuEligibility.flavor === 'douluo'
+                              ? 'text-violet-300 hover:text-violet-200'
+                              : mvuEligibility.flavor === 'one_piece'
+                                ? 'text-sky-300 hover:text-sky-200'
+                                : 'text-amber-300 hover:text-amber-200'
                   }`}
                 >
                   {mvuEligibility.flavor === 'pokemon' ? 'Mở Pokédex' : 'Mở MVU'}
@@ -6201,18 +6285,43 @@ export const ChatView = memo(function ChatView({
               </div>
               {!zenMode && (
                 <div className="flex shrink-0 items-center gap-1.5">
+                  {editingUserIdx === safePage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingUserIdx(null);
+                        setEditingUserDraft('');
+                      }}
+                      className="inline-flex min-h-[34px] items-center justify-center rounded-lg bg-white/[0.04] px-2.5 text-xs font-semibold text-slate-300 ring-1 ring-inset ring-white/[0.08] transition-all hover:bg-white/[0.09] hover:text-white active:scale-[0.98] whitespace-nowrap"
+                    >
+                      Hủy
+                    </button>
+                  )}
                   <button
                     type="button"
+                    title={
+                      editingUserIdx === safePage && safePage < turns.length - 1
+                        ? `Lưu nội dung mới và xóa ${turns.length - 1 - safePage} trang phía sau`
+                        : undefined
+                    }
                     onClick={() => {
                       if (editingUserIdx === safePage) {
-                        onUpdateTurn(safePage, { user: editingUserDraft });
+                        onUpdateTurn(
+                          safePage,
+                          { user: editingUserDraft },
+                          { truncateAfter: true },
+                        );
                         setEditingUserIdx(null);
                       } else {
                         setEditingUserDraft(currentTurn.user || '');
                         setEditingUserIdx(safePage);
                       }
                     }}
-                    className="inline-flex min-h-[34px] items-center justify-center rounded-lg bg-white/[0.055] px-2.5 sm:px-3 text-xs font-semibold text-slate-200 ring-1 ring-inset ring-white/[0.08] transition-all hover:bg-white/[0.10] hover:text-white active:scale-[0.98] whitespace-nowrap"
+                    className={`inline-flex min-h-[34px] items-center justify-center rounded-lg px-2.5 sm:px-3 text-xs font-semibold ring-1 ring-inset transition-all active:scale-[0.98] whitespace-nowrap ${
+                      editingUserIdx === safePage
+                        ? 'bg-sky-500/20 text-sky-100 ring-sky-400/40 hover:bg-sky-500/30'
+                        : 'bg-white/[0.055] text-slate-200 ring-white/[0.08] hover:bg-white/[0.10] hover:text-white'
+                    }`}
                   >
                     {editingUserIdx === safePage ? 'Lưu' : 'Sửa'}
                   </button>
@@ -6425,19 +6534,44 @@ export const ChatView = memo(function ChatView({
                       </span>
                     </button>
                   )}
+                  {editingAiIdx === safePage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingAiIdx(null);
+                        setEditingAiDraft('');
+                      }}
+                      className="inline-flex min-h-[34px] items-center justify-center rounded-lg bg-white/[0.04] px-2.5 text-xs font-semibold text-slate-300 ring-1 ring-inset ring-white/[0.08] transition-all hover:bg-white/[0.09] hover:text-white active:scale-[0.98] whitespace-nowrap"
+                    >
+                      Hủy
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={isStreamingCurrentPage}
+                    title={
+                      editingAiIdx === safePage && safePage < turns.length - 1
+                        ? `Lưu nội dung mới và xóa ${turns.length - 1 - safePage} trang phía sau`
+                        : undefined
+                    }
                     onClick={() => {
                       if (editingAiIdx === safePage) {
-                        onUpdateTurn(safePage, { assistant: editingAiDraft });
+                        onUpdateTurn(
+                          safePage,
+                          { assistant: editingAiDraft },
+                          { truncateAfter: true },
+                        );
                         setEditingAiIdx(null);
                       } else {
                         setEditingAiDraft(currentTurn.assistant || '');
                         setEditingAiIdx(safePage);
                       }
                     }}
-                    className="inline-flex min-h-[34px] items-center justify-center rounded-lg bg-white/[0.055] px-2.5 sm:px-3 text-xs font-semibold text-slate-200 ring-1 ring-inset ring-white/[0.08] transition-all hover:bg-white/[0.10] hover:text-white active:scale-[0.98] disabled:opacity-45 whitespace-nowrap"
+                    className={`inline-flex min-h-[34px] items-center justify-center rounded-lg px-2.5 sm:px-3 text-xs font-semibold ring-1 ring-inset transition-all active:scale-[0.98] disabled:opacity-45 whitespace-nowrap ${
+                      editingAiIdx === safePage
+                        ? 'bg-sky-500/20 text-sky-100 ring-sky-400/40 hover:bg-sky-500/30'
+                        : 'bg-white/[0.055] text-slate-200 ring-white/[0.08] hover:bg-white/[0.10] hover:text-white'
+                    }`}
                   >
                     {editingAiIdx === safePage ? 'Lưu' : 'Sửa'}
                   </button>

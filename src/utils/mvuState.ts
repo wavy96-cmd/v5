@@ -82,6 +82,7 @@ import type {
   DouluoEraId,
   MvuApocalypseMeta,
   MvuCourtMeta,
+  MvuDongKinhMeta,
   MvuDouluoMeta,
   MvuEsportsMeta,
   MvuHongKongMeta,
@@ -119,6 +120,15 @@ import {
   mergeMvuDouluoMeta,
   sanitizeMvuDouluoMeta,
 } from './douluoMvuHelper';
+import {
+  applyDongKinhJsonPatch,
+  buildDongKinhMvuPromptDirective,
+  createDefaultDongKinhMeta,
+  extractDongKinhJsonPatchFromText,
+  mergeMvuDongKinhMeta,
+  sanitizeMvuDongKinhMeta,
+  syncDongKinhSnapshotFromMeta,
+} from './dongKinhMvuHelper';
 import { getApocalypseSubModeMeta } from '../data/apocalypseBuiltInLorebook';
 import { getDouluoEraMeta } from '../data/douluoBuiltInLorebook';
 import {
@@ -142,6 +152,7 @@ export type MvuGenreFlavor =
   | 'esports'
   | 'hunter_jujutsu'
   | 'court_intrigue'
+  | 'dong_kinh'
   | 'apocalypse'
   | 'douluo';
 
@@ -1895,6 +1906,18 @@ export function getMvuFlavorMeta(flavor: MvuGenreFlavor): MvuFlavorMeta {
       relUnit: 'thế lực',
     };
   }
+  if (flavor === 'dong_kinh') {
+    return {
+      panelTitle: 'SỔ HÀNH TUNG · ĐÔNG KINH MỘNG HOA LỤC',
+      badgeLabel: 'Biện Kinh',
+      buttonTitle:
+        'Mở Sổ Hành Tung — Đông Kinh Mộng Hoa Lục (Thời gian & Thiên thời, Thế sự, Hành tung, Túi tiền văn/bạc, Sổ Quan hệ, Danh tiếng 6 thế lực & Việc cần làm)',
+      buttonAriaLabel: 'Mở Sổ Hành Tung Đông Kinh Mộng Hoa Lục',
+      techUnit: 'việc làm',
+      itemUnit: 'tài sản',
+      relUnit: 'quan hệ',
+    };
+  }
   return {
     panelTitle: 'Ngọc Giản Tu Chân · Tu Tiên & Huyền Huyễn',
     badgeLabel: 'Ngọc Giản',
@@ -1912,6 +1935,9 @@ const DOULUO_HINT_RE =
 
 const APOCALYPSE_HINT_RE =
   /(?:mạt\s*thế|tận\s*thế|tang\s*thi|zombie|tinh\s*hạch|đêm\s*sương\s*đỏ|mưa\s*axit|mùa\s*đông\s*vĩnh\s*cửu|không\s*gian\s*trữ\s*vật|xe\s*bọc\s*thép|căn\s*cứ\s*sinh\s*tồn|thi\s*triều)/i;
+
+const DONG_KINH_HINT_RE =
+  /(?:đông\s*kinh\s*mộng\s*hoa\s*lục|phủ\s*khai\s*phong|biện\s*kinh|tuyên\s*hòa\s*thứ\s*sáu|mạnh\s*nguyên\s*lão|cầu\s*kim\s*lương|chùa\s*(?:đại\s*)?tương\s*quốc|chợ\s*đêm\s*châu\s*kiều|phố\s*mã\s*hành|hồ\s*kim\s*minh|sổ\s*hành\s*tung)/i;
 
 const COURT_INTRIGUE_HINT_RE =
   /(?:quyền\s*mưu|cung\s*đấu|trạch\s*đấu|hậu\s*trạch|hậu\s*cung|nội\s*trạch|thứ\s*nữ|thứ\s*tử|đích\s*mẫu|phi\s*tần|đông\s*cung|quốc\s*công|lang\s*gia\s*bảng|minh\s*lan\s*truyện|của\s*hồi\s*môn|thánh\s*sủng|chốn\s*quan\s*trường|triều\s*đình)/i;
@@ -1970,8 +1996,39 @@ function collectEnabledLorebookText(state: ArkState): string {
   return chunks.join(' ');
 }
 
+function detectMvuFlavorFromTurns(
+  turns?: Turn[] | null,
+): MvuGenreFlavor | null {
+  if (!Array.isArray(turns) || turns.length === 0) return null;
+  for (let i = turns.length - 1; i >= 0; i -= 1) {
+    const snap = turns[i]?.mvuState;
+    if (!snap || typeof snap !== 'object') continue;
+    if (snap.showbiz) return 'showbiz';
+    if (snap.pokemon) return 'pokemon';
+    if (snap.douluo) return 'douluo';
+    if (snap.apocalypse) return 'apocalypse';
+    if (snap.dongKinh) return 'dong_kinh';
+    if (snap.court) return 'court_intrigue';
+    if (snap.hunter) return 'hunter_jujutsu';
+    if (snap.esports) return 'esports';
+    if (snap.hongKong) return 'hong_kong';
+    if (snap.journal) return 'one_piece';
+    if (snap.xianxia) return 'xianxia';
+    if (
+      snap.destiny?.realm ||
+      snap.destiny?.title ||
+      (Array.isArray(snap.techniques) && snap.techniques.length > 0) ||
+      (Array.isArray(snap.inventory) && snap.inventory.length > 0) ||
+      (Array.isArray(snap.relations) && snap.relations.length > 0)
+    ) {
+      return 'xianxia';
+    }
+  }
+  return null;
+}
+
 /**
- * Determines whether MVU should be active and which of the 3 genres applies.
+ * Determines whether MVU should be active and which genre flavor applies.
  */
 export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
   if (!state) return { eligible: false, flavor: 'xianxia' };
@@ -1985,6 +2042,10 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
 
   if (genre === 'apocalypse' || (!genre && APOCALYPSE_HINT_RE.test(genreLabel))) {
     return { eligible: true, flavor: 'apocalypse' };
+  }
+
+  if (genre === 'dong_kinh' || (!genre && DONG_KINH_HINT_RE.test(genreLabel))) {
+    return { eligible: true, flavor: 'dong_kinh' };
   }
 
   if (genre === 'court_intrigue' || (!genre && COURT_INTRIGUE_HINT_RE.test(genreLabel))) {
@@ -2054,6 +2115,13 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
 
   if (
     (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    DONG_KINH_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'dong_kinh' };
+  }
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
     COURT_INTRIGUE_HINT_RE.test(worldCoreText)
   ) {
     return { eligible: true, flavor: 'court_intrigue' };
@@ -2080,6 +2148,20 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
     return { eligible: true, flavor: 'hong_kong' };
   }
 
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    POKEMON_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'pokemon' };
+  }
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    (SHOWBIZ_HINT_RE.test(worldCoreText) || Boolean(state.showbizPhone))
+  ) {
+    return { eligible: true, flavor: 'showbiz' };
+  }
+
   if (ONE_PIECE_STRONG_HINT_RE.test(fullScanText)) {
     return { eligible: true, flavor: 'one_piece' };
   }
@@ -2102,6 +2184,12 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
     return { eligible: true, flavor: 'wuxia' };
   }
 
+  // If the save already contains MVU data in turns, NEVER revoke MVU eligibility (e.g. after editing/truncating turns).
+  const turnMvuFlavor = detectMvuFlavorFromTurns(state.turns);
+  if (turnMvuFlavor) {
+    return { eligible: true, flavor: turnMvuFlavor };
+  }
+
   if (genre && MODERN_NON_MVU_GENRES.has(genre)) {
     return { eligible: false, flavor: 'xianxia' };
   }
@@ -2116,12 +2204,17 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
     return { eligible: true, flavor: 'wuxia' };
   }
 
-  if (SHOWBIZ_HINT_RE.test(worldCoreText)) {
+  if (SHOWBIZ_HINT_RE.test(worldCoreText) || Boolean(state.showbizPhone)) {
     return { eligible: true, flavor: 'showbiz' };
   }
 
   const enabledModules = (state.tawaPreset?.modules || []).filter(
     (m) => m && m.enabled,
+  );
+  const hasEnabledDongKinhModule = enabledModules.some(
+    (m) =>
+      m.id === 'm_style_dong_kinh' ||
+      /đông\s*kinh\s*mộng\s*hoa\s*lục/i.test(m.name || ''),
   );
   const hasEnabledCourtModule = enabledModules.some(
     (m) =>
@@ -2150,6 +2243,9 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
     /(?:kiếm\s*hiệp|võ\s*lâm|wuxia)/i.test(m.name || ''),
   );
 
+  if (DONG_KINH_HINT_RE.test(worldCoreText) || hasEnabledDongKinhModule) {
+    return { eligible: true, flavor: 'dong_kinh' };
+  }
   if (COURT_INTRIGUE_HINT_RE.test(worldCoreText) || hasEnabledCourtModule) {
     return { eligible: true, flavor: 'court_intrigue' };
   }
@@ -4733,8 +4829,28 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     douluo = sanitizeMvuDouluoMeta(rawDouluo);
   }
 
+  // Optional Đông Kinh Mộng Hoa Lục (Northern Song 1124) metadata
+  let dongKinh: MvuDongKinhMeta | undefined;
+  const rawDongKinh =
+    root.dongKinh && typeof root.dongKinh === 'object'
+      ? (root.dongKinh as Record<string, unknown>)
+      : root['Thời gian'] || root['Hành tung'] || root['Tài sản'] || root['Túi tiền']
+        ? root
+        : null;
+  if (rawDongKinh) {
+    dongKinh = sanitizeMvuDongKinhMeta(rawDongKinh);
+  }
+
   const consolidatedInventory =
-    showbiz || pokemon || hongKong || esports || hunter || court || apocalypse || douluo
+    showbiz ||
+    pokemon ||
+    hongKong ||
+    esports ||
+    hunter ||
+    court ||
+    apocalypse ||
+    douluo ||
+    dongKinh
       ? inventory
       : cleanAndConsolidateMvuInventory(inventory, {
           techniques,
@@ -4760,6 +4876,7 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     !court &&
     !apocalypse &&
     !douluo &&
+    !dongKinh &&
     !rawPortraitImage &&
     techniques.length === 0 &&
     consolidatedInventory.length === 0 &&
@@ -4789,6 +4906,7 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     ...(court ? { court } : {}),
     ...(apocalypse ? { apocalypse } : {}),
     ...(douluo ? { douluo } : {}),
+    ...(dongKinh ? { dongKinh } : {}),
     ...(rawPortraitImage ? { portraitImage: rawPortraitImage } : {}),
   };
 
@@ -4798,6 +4916,13 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
         snapshot: baseSnapshot,
         mcName: baseSnapshot.destiny?.name || baseSnapshot.destiny?.title || '',
       }).snapshot || baseSnapshot
+    );
+  }
+  if (dongKinh) {
+    return syncDongKinhSnapshotFromMeta(
+      dongKinh,
+      baseSnapshot,
+      baseSnapshot.destiny?.name,
     );
   }
   if (pokemon || hongKong || esports || hunter || court || apocalypse || douluo) {
@@ -4846,10 +4971,33 @@ function tryParseMvuJsonBlock(rawInner: string): MvuSnapshot | null {
  */
 export function extractMvuStateFromText(
   raw: string,
-  options?: { requireClosed?: boolean },
+  options?: {
+    requireClosed?: boolean;
+    previousMvu?: MvuSnapshot | null;
+    mcName?: string;
+  },
 ): MvuSnapshot | null {
   const source = String(raw || '').trim();
-  if (!source || !/<mvu_state\b/i.test(source)) return null;
+  if (!source) return null;
+
+  // 1. Support Đông Kinh Mộng Hoa Lục <UpdateVariable><JSONPatch>...</JSONPatch></UpdateVariable>
+  if (/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) {
+    const patchOps = extractDongKinhJsonPatchFromText(source, {
+      requireClosed: options?.requireClosed,
+    });
+    if (patchOps.length > 0) {
+      const baseMeta =
+        options?.previousMvu?.dongKinh || createDefaultDongKinhMeta();
+      const patchedMeta = applyDongKinhJsonPatch(baseMeta, patchOps);
+      return syncDongKinhSnapshotFromMeta(
+        patchedMeta,
+        options?.previousMvu,
+        options?.mcName,
+      );
+    }
+  }
+
+  if (!/<mvu_state\b/i.test(source)) return null;
 
   const withoutDrafts = source.replace(DRAFT_STRIP_RE, '\n');
 
@@ -6494,7 +6642,8 @@ export function mergeMvuSnapshotPreservingHistory(options: {
       flavor === 'hong_kong' ||
       flavor === 'esports' ||
       flavor === 'hunter_jujutsu' ||
-      flavor === 'court_intrigue'
+      flavor === 'court_intrigue' ||
+      flavor === 'dong_kinh'
     ) {
       return incoming;
     }
@@ -7145,6 +7294,7 @@ export function mergeMvuSnapshotPreservingHistory(options: {
     incoming.apocalypse,
   );
   const mergedDouluo = mergeMvuDouluoMeta(basePrev.douluo, incoming.douluo);
+  const mergedDongKinh = mergeMvuDongKinhMeta(basePrev.dongKinh, incoming.dongKinh);
 
   const combinedSnapshot: MvuSnapshot = {
     destiny: mergedDestiny,
@@ -7167,6 +7317,7 @@ export function mergeMvuSnapshotPreservingHistory(options: {
     ...(mergedCourt ? { court: mergedCourt } : {}),
     ...(mergedApocalypse ? { apocalypse: mergedApocalypse } : {}),
     ...(mergedDouluo ? { douluo: mergedDouluo } : {}),
+    ...(mergedDongKinh ? { dongKinh: mergedDongKinh } : {}),
     ...(mergedPortraitImage ? { portraitImage: mergedPortraitImage } : {}),
     ...(carriedDeletedInv.length > 0
       ? { deletedInventoryKeys: carriedDeletedInv }
@@ -7179,12 +7330,20 @@ export function mergeMvuSnapshotPreservingHistory(options: {
   if (flavor === 'showbiz') {
     return finalizeShowbizSnapshot(combinedSnapshot);
   }
+  if (flavor === 'dong_kinh' && mergedDongKinh) {
+    return syncDongKinhSnapshotFromMeta(
+      mergedDongKinh,
+      combinedSnapshot,
+      mcName || combinedSnapshot.destiny.name,
+    );
+  }
   if (
     flavor === 'pokemon' ||
     flavor === 'hong_kong' ||
     flavor === 'esports' ||
     flavor === 'hunter_jujutsu' ||
     flavor === 'court_intrigue' ||
+    flavor === 'dong_kinh' ||
     flavor === 'apocalypse' ||
     flavor === 'douluo'
   ) {
@@ -7526,6 +7685,10 @@ export function buildMvuSystemPromptDirective(options: {
         JSON.stringify(promptSafePrevMvu),
       ].join('\n')
     : 'Lượt này là khởi đầu (chưa có MVU cũ): hãy khởi tạo đầy đủ các mục gọn nhẹ, chuẩn xác dựa sát vào hồ sơ nhân vật và chính văn mở màn bạn vừa viết.';
+
+  if (flavor === 'dong_kinh') {
+    return buildDongKinhMvuPromptDirective(mcLabel, previousMvu);
+  }
 
   if (flavor === 'douluo') {
     const activeEra: DouluoEraId =

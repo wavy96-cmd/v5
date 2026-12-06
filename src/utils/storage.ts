@@ -1871,6 +1871,20 @@ Văn phong Cổ phong Quyền Mưu, Cung Đấu & Hậu Trạch Gia Tộc (chu�
 </genre_style_court_intrigue>`,
 };
 
+export const STYLE_DONG_KINH_MODULE: PresetModule = {
+  id: 'm_style_dong_kinh',
+  name: 'Văn phong: Lịch Sử · Đông Kinh Mộng Hoa Lục (Bắc Tống 1124)',
+  enabled: false,
+  group: 'style',
+  content: `<genre_style_dong_kinh>
+Văn phong Lịch Sử Thị Thành Bắc Tống — Đông Kinh Mộng Hoa Lục (Phủ Khai Phong, năm Tuyên Hòa thứ sáu / 1124):
+· Ngôi kể thứ ba khách quan & giàu ngũ quan đời thường: Bám sát thị giác, thính giác, khứu giác và xúc giác của người chơi giữa phố phường Biện Kinh (tiếng thẻ sắt mõ gỗ canh năm, khói trà buổi sớm, mùi bánh nướng đường Lương Môn, ánh đèn lầu rượu Phan Lâu, rạp ngõ câu lan, chợ đêm Châu Kiều). Tuyệt đối không thay người chơi hành động hay suy diễn cảm xúc nội tâm.
+· Chuẩn mực từ vựng & xưng hô triều Bắc Tống: Dùng chuẩn xác cách gọi thời Tống (quan nhân, nương tử, khách quan, lão trượng, bác sĩ, tiểu ất/hỏa kế, Quan gia, nội thị/trung quý nhân) và đơn vị tiền tệ (văn, quán, mạch, lượng). Cấm tuyệt đối ngôn từ hiện đại hoặc hậu thế (ông chủ, tiểu thư, phu nhân, hoàng thượng, thái giám, nhà hàng, nhân viên). Chú thích gọn trong ngoặc đơn khi lần đầu nhắc tiếng lóng nghề nghiệp nhà Tống.
+· Nhịp điệu bình dị, có chiều sâu khảo chứng: Luôn mở đầu lượt bằng một dòng mốc thời gian 【Năm Tuyên Hòa thứ X, ngày X tháng X, Giờ/Canh...】. Phác họa đời sống thị dân sinh động, có lớp lang lễ tiết, tiền nong và nhân tình thế thái mà không gượng ép kịch tính quá đà.
+· Ranh giới lịch sử năm 1124: Giữ trọn bầu không khí năm Tuyên Hòa thứ sáu; cấm tuyệt đối tiên tri hay ám chỉ biến cố Tĩnh Khang (1125–1127) hoặc quân Kim nam hạ.
+</genre_style_dong_kinh>`,
+};
+
 export const STYLE_NSFW_SENSUAL_MODULE: PresetModule = {
   id: 'm_style_nsfw_sensual',
   name: 'Văn phong: NSFW · Vật hóa heo cái (Nồng diễm)',
@@ -1960,6 +1974,7 @@ export const GENRE_STYLE_MODULES: PresetModule[] = [
   STYLE_ESPORTS_MODULE,
   STYLE_HUNTER_JUJUTSU_MODULE,
   STYLE_COURT_INTRIGUE_MODULE,
+  STYLE_DONG_KINH_MODULE,
   STYLE_MODERN_MODULE,
   STYLE_XIANXIA_MODULE,
   STYLE_WUXIA_MODULE,
@@ -2607,6 +2622,7 @@ export const WORLD_STYLE_MODULE_IDS: readonly string[] = [
   'm_style_esports',
   'm_style_hunter_jujutsu',
   'm_style_court_intrigue',
+  'm_style_dong_kinh',
   'm_style_modern',
   MODERN_DIALOGUE_STYLE_MODULE_ID,
   'm_style_wuxia',
@@ -2622,6 +2638,7 @@ export type WorldProseStyleKey =
   | 'esports'
   | 'hunter_jujutsu'
   | 'court_intrigue'
+  | 'dong_kinh'
   | 'showbiz'
   | 'modern'
   | 'wuxia'
@@ -2685,6 +2702,11 @@ const STYLE_PROFILE_BY_KEY: Record<WorldProseStyleKey, TargetWorldStyleProfile> 
     key: 'court_intrigue',
     label: 'Văn phong: Quyền Mưu · Cung Đấu (Minh Lan / Lang Gia Bảng)',
     enableIds: ['m_style_court_intrigue'],
+  },
+  dong_kinh: {
+    key: 'dong_kinh',
+    label: 'Văn phong: Lịch Sử · Đông Kinh Mộng Hoa Lục (Bắc Tống 1124)',
+    enableIds: ['m_style_dong_kinh'],
   },
   showbiz: {
     key: 'showbiz',
@@ -2772,11 +2794,17 @@ export function resolveTargetWorldStyleProfile(
       textBlob,
     );
 
+  const hasDongKinhCue =
+    /đông\s*kinh\s*mộng\s*hoa\s*lục|phủ\s*khai\s*phong|biện\s*kinh|tuyên\s*hòa\s*thứ\s*sáu|mạnh\s*nguyên\s*lão|cầu\s*kim\s*lương|chùa\s*(?:đại\s*)?tương\s*quốc|chợ\s*đêm\s*châu\s*kiều|phố\s*mã\s*hành|hồ\s*kim\s*minh/i.test(
+      textBlob,
+    );
+
   const hasWuxiaCue =
     !hasHongKongCue &&
     !hasEsportsCue &&
     !hasHunterCue &&
     !hasCourtIntrigueCue &&
+    !hasDongKinhCue &&
     (Boolean(ctx.enableMartialSystem) ||
       ctx.cultivationKind === 'wuxia' ||
       /cửu\s*âm|kiếm\s*hiệp|võ\s*hiệp|giang\s*hồ|võ\s*lâm|nội\s*công|kinh\s*mạch|môn\s*phái|tàng\s*kinh\s*các|bát\s*đại\s*môn\s*phái/i.test(
@@ -2784,6 +2812,7 @@ export function resolveTargetWorldStyleProfile(
       ));
 
   // 1. Khi chọn trực tiếp thể loại ở Sảnh hoặc genre đã rõ ràng hoàn toàn
+  if (genre === 'dong_kinh') return STYLE_PROFILE_BY_KEY.dong_kinh;
   if (genre === 'court_intrigue') return STYLE_PROFILE_BY_KEY.court_intrigue;
   if (genre === 'hunter_jujutsu') return STYLE_PROFILE_BY_KEY.hunter_jujutsu;
   if (genre === 'esports') return STYLE_PROFILE_BY_KEY.esports;
@@ -2809,6 +2838,9 @@ export function resolveTargetWorldStyleProfile(
   }
 
   // 2. Nhận diện từ Lorebook tích hợp & dữ liệu MVU trong các lượt chơi
+  const hasDongKinhLore = enabledLorebooks.some((e) =>
+    String(e.id || '').startsWith('dong_kinh_builtin_'),
+  );
   const hasCourtIntrigueLore = enabledLorebooks.some((e) =>
     String(e.id || '').startsWith('court_intrigue_builtin_'),
   );
@@ -2844,6 +2876,7 @@ export function resolveTargetWorldStyleProfile(
   );
 
   const turns = Array.isArray(ctx.turns) ? ctx.turns : [];
+  const hasDongKinhMvu = turns.some((t) => Boolean(t?.mvuState?.dongKinh));
   const hasCourtMvu = turns.some((t) => Boolean(t?.mvuState?.court));
   const hasHunterMvu = turns.some((t) => Boolean(t?.mvuState?.hunter));
   const hasEsportsMvu = turns.some((t) => Boolean(t?.mvuState?.esports));
@@ -2855,6 +2888,7 @@ export function resolveTargetWorldStyleProfile(
   const hasApocalypseMvu = turns.some((t) => Boolean(t?.mvuState?.apocalypse));
   const hasDouluoMvu = turns.some((t) => Boolean(t?.mvuState?.douluo));
 
+  if (hasDongKinhLore || hasDongKinhMvu) return STYLE_PROFILE_BY_KEY.dong_kinh;
   if (hasCourtIntrigueLore || hasCourtMvu) return STYLE_PROFILE_BY_KEY.court_intrigue;
   if (hasHunterJujutsuLore || hasHunterMvu) return STYLE_PROFILE_BY_KEY.hunter_jujutsu;
   if (hasShowbizLore || hasShowbizMvu) return STYLE_PROFILE_BY_KEY.showbiz;
@@ -2888,6 +2922,7 @@ export function resolveTargetWorldStyleProfile(
       textBlob,
     );
 
+  if (hasDongKinhCue) return STYLE_PROFILE_BY_KEY.dong_kinh;
   if (hasCourtIntrigueCue) return STYLE_PROFILE_BY_KEY.court_intrigue;
   if (hasHunterCue) return STYLE_PROFILE_BY_KEY.hunter_jujutsu;
   if (hasEsportsCue) return STYLE_PROFILE_BY_KEY.esports;

@@ -1,9 +1,11 @@
 import type {
   ArkState,
   MemoryManagerConfig,
+  MvuSnapshot,
   StoryClockState,
   Turn,
 } from '../types/ark';
+import { extractMvuStateFromText } from './mvuState';
 import { normalizeParallelWorldTags } from './saveParser';
 import {
   createDefaultStoryClock,
@@ -516,6 +518,63 @@ export function truncateMemoryFromTurn(
   };
 }
 
+function hasValidMvuSnapshot(snap: unknown): snap is MvuSnapshot {
+  return Boolean(snap && typeof snap === 'object' && Object.keys(snap as object).length > 0);
+}
+
+function extractTurnMvuSnapshot(turn?: Turn | null): MvuSnapshot | null {
+  if (!turn) return null;
+  if (hasValidMvuSnapshot(turn.mvuState)) {
+    return turn.mvuState;
+  }
+  const fromRaw = turn.rawAssistant
+    ? extractMvuStateFromText(turn.rawAssistant)
+    : null;
+  if (hasValidMvuSnapshot(fromRaw)) return fromRaw;
+  const fromAssistant = turn.assistant
+    ? extractMvuStateFromText(turn.assistant)
+    : null;
+  if (hasValidMvuSnapshot(fromAssistant)) return fromAssistant;
+  return null;
+}
+
+/**
+ * Resolves the surviving MVU snapshot for page `turnIndex` before truncation/clearing `rawAssistant`:
+ * 1. Explicit valid `patch.mvuState` or `<mvu_state>` inside `patch.assistant`.
+ * 2. Existing snapshot on `allTurns[turnIndex]` (from `mvuState`, `rawAssistant`, or `assistant`).
+ * 3. Nearest preceding turn `turnIndex - 1 .. 0` that has a valid MVU snapshot.
+ * 4. Nearest downstream turn `turnIndex + 1 .. end` (fallback so a save that already had MVU never loses it completely).
+ */
+function resolvePreservedMvuForTruncatedTurn(
+  allTurns: Turn[],
+  turnIndex: number,
+  patch?: Partial<Turn>,
+): MvuSnapshot | undefined {
+  if (patch && hasValidMvuSnapshot(patch.mvuState)) {
+    return patch.mvuState;
+  }
+  if (patch && typeof patch.assistant === 'string' && patch.assistant.trim()) {
+    const fromPatchedAssistant = extractMvuStateFromText(patch.assistant);
+    if (hasValidMvuSnapshot(fromPatchedAssistant)) {
+      return fromPatchedAssistant;
+    }
+  }
+  const currentSnap = extractTurnMvuSnapshot(allTurns[turnIndex]);
+  if (currentSnap) return currentSnap;
+
+  for (let i = turnIndex - 1; i >= 0; i -= 1) {
+    const prevSnap = extractTurnMvuSnapshot(allTurns[i]);
+    if (prevSnap) return prevSnap;
+  }
+
+  for (let i = turnIndex + 1; i < allTurns.length; i += 1) {
+    const futureSnap = extractTurnMvuSnapshot(allTurns[i]);
+    if (futureSnap) return futureSnap;
+  }
+
+  return undefined;
+}
+
 /**
  * Atomic branch-truncate / rollback from `cutIndex` (page N) through the end of the story.
  * - Deletes turn `cutIndex` and ALL subsequent turns (`cutIndex .. turns.length - 1`).
@@ -545,7 +604,23 @@ export function truncateTurnsFromState(
   }
 
   const removedCount = state.turns.length - cutIndex;
-  const nextTurns = ensureUniqueTurnIds(state.turns.slice(0, cutIndex));
+  const slicedTurns = state.turns.slice(0, cutIndex);
+  if (slicedTurns.length > 0) {
+    const lastSurvivingIdx = slicedTurns.length - 1;
+    const hasAnySurvivingMvu = slicedTurns.some((t) =>
+      Boolean(extractTurnMvuSnapshot(t)),
+    );
+    const preservedMvu = hasAnySurvivingMvu
+      ? extractTurnMvuSnapshot(slicedTurns[lastSurvivingIdx])
+      : resolvePreservedMvuForTruncatedTurn(state.turns, lastSurvivingIdx);
+    if (preservedMvu && !hasValidMvuSnapshot(slicedTurns[lastSurvivingIdx].mvuState)) {
+      slicedTurns[lastSurvivingIdx] = {
+        ...slicedTurns[lastSurvivingIdx],
+        mvuState: preservedMvu,
+      };
+    }
+  }
+  const nextTurns = ensureUniqueTurnIds(slicedTurns);
   const nextPage = nextTurns.length > 0 ? nextTurns.length - 1 : 0;
 
   const worldHint = [
@@ -610,3 +685,137 @@ export function truncateTurnsFromState(
     nextPage,
   };
 }
+
+/**
+ * Atomic edit + branch-truncate from `turnIndex + 1` through the end of the story.
+ * - Updates turn at `turnIndex` with `patch` (clearing stale `rawAssistant` when `assistant` changes).
+ * - Deletes ALL downstream turns (`turnIndex + 1 .. turns.length - 1`) so `turnIndex` becomes the final page.
+ * - Sets `currentPage` strictly to `turnIndex`.
+ * - Rolls back downstream Memory entries, Character states, StoryClock, Rolling Summary,
+ *   and synchronizes `companionStories` / `companionMemories`.
+ */
+export function updateTurnAndTruncateAfterInState(
+  state: ArkState,
+  turnIndex: number,
+  patch: Partial<Turn>,
+  explicitCompKey?: string | null,
+  preCutClock?: StoryClockState | null,
+): {
+  nextState: ArkState;
+  removedCount: number;
+  nextPage: number;
+} {
+  if (
+    !Array.isArray(state.turns) ||
+    turnIndex < 0 ||
+    turnIndex >= state.turns.length
+  ) {
+    return {
+      nextState: state,
+      removedCount: 0,
+      nextPage: clampPageIndex(state.currentPage, state.turns?.length || 0),
+    };
+  }
+
+  const cutIndex = turnIndex + 1;
+  const removedCount = Math.max(0, state.turns.length - cutIndex);
+  // IMPORTANT: Extract & preserve MVU snapshot BEFORE clearing `rawAssistant` or slicing downstream turns.
+  const preservedMvu = resolvePreservedMvuForTruncatedTurn(
+    state.turns,
+    turnIndex,
+    patch,
+  );
+  const sanitizedPatch: Partial<Turn> = { ...patch };
+  if (
+    Object.prototype.hasOwnProperty.call(sanitizedPatch, 'mvuState') &&
+    !hasValidMvuSnapshot(sanitizedPatch.mvuState)
+  ) {
+    delete sanitizedPatch.mvuState;
+  }
+
+  const editedTurn: Turn = {
+    ...state.turns[turnIndex],
+    ...sanitizedPatch,
+    ...(Object.prototype.hasOwnProperty.call(sanitizedPatch, 'assistant')
+      ? { rawAssistant: undefined }
+      : {}),
+    ...(preservedMvu ? { mvuState: preservedMvu } : {}),
+  };
+
+  const nextTurns = ensureUniqueTurnIds([
+    ...state.turns.slice(0, turnIndex),
+    editedTurn,
+  ]);
+  const nextPage = nextTurns.length - 1;
+
+  const worldHint = [
+    state.world?.name,
+    state.world?.genreLabel,
+    state.world?.setting,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const nextMemory =
+    removedCount > 0
+      ? truncateMemoryFromTurn(
+          state.memory,
+          cutIndex,
+          nextTurns,
+          preCutClock,
+          worldHint,
+        )
+      : state.memory;
+
+  const compKey =
+    explicitCompKey !== undefined
+      ? explicitCompKey
+      : resolveActiveStoryCompanionKey(state);
+
+  let nextCompanionStories = state.companionStories || {};
+  if (compKey) {
+    nextCompanionStories = {
+      ...nextCompanionStories,
+      [compKey]: nextTurns,
+    };
+  } else if (state.activeCompanionId && state.turns[turnIndex]?.id) {
+    const cached = nextCompanionStories[state.activeCompanionId];
+    if (Array.isArray(cached)) {
+      const matchIdx = cached.findIndex(
+        (t) => t.id === state.turns[turnIndex].id,
+      );
+      if (matchIdx !== -1) {
+        nextCompanionStories = {
+          ...nextCompanionStories,
+          [state.activeCompanionId]: [
+            ...cached.slice(0, matchIdx),
+            editedTurn,
+          ],
+        };
+      }
+    }
+  }
+
+  const nextCompanionMemories = compKey
+    ? {
+        ...(state.companionMemories || {}),
+        [compKey]: nextMemory,
+      }
+    : state.companionMemories || {};
+
+  const nextState: ArkState = {
+    ...state,
+    turns: nextTurns,
+    currentPage: nextPage,
+    memory: nextMemory,
+    companionStories: nextCompanionStories,
+    companionMemories: nextCompanionMemories,
+  };
+
+  return {
+    nextState,
+    removedCount,
+    nextPage,
+  };
+}
+

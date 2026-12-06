@@ -15,6 +15,7 @@ export type WorldGenreId =
   | 'esports'
   | 'hunter_jujutsu'
   | 'court_intrigue'
+  | 'dong_kinh'
   | 'ancient'
   | 'xianxia'
   | 'xuanhuan'
@@ -3588,11 +3589,105 @@ export interface MvuSnapshot {
   apocalypse?: MvuApocalypseMeta;
   /** Dữ liệu mở rộng dành riêng cho Vũ Trụ Đấu La Đại Lục 3 Phần (Chuẩn Mira MVU) */
   douluo?: MvuDouluoMeta;
+  /** Dữ liệu mở rộng dành riêng cho Sổ Hành Tung — Đông Kinh Mộng Hoa Lục (Bắc Tống 1124 MVU) */
+  dongKinh?: MvuDongKinhMeta;
   /** Ảnh chân dung hồ sơ nhân vật chính (DataURL đã nén gọn ~320x380px, URL trực tiếp, hoặc mã ảnh phiên chơi) */
   portraitImage?: string;
   /** Internal tombstones of normalized keys manually deleted by the player so history merge never resurrects them. */
   deletedInventoryKeys?: string[];
   deletedRelationKeys?: string[];
+}
+
+export interface MvuDongKinhTime {
+  /** Niên hiệu (VD: Năm Tuyên Hòa thứ sáu) */
+  era: string;
+  /** Ngày tháng âm lịch (VD: Ngày 15 tháng Hai) */
+  date: string;
+  /** Giờ khắc / Canh (VD: Canh năm, Giờ Tỵ...) */
+  hour: string;
+  /** Thời tiết hiện tại */
+  weather: string;
+  /** Tiết khí / Lễ tiết gần nhất */
+  solarTerm: string;
+}
+
+export interface MvuDongKinhWorldAffairs {
+  /** Tin đồn phố phường mới nhất */
+  rumor: string;
+  /** Tình hình thị trường / giá cả gạo củi */
+  market: string;
+  /** Lệnh giới nghiêm & tình trạng cổng thành */
+  curfew: string;
+  /** Cục diện triều chính / biên cương */
+  courtSituation: string;
+}
+
+export interface MvuDongKinhTravel {
+  /** Nơi ở / Vị trí hiện tại */
+  location: string;
+  /** Điểm đến dự định */
+  destination: string;
+}
+
+export interface MvuDongKinhWealth {
+  /** Tiền đồng / Tiền mặt (đơn vị: văn, 0–200000) */
+  cash: number;
+  /** Bạc vụn / Lượng bạc (đơn vị: lượng, 0–1000) */
+  silver: number;
+  /** Gia sản cố định (nhà cửa, ruộng đất, cửa hiệu) */
+  estate: string;
+}
+
+export interface MvuDongKinhRelation {
+  /** Tên nhân vật (VD: Yến Nhi, Mạnh Nguyên Lão...) */
+  name: string;
+  /** Cách xưng hô / thân phận */
+  title: string;
+  /** Thiện cảm / Hảo cảm (0–100) */
+  affinity: number;
+  /** Tình hình gần đây (1 câu ngắn) */
+  recentNote: string;
+  /** Biến động thiện cảm ở lượt vừa qua */
+  delta?: number;
+}
+
+export interface MvuDongKinhReputation {
+  /** Tên thế lực (Phủ Khai Phong, Đồn tuần tra quân sự, Láng giềng trong phố, Lão hành khu Ngõa Thị, Chùa Tương Quốc, Cung cấm) */
+  faction: string;
+  /** Danh vọng / Uy tín (0–100) */
+  fame: number;
+  /** Thái độ hiện tại của thế lực */
+  attitude: string;
+  /** Biến động danh vọng ở lượt vừa qua */
+  delta?: number;
+}
+
+export interface MvuDongKinhTodoItem {
+  /** Tên việc cần làm */
+  title: string;
+  /** Thời hạn / tiến độ */
+  detail: string;
+}
+
+export interface MvuDongKinhTasks {
+  /** Việc hiện tại đang diễn ra */
+  current: string;
+  /** Danh sách việc cần làm (tối đa 5 mục) */
+  todos: MvuDongKinhTodoItem[];
+}
+
+export interface MvuDongKinhMeta {
+  time: MvuDongKinhTime;
+  affairs: MvuDongKinhWorldAffairs;
+  travel: MvuDongKinhTravel;
+  wealth: MvuDongKinhWealth;
+  relations: MvuDongKinhRelation[];
+  reputation: MvuDongKinhReputation[];
+  tasks: MvuDongKinhTasks;
+  /** Biến động tiền mặt (văn) ở lượt gần nhất */
+  cashDelta?: number;
+  /** Biến động lượng bạc ở lượt gần nhất */
+  silverDelta?: number;
 }
 
 export interface Turn {
