@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type {
   MvuInventoryItem,
+  MvuPokedexEntry,
   MvuPokemonMeta,
   MvuPokemonPowerRank,
   MvuPokemonUnit,
@@ -36,6 +37,7 @@ import {
   estimateDefaultPokemonStats,
   formatDexNumber,
   getPokemonSpriteUrl,
+  resolvePokemonSpeciesMeta,
   resolvePokemonTypeStyle,
 } from '../data/pokemonCatalog';
 import { buildStarterPokemonMetaFromProfile } from '../utils/pokemonMvuHelper';
@@ -70,21 +72,58 @@ interface PokemonRotomMvuProps {
   onDismissObjective?: (title: string) => void;
 }
 
+const PokeBallIcon = memo(function PokeBallIcon({
+  sizeClass = 'h-3.5 w-3.5',
+  title = 'Đã thu phục',
+}: {
+  sizeClass?: string;
+  title?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={`${sizeClass} shrink-0`}
+      role="img"
+      aria-label={title}
+    >
+      <title>{title}</title>
+      <circle cx="12" cy="12" r="10.5" fill="#f8fafc" stroke="#18181b" strokeWidth="2" />
+      <path d="M1.7 12A10.3 10.3 0 0 1 22.3 12Z" fill="#dc2626" />
+      <line x1="1.5" y1="12" x2="22.5" y2="12" stroke="#18181b" strokeWidth="2.4" />
+      <circle cx="12" cy="12" r="3.6" fill="#f8fafc" stroke="#18181b" strokeWidth="2" />
+      <circle cx="12" cy="12" r="1.4" fill="#cbd5e1" />
+    </svg>
+  );
+});
+
 const PokemonSprite2D = memo(function PokemonSprite2D({
   dexId,
   species,
   isShiny = false,
-  silhouette = false,
+  unseen = false,
   sizeClass = 'h-16 w-16',
 }: {
   dexId: number;
   species: string;
   isShiny?: boolean;
-  silhouette?: boolean;
+  unseen?: boolean;
   sizeClass?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const src = getPokemonSpriteUrl(dexId, isShiny);
+
+  if (unseen) {
+    return (
+      <div
+        className={`flex ${sizeClass} items-center justify-center rounded-lg border border-dashed border-slate-700/70 bg-slate-900/60`}
+        aria-label="Chưa từng gặp"
+      >
+        <span className="font-mono text-lg font-extrabold text-slate-500/70 select-none">
+          ?
+        </span>
+      </div>
+    );
+  }
 
   if (!src || failed) {
     return (
@@ -109,9 +148,7 @@ const PokemonSprite2D = memo(function PokemonSprite2D({
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`${sizeClass} select-none object-contain [image-rendering:pixelated] ${
-        silhouette ? 'brightness-0 opacity-60' : ''
-      }`}
+      className={`${sizeClass} select-none object-contain [image-rendering:pixelated]`}
     />
   );
 });
@@ -211,6 +248,8 @@ export function PokemonRotomMvu({
     unit: MvuPokemonUnit;
     source: 'party' | 'pc';
   } | null>(null);
+  const [pokedexDetailEntry, setPokedexDetailEntry] =
+    useState<MvuPokedexEntry | null>(null);
   const [dexFilter, setDexFilter] = useState<'all' | 'caught' | 'seen'>('all');
   const [dexSearch, setDexSearch] = useState('');
   const [pcVisible, setPcVisible] = useState(12);
@@ -987,22 +1026,26 @@ export function PokemonRotomMvu({
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
                       {filteredPokedex.slice(0, dexVisible).map((entry) => {
                         const isCaught = entry.status === 'caught';
+                        const isUnseen =
+                          (entry.status as string) === 'unseen' ||
+                          (!entry.dexId && !entry.species);
                         return (
-                          <div
+                          <button
                             key={`${entry.dexId}-${entry.species}`}
-                            className={`relative flex flex-col items-center rounded-xl border p-2 text-center ${
+                            type="button"
+                            onClick={() => setPokedexDetailEntry(entry)}
+                            className={`group relative flex flex-col items-center rounded-xl border p-2 text-center transition-colors ${
                               isCaught
-                                ? 'border-[#38bdf8]/45 bg-[#131f38]'
-                                : 'border-slate-800 bg-[#0c1425]'
+                                ? 'border-[#38bdf8]/45 bg-[#131f38] hover:border-[#38bdf8]'
+                                : 'border-slate-700/80 bg-[#0f192d] hover:border-slate-500'
                             }`}
                           >
-                            {isCaught && (
+                            {entry.isShiny && !isUnseen && (
                               <span
-                                title="Đã thu phục"
-                                aria-label="Đã thu phục"
-                                className="absolute right-1.5 top-1.5 inline-flex h-4 w-4 overflow-hidden rounded-full border border-[#18181b] bg-white"
+                                title="Pokémon Shiny"
+                                className="absolute right-1.5 top-1.5 text-amber-300"
                               >
-                                <span className="h-1/2 w-full bg-[#dc2626]" />
+                                <Sparkles className="h-3 w-3" />
                               </span>
                             )}
 
@@ -1010,19 +1053,39 @@ export function PokemonRotomMvu({
                               dexId={entry.dexId}
                               species={entry.species}
                               isShiny={entry.isShiny}
-                              silhouette={!isCaught}
+                              unseen={isUnseen}
                               sizeClass="h-14 w-14"
                             />
-                            <div className="font-mono text-[10px] font-bold text-[#38bdf8] tabular-nums">
-                              {formatDexNumber(entry.dexId)}
+                            <div className="mt-0.5 flex items-center justify-center gap-1">
+                              {isCaught && (
+                                <PokeBallIcon
+                                  sizeClass="h-3.5 w-3.5"
+                                  title="Đã bắt"
+                                />
+                              )}
+                              <span className="font-mono text-[10px] font-bold text-[#38bdf8] tabular-nums">
+                                {formatDexNumber(entry.dexId)}
+                              </span>
                             </div>
                             <div className="w-full truncate text-xs font-semibold text-slate-100">
-                              {entry.species}
+                              {isUnseen ? '???' : entry.species}
                             </div>
-                            <div className="text-[10px] text-slate-400">
-                              {isCaught ? 'Đã bắt' : 'Đã gặp'}
-                            </div>
-                          </div>
+                            <span
+                              className={`mt-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none ${
+                                isCaught
+                                  ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+                                  : isUnseen
+                                    ? 'border border-slate-700/60 bg-slate-900/70 text-slate-500'
+                                    : 'border border-slate-700/80 bg-slate-800/75 text-slate-300'
+                              }`}
+                            >
+                              {isCaught
+                                ? 'Đã bắt'
+                                : isUnseen
+                                  ? 'Chưa gặp'
+                                  : 'Đã gặp'}
+                            </span>
+                          </button>
                         );
                       })}
                     </div>
@@ -1413,8 +1476,17 @@ export function PokemonRotomMvu({
                           />
                         </div>
                         <div>
-                          <div className="font-mono text-xs font-bold text-[#38bdf8] tabular-nums">
-                            {formatDexNumber(u.dexId)} · Lv.{u.level}
+                          <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-[#38bdf8] tabular-nums">
+                            <PokeBallIcon
+                              sizeClass="h-3.5 w-3.5"
+                              title="Đã bắt"
+                            />
+                            <span>
+                              {formatDexNumber(u.dexId)} · Lv.{u.level}
+                            </span>
+                            <span className="rounded border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-0.5 font-sans text-[10px] font-semibold leading-none text-emerald-200">
+                              Đã bắt
+                            </span>
                           </div>
                           <div className="flex items-center gap-1.5 text-base font-extrabold text-white">
                             <span>
@@ -1642,6 +1714,230 @@ export function PokemonRotomMvu({
                           <span>Gọi ra tương tác</span>
                         </button>
                       )}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* Pokédex Entry Detail Overlay (Switch-Style: Full Color for Seen & Caught + Poké Ball for Caught) */}
+          {pokedexDetailEntry && (
+            <div
+              className="absolute inset-0 z-20 flex items-end justify-center bg-black/75 p-2 sm:items-center sm:p-4"
+              onClick={() => setPokedexDetailEntry(null)}
+            >
+              {(() => {
+                const entry = pokedexDetailEntry;
+                const isCaught = entry.status === 'caught';
+                const isUnseen =
+                  (entry.status as string) === 'unseen' ||
+                  (!entry.dexId && !entry.species);
+                const meta = resolvePokemonSpeciesMeta(
+                  entry.species,
+                  entry.dexId,
+                );
+                const types =
+                  entry.types && entry.types.length > 0
+                    ? entry.types
+                    : meta.seed?.types || [];
+                const ownedParty = pk.party.find(
+                  (u) =>
+                    (entry.dexId > 0 && u.dexId === entry.dexId) ||
+                    u.species.toLowerCase() === entry.species.toLowerCase(),
+                );
+                const ownedPc = !ownedParty
+                  ? pk.pcBox.find(
+                      (u) =>
+                        (entry.dexId > 0 && u.dexId === entry.dexId) ||
+                        u.species.toLowerCase() === entry.species.toLowerCase(),
+                    )
+                  : undefined;
+                const ownedUnit = ownedParty || ownedPc;
+                const ownedSource: 'party' | 'pc' = ownedParty ? 'party' : 'pc';
+
+                return (
+                  <div
+                    className="max-h-[86%] w-full max-w-md overflow-y-auto rounded-xl border-2 border-[#38bdf8] bg-[#0f172a] p-4 text-slate-100 shadow-2xl"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-[#131f38]">
+                          <PokemonSprite2D
+                            dexId={entry.dexId}
+                            species={entry.species}
+                            isShiny={entry.isShiny}
+                            unseen={isUnseen}
+                            sizeClass="h-20 w-20"
+                          />
+                          {entry.isShiny && !isUnseen && (
+                            <span
+                              title="Pokémon Shiny"
+                              className="absolute right-1.5 top-1.5 text-amber-300"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isCaught && (
+                              <PokeBallIcon
+                                sizeClass="h-4 w-4"
+                                title="Đã bắt"
+                              />
+                            )}
+                            <span className="font-mono text-xs font-bold text-[#38bdf8] tabular-nums">
+                              {formatDexNumber(entry.dexId)}
+                            </span>
+                            <span
+                              className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none ${
+                                isCaught
+                                  ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+                                  : isUnseen
+                                    ? 'border border-slate-700 bg-slate-900 text-slate-500'
+                                    : 'border border-slate-600/80 bg-slate-800 text-slate-200'
+                              }`}
+                            >
+                              {isCaught
+                                ? 'Đã bắt'
+                                : isUnseen
+                                  ? 'Chưa gặp'
+                                  : 'Đã gặp · Chưa bắt'}
+                            </span>
+                          </div>
+                          <div className="mt-1 truncate text-base font-extrabold text-white">
+                            {isUnseen ? '???' : entry.species}
+                          </div>
+                          {!isUnseen && types.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                              {types.map((t) => {
+                                const st = resolvePokemonTypeStyle(t);
+                                return (
+                                  <span
+                                    key={t}
+                                    style={{
+                                      backgroundColor: st.bg,
+                                      color: st.text,
+                                    }}
+                                    className="rounded px-2 py-0.5 text-[10px] font-bold"
+                                  >
+                                    {st.en} · {st.vi}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setPokedexDetailEntry(null)}
+                        aria-label="Đóng chi tiết Pokédex"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-[#131f38] text-slate-300 hover:text-white"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    {/* Pokédex Species Info */}
+                    <div className="mt-3 space-y-1.5 rounded-lg border border-slate-800 bg-[#131f38] p-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400">Trạng thái thu phục</span>
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                          {isCaught && (
+                            <PokeBallIcon
+                              sizeClass="h-3.5 w-3.5"
+                              title="Đã bắt"
+                            />
+                          )}
+                          <span>
+                            {isCaught
+                              ? 'Đã thu phục'
+                              : isUnseen
+                                ? 'Chưa có dữ liệu'
+                                : 'Đã nhìn thấy (chưa thu phục)'}
+                          </span>
+                        </span>
+                      </div>
+                      {entry.regionFound && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-400">Khu vực ghi nhận</span>
+                          <span className="text-right font-medium text-sky-200">
+                            {entry.regionFound}
+                          </span>
+                        </div>
+                      )}
+                      {!isUnseen && meta.seed?.ability && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-400">Đặc tính tiêu biểu</span>
+                          <span className="font-medium text-slate-100">
+                            {meta.seed.ability}
+                          </span>
+                        </div>
+                      )}
+                      {!isUnseen && meta.seed?.evolutionHint && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-400">Mốc tiến hóa</span>
+                          <span className="text-right font-medium text-sky-200">
+                            {meta.seed.evolutionHint}
+                          </span>
+                        </div>
+                      )}
+                      {entry.note && (
+                        <div className="border-t border-slate-800 pt-2 text-[11px] leading-relaxed text-slate-300">
+                          {entry.note}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Footer Actions */}
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+                      {ownedUnit ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPokedexDetailEntry(null);
+                            setDetailTarget({
+                              unit: ownedUnit,
+                              source: ownedSource,
+                            });
+                          }}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#38bdf8]/60 bg-[#162b4a] px-3 text-xs font-bold text-sky-100 hover:border-[#38bdf8]"
+                        >
+                          <PokeBallIcon sizeClass="h-3.5 w-3.5" />
+                          <span>
+                            Xem hồ sơ {ownedUnit.nickname || ownedUnit.species} (Lv.
+                            {ownedUnit.level})
+                          </span>
+                        </button>
+                      ) : !isCaught && !isUnseen && onInjectAction ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onInjectAction(
+                              `Tôi mở Máy Pokédex Rotom tra cứu tập tính và địa điểm xuất hiện của ${entry.species} để tìm cách thu phục.`,
+                            );
+                            setPokedexDetailEntry(null);
+                            onClose();
+                          }}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#38bdf8]/60 bg-[#131f38] px-3 text-xs font-bold text-sky-200 hover:bg-[#1a2c4f]"
+                        >
+                          <Search className="h-3.5 w-3.5 text-[#38bdf8]" />
+                          <span>Tra cứu &amp; tìm bắt {entry.species}</span>
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setPokedexDetailEntry(null)}
+                        className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-700 bg-[#131f38] px-3 text-xs font-semibold text-slate-300 hover:text-white"
+                      >
+                        Đóng
+                      </button>
                     </div>
                   </div>
                 );
