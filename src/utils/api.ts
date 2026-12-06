@@ -2746,12 +2746,13 @@ export function buildMessagesPayload(
 
   const pacingLines = isLongProseMode
     ? [
-        '[CHẾ ĐỘ ĐỘ DÀI CHÍNH VĂN: TRƯỜNG THIÊN / CHI TIẾT (3.000 – 4.000 CHỮ)]',
-        'Mục tiêu độ dài phần CHÍNH VĂN: 3.000 – 4.000 chữ mỗi lượt (KHÔNG tính các thẻ hệ thống như <UpdateVariable>, <mvu_state> hay <lk_choices> đặt tách riêng ở cuối lượt).',
+        '[CHẾ ĐỘ TRƯỜNG THIÊN — KHÓA CỨNG ĐỘ DÀI 3.000 – 4.000 CHỮ CHÍNH VĂN (CẤM CHUYỂN CẢNH & CẤM CHỐT LƯỢT SỚM)]',
+        '1. CHẠM MỐC 3.000 – 4.000 CHỮ CHÍNH VĂN MỚI ĐƯỢC KHÉP LƯỢT: Phần CHÍNH VĂN mỗi lượt BẮT BUỘC phải đạt trọn vẹn 3.000 – 4.000 chữ (KHÔNG tính <wave_mind>, <lk_choices>, <mvu_state> hay <UpdateVariable>). TUYỆT ĐỐI CẤM viết non tay 1.200–1.800 chữ rồi vội khép cảnh hoặc mở thẻ kết lượt sớm.',
+        '2. CẤM CHUYỂN CẢNH SỚM, CẤM TÓM TẮT LƯỚT QUA & CẤM GOM ĐỐI THOẠI: Giữ ống kính bám chặt vào bối cảnh và khoảnh khắc hiện tại. TUYỆT ĐỐI CẤM tua nhanh thời gian ("một lát sau", "chẳng bao lâu", "buổi gặp nhanh chóng kết thúc"), cấm gom đối thoại ngắn gọn cho xong chuyện, và cấm đẩy nhanh sang địa điểm hoặc mốc thời gian mới trước khi đã khai thác sâu cạn từng phân đoạn, cảm xúc, tiểu tiết và tương tác qua lại giữa các nhân vật.',
         isMartialOrCultivation
-          ? 'Tả kỹ bối cảnh, nội tâm nhân vật, nhịp đối thoại giàu tầng nghĩa, phản ứng cảm xúc/hình thể, chi tiết chiêu thức giao đấu (Thực chiêu – Hư chiêu – Giá chiêu – Nộ chiêu, đường kình, khí tức nội công/linh lực) và khai thác triệt để chất liệu từ Lorebook đang kích hoạt; TUYỆT ĐỐI KHÔNG lướt nhanh hay tóm tắt qua loa.'
-          : 'Tả kỹ bối cảnh, hành động, đối thoại sống động, phản ứng nhân vật và tiến triển sự kiện từng nhịp rõ ràng; khai thác triệt để chất liệu từ Lorebook đang kích hoạt; TUYỆT ĐỐI KHÔNG lướt nhanh hay tóm tắt qua loa.',
-        'Viết liền mạch, giàu nhịp văn học (tránh lặp câu sáo rỗng), hoàn tất trọn vẹn diễn biến cảnh trước khi xuất tách riêng thẻ lựa chọn và khối cập nhật biến gọn gàng ở cuối lượt.',
+          ? '3. KHAI THÁC SÂU TỪNG PHÂN ĐOẠN (CHIA 3–5 NHỊP LIỀN MẠCH, MỖI NHỊP ~700–950 CHỮ): Với mỗi cảnh hoặc nhóm nhân vật xuất hiện, BẮT BUỘC triển khai đủ 5 lớp: (a) môi trường, ánh sáng, khí hậu, âm thanh và không gian; (b) trang phục, binh khí, thần thái và cử chỉ vi mô; (c) đối thoại tự nhiên có trọng lượng, có trao – đáp nhiều nhịp chứ không tóm lược; (d) phản ứng tâm lý và nội tâm từng nhân vật; (e) chi tiết chiêu thức giao đấu (Thực – Hư – Giá – Nộ, đường kình, khí tức nội công/linh lực) cùng chất liệu Lorebook đang kích hoạt.'
+          : '3. KHAI THÁC SÂU TỪNG PHÂN ĐOẠN (CHIA 3–5 NHỊP LIỀN MẠCH, MỖI NHỊP ~700–950 CHỮ): Với mỗi cảnh hoặc nhóm nhân vật xuất hiện, BẮT BUỘC triển khai đủ 5 lớp: (a) môi trường, ánh sáng, nhiệt độ, mùi vị, vật dụng và âm thanh nền; (b) trang phục, ngoại hình, thần thái và cử chỉ vi mô (ánh mắt, hơi thở, bàn tay, khoảng lặng); (c) lời thoại tự nhiên có trọng lượng và có đối đáp qua lại nhiều lượt thay vì cắt ngắn cho xong; (d) phản ứng tâm lý và diễn biến nội tâm rõ ràng của từng người; (e) tiến triển sự kiện từng bước chân thực gắn với Lorebook đang kích hoạt.',
+        '4. CHẤT LƯỢNG VĂN PHONG: Viết giàu nhịp văn học, chân thực, có sức nặng (không kéo dài bằng cách lặp lại cùng một ý sáo rỗng); chỉ khi chính văn đã trọn vẹn 3.000 – 4.000 chữ và khép đúng nhịp cảm xúc của cảnh mới xuất <lk_choices> và khối cập nhật biến gọn gàng ở cuối lượt.',
         state.context?.entitiesNote
           ? `Ghi chú thực thể & bối cảnh: ${state.context.entitiesNote}`
           : '',
@@ -2765,7 +2766,7 @@ export function buildMessagesPayload(
             ? rawTargetLength
             : '3.000 – 4.000 chữ'
         } (KHÔNG tính các thẻ hệ thống như <UpdateVariable>, <mvu_state> hay <lk_choices>).`,
-        'Tả kỹ bối cảnh, hành động, đối thoại tự nhiên, phản ứng biểu cảm/cảm xúc của từng nhân vật và tiến triển sự kiện đầy đặn; TUYỆT ĐỐI KHÔNG viết sơ sài, không lướt nhanh và không tóm tắt qua loa diễn biến cảnh.',
+        'Tả kỹ bối cảnh, hành động, đối thoại tự nhiên có chiều sâu, chi tiết môi trường/trang phục/âm thanh, phản ứng tâm lý từng nhân vật và tiến triển sự kiện đầy đặn; TUYỆT ĐỐI KHÔNG viết sơ sài, không lướt nhanh, không gom đối thoại ngắn cho xong và không chuyển cảnh sớm.',
         'Giữ văn phong mượt, liền mạch và hoàn tất trọn vẹn chính văn cùng đầy đủ thẻ đóng ngắn gọn ở cuối lượt.',
         state.context?.entitiesNote
           ? `Ghi chú thực thể & bối cảnh: ${state.context.entitiesNote}`
@@ -3152,7 +3153,9 @@ export function buildMessagesPayload(
       '1. Bắt đầu viết CHÍNH VĂN NGAY LẬP TỨC (hoặc mở ngay thẻ <wave_mind> cực ngắn bằng tiếng Việt nếu preset đang dùng yêu cầu).',
       '2. TUYỆT ĐỐI KHÔNG tự độc thoại, lập dàn ý, suy nghĩ hay phân tích bối cảnh bằng tiếng Anh (cấm hoàn toàn mọi đoạn meta tiếng Anh như "Thinking Process", "Examining the World", "Let\'s plan...", "Stage 1...", "Drafting..."). (Lưu ý: Nếu [QUY TẮC RIÊNG] của người chơi yêu cầu hội thoại, lời bài hát/lyric hoặc tương tác bằng tiếng Anh TRONG chính văn thì BẮT BUỘC tuân thủ quy tắc đó).',
       '3. Nếu có sử dụng thẻ <wave_mind>...</wave_mind>, hãy viết thật NGẮN GỌN bằng tiếng Việt (tối đa 2–4 câu súc tích đúng tiếng lòng nhân vật), đóng ngay thẻ </wave_mind> rồi đi thẳng vào chính văn liền mạch.',
-      '4. ĐỘ DÀI CHÍNH VĂN CHUẨN CHI TIẾT (3.000 – 4.000 CHỮ): Viết chính văn đạt khoảng 3.000 – 4.000 chữ mỗi lượt — tả kỹ bối cảnh, hành động, đối thoại, phản ứng nhân vật và tiến triển sự kiện; tuyệt đối không lướt nhanh hay tóm tắt qua loa; phần thẻ biến cuối lượt (<UpdateVariable> / <mvu_state>) vẫn phải thật ngắn gọn, chỉ ghi đúng các trường thay đổi.',
+      isLongProseMode
+        ? '4. KHÓA SÀN TRƯỜNG THIÊN (BẮT BUỘC 3.000 – 4.000 CHỮ CHÍNH VĂN MỚI ĐƯỢC CHỐT LƯỢT): Đang bật chế độ Trường thiên — PHẢI viết đủ 3.000 – 4.000 chữ chính văn (không tính thẻ biến cuối lượt). Cấm chốt lượt sớm dưới 3.000 chữ, cấm chuyển cảnh/nhảy thời gian vội, cấm gom đối thoại ngắn cho xong chuyện; phải khai thác sâu từng phân đoạn, lời thoại qua lại, chi tiết môi trường/trang phục/âm thanh và phản ứng tâm lý rõ ràng. Riêng khối biến cuối lượt (<UpdateVariable> / <mvu_state>) vẫn xuất thật ngắn gọn, chỉ gồm các trường thay đổi.'
+        : '4. ĐỘ DÀI CHÍNH VĂN CHUẨN CHI TIẾT (3.000 – 4.000 CHỮ): Viết chính văn đạt khoảng 3.000 – 4.000 chữ mỗi lượt — tả kỹ bối cảnh, hành động, đối thoại có trọng lượng, chi tiết môi trường/trang phục/âm thanh, phản ứng tâm lý nhân vật và tiến triển sự kiện; tuyệt đối không lướt nhanh, không chuyển cảnh sớm hay tóm tắt qua loa; phần thẻ biến cuối lượt (<UpdateVariable> / <mvu_state>) vẫn phải thật ngắn gọn, chỉ ghi đúng các trường thay đổi.',
     ].join('\n'),
   });
 
@@ -3270,6 +3273,19 @@ export function buildMessagesPayload(
           .join('\n'),
       });
     }
+  }
+
+  // Bottom Trường thiên hard-lock right before 4-Bar Lyric Lock so the model never closes a turn early at ~1,300 words
+  if (isLongProseMode) {
+    msgs.push({
+      role: 'system',
+      content: [
+        '[KHÓA CỨNG CUỐI SYSTEM PROMPT — CHẾ ĐỘ TRƯỜNG THIÊN 3.000 – 4.000 CHỮ]',
+        '- CHƯA CHẠM ĐỦ 3.000 CHỮ CHÍNH VĂN THÌ TUYỆT ĐỐI CHƯA ĐƯỢC KHÉP CẢNH VÀ CHƯA ĐƯỢC MỞ <lk_choices> / <UpdateVariable> / <mvu_state>. Mục tiêu bắt buộc: 3.000 – 4.000 chữ chính văn thực chất.',
+        '- CẤM CHUYỂN CẢNH SỚM & CẤM RÚT GỌN: Bám chặt từng khoảnh khắc trong phân đoạn hiện tại; không tua nhanh thời gian, không gom hội thoại vài câu cho xong chuyện, không nhảy sang địa điểm mới khi nhân vật chưa đối đáp và bộc lộ đủ tâm lý.',
+        '- ĐỦ LỚP LANG CHI TIẾT: Mỗi cảnh và mỗi nhóm nhân vật phải có đầy đủ chi tiết môi trường, trang phục, âm thanh, cử chỉ vi mô, lời thoại có trọng lượng trao – đáp qua lại nhiều nhịp và diễn biến tâm lý rõ ràng rồi mới khép lượt bằng thẻ <lk_choices> cùng khối biến ngắn gọn.',
+      ].join('\n'),
+    });
   }
 
   // 4-BAR LYRIC PACING HARD LOCK — MUST BE AT THE VERY END OF SYSTEM PROMPT
@@ -3947,6 +3963,22 @@ function buildSeamlessAutoResumeMessages(options: {
     missingTags.push('xuất đầy đủ khối <mvu_state>...</mvu_state>');
   }
 
+  const isLongProseResume = Boolean(state.longProseEnabled);
+  const proseAlreadyStreamed = stripStoryPlanningAndMeta(accumulatedRaw).trim();
+  const streamedWordCount = proseAlreadyStreamed
+    ? proseAlreadyStreamed.split(/\s+/).filter(Boolean).length
+    : 0;
+  const hasClosedUpdateVarInResume =
+    /<UpdateVariable\b/i.test(accumulatedRaw) &&
+    /<\/UpdateVariable\s*>/i.test(accumulatedRaw) &&
+    !hasOpenUnclosedTag(accumulatedRaw, 'UpdateVariable');
+  const stillMidProseResume =
+    !hasUnclosedUpdateVariable &&
+    !/<\/lk_choices\s*>/i.test(accumulatedRaw) &&
+    !hasClosedUpdateVarInResume;
+  const needsMoreLongProseDepth =
+    isLongProseResume && stillMidProseResume && streamedWordCount < 2800;
+
   const systemLines: string[] = [
     '[NỐI TIẾP NGẦM TỰ ĐỘNG — LUỒNG MẠNG VỪA BỊ NGẮT GIỮA CHỪNG]',
     state.world?.name ? `Thế giới: ${state.world.name}` : '',
@@ -3954,9 +3986,12 @@ function buildSeamlessAutoResumeMessages(options: {
     'QUY TẮC NỐI LUỒNG LIỀN MẠCH TUYỆT ĐỐI:',
     `1. Viết nối tiếp NGAY LẬP TỨC từ đúng ký tự cuối cùng của đoạn trợ lý đang dở ("...${exactTail}").`,
     '2. TUYỆT ĐỐI KHÔNG lặp lại bất kỳ câu, ý hay thẻ mở nào đã xuất ở đoạn trên; KHÔNG tóm tắt lại, KHÔNG mở lại <wave_mind> và KHÔNG viết suy nghĩ tiếng Anh.',
+    needsMoreLongProseDepth
+      ? `3. GIỮ TRỌN NHỊP TRƯỜNG THIÊN (3.000 – 4.000 CHỮ CHÍNH VĂN): Phần chính văn đã xuất mới đạt khoảng ${streamedWordCount} chữ — TUYỆT ĐỐI KHÔNG vội tóm tắt, không gom đối thoại hay chốt cảnh sớm chỉ vì luồng vừa nối lại. Hãy tiếp tục khai thác sâu từng phân đoạn, đối thoại có trọng lượng, chi tiết môi trường/trang phục/âm thanh và phản ứng tâm lý cho đến khi tổng chính văn chạm đủ 3.000 – 4.000 chữ rồi mới xuất thẻ kết lượt.`
+      : '',
     missingTags.length > 0
-      ? `3. Sau khi hoàn tất trọn vẹn chính văn (hoặc đóng phần thẻ đang dở), BẮT BUỘC ${missingTags.join(' rồi ')} và DỪNG NGAY lập tức.`
-      : '3. Hoàn tất trọn vẹn phần kết của lượt truyện rồi DỪNG NGAY lập tức.',
+      ? `${needsMoreLongProseDepth ? '4' : '3'}. Sau khi hoàn tất trọn vẹn chính văn (hoặc đóng phần thẻ đang dở), BẮT BUỘC ${missingTags.join(' rồi ')} và DỪNG NGAY lập tức.`
+      : `${needsMoreLongProseDepth ? '4' : '3'}. Hoàn tất trọn vẹn phần kết của lượt truyện rồi DỪNG NGAY lập tức.`,
   ];
 
   // If <UpdateVariable> or <mvu_state> is still missing, attach the MVU directive so the schema stays 100% accurate
@@ -3971,7 +4006,11 @@ function buildSeamlessAutoResumeMessages(options: {
             turns: state.turns || [],
             pageIndex: turnIndex - 1,
           })
-        : { snapshot: null, sourcePageIndex: -1, isLiveStream: false };
+        : {
+            snapshot: state.turns?.[0]?.mvuState || null,
+            sourcePageIndex: state.turns?.[0]?.mvuState ? 0 : -1,
+            isLiveStream: false,
+          };
     systemLines.push(
       '',
       buildMvuSystemPromptDirective({
@@ -4025,7 +4064,9 @@ function buildSeamlessAutoResumeMessages(options: {
     content:
       hasUnclosedUpdateVariable
         ? `Luồng vừa bị ngắt ngay bên trong thẻ <UpdateVariable>. Hãy tiếp tục xuất chính xác phần JSONPatch và thẻ đóng </UpdateVariable>${!/<\/lk_choices>/i.test(accumulatedRaw) ? ' cùng <lk_choices>...</lk_choices>' : ''} ngay từ ký tự cuối cùng ở trên, không lặp lại phần đã xuất.`
-        : `Luồng mạng vừa bị ngắt giữa chừng ngay sau đoạn "...${exactTail}". Hãy viết nối tiếp liền mạch ngay từ đúng ký tự cuối cùng đó (không lặp lại chữ/ý đã xuất) cho đến khi hoàn tất trọn vẹn lượt truyện${missingTags.length > 0 ? ' và đầy đủ thẻ cuối lượt' : ''}.`,
+        : needsMoreLongProseDepth
+          ? `Luồng mạng vừa bị ngắt giữa chừng ngay sau đoạn "...${exactTail}" (chính văn hiện mới khoảng ${streamedWordCount} chữ). Hãy viết nối tiếp liền mạch ngay từ đúng ký tự cuối cùng đó, giữ trọn chiều sâu chế độ Trường thiên (không tóm tắt, không chuyển cảnh sớm) cho đến khi tổng chính văn chạm đủ 3.000 – 4.000 chữ${missingTags.length > 0 ? ' rồi mới xuất đầy đủ thẻ cuối lượt' : ''}.`
+          : `Luồng mạng vừa bị ngắt giữa chừng ngay sau đoạn "...${exactTail}". Hãy viết nối tiếp liền mạch ngay từ đúng ký tự cuối cùng đó (không lặp lại chữ/ý đã xuất) cho đến khi hoàn tất trọn vẹn lượt truyện${missingTags.length > 0 ? ' và đầy đủ thẻ cuối lượt' : ''}.`,
   });
 
   return msgs;
