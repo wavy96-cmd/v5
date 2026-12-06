@@ -79,8 +79,10 @@ import {
 
 import type {
   ApocalypseSubMode,
+  DouluoEraId,
   MvuApocalypseMeta,
   MvuCourtMeta,
+  MvuDouluoMeta,
   MvuEsportsMeta,
   MvuHongKongMeta,
   MvuHunterMeta,
@@ -113,7 +115,12 @@ import {
   mergeMvuApocalypseMeta,
   sanitizeMvuApocalypseMeta,
 } from './apocalypseMvuHelper';
+import {
+  mergeMvuDouluoMeta,
+  sanitizeMvuDouluoMeta,
+} from './douluoMvuHelper';
 import { getApocalypseSubModeMeta } from '../data/apocalypseBuiltInLorebook';
+import { getDouluoEraMeta } from '../data/douluoBuiltInLorebook';
 import {
   clampPokemonLevel,
   computePokemonPowerRank,
@@ -135,7 +142,8 @@ export type MvuGenreFlavor =
   | 'esports'
   | 'hunter_jujutsu'
   | 'court_intrigue'
-  | 'apocalypse';
+  | 'apocalypse'
+  | 'douluo';
 
 export interface MvuEligibility {
   eligible: boolean;
@@ -1875,6 +1883,18 @@ export function getMvuFlavorMeta(flavor: MvuGenreFlavor): MvuFlavorMeta {
       relUnit: 'nhân lực',
     };
   }
+  if (flavor === 'douluo') {
+    return {
+      panelTitle: 'VŨ TRỤ ĐẤU LA ĐẠI LỤC · HỒ SƠ HỒN SƯ',
+      badgeLabel: 'Đấu La',
+      buttonTitle:
+        'Mở Bảng MVU Đấu La Đại Lục (Tu Vi Hồn Lực, Võ Hồn & Hồn Hoàn, Hồn Cốt 6 vị trí, Đấu Khải/Cơ Giáp/Thần Vị & Hiệu ứng Hồ Điệp)',
+      buttonAriaLabel: 'Mở MVU Vũ Trụ Đấu La Đại Lục',
+      techUnit: 'hồn kỹ',
+      itemUnit: 'hồn đạo khí',
+      relUnit: 'thế lực',
+    };
+  }
   return {
     panelTitle: 'Ngọc Giản Tu Chân · Tu Tiên & Huyền Huyễn',
     badgeLabel: 'Ngọc Giản',
@@ -1886,6 +1906,9 @@ export function getMvuFlavorMeta(flavor: MvuGenreFlavor): MvuFlavorMeta {
     relUnit: 'nhân quả',
   };
 }
+
+const DOULUO_HINT_RE =
+  /(?:đấu\s*la\s*đại\s*lục|đấu\s*la|douluo|võ\s*hồn|hồn\s*hoàn|hồn\s*cốt|hồn\s*lực|phong\s*hào\s*đấu\s*la|đấu\s*khải|sử\s*lai\s*khắc|võ\s*hồn\s*điện|tuyệt\s*thế\s*đường\s*môn|long\s*vương\s*truyền\s*thuyết|truyền\s*linh\s*tháp)/i;
 
 const APOCALYPSE_HINT_RE =
   /(?:mạt\s*thế|tận\s*thế|tang\s*thi|zombie|tinh\s*hạch|đêm\s*sương\s*đỏ|mưa\s*axit|mùa\s*đông\s*vĩnh\s*cửu|không\s*gian\s*trữ\s*vật|xe\s*bọc\s*thép|căn\s*cứ\s*sinh\s*tồn|thi\s*triều)/i;
@@ -1956,6 +1979,10 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
   const genre = state.world?.genre;
   const genreLabel = String(state.world?.genreLabel || '').trim();
 
+  if (genre === 'xuanhuan' || (!genre && DOULUO_HINT_RE.test(genreLabel))) {
+    return { eligible: true, flavor: 'douluo' };
+  }
+
   if (genre === 'apocalypse' || (!genre && APOCALYPSE_HINT_RE.test(genreLabel))) {
     return { eligible: true, flavor: 'apocalypse' };
   }
@@ -2013,6 +2040,13 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
 
   if (
     (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    DOULUO_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'douluo' };
+  }
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
     APOCALYPSE_HINT_RE.test(worldCoreText)
   ) {
     return { eligible: true, flavor: 'apocalypse' };
@@ -2057,7 +2091,7 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
     return { eligible: true, flavor: 'one_piece' };
   }
 
-  if (genre === 'xianxia' || genre === 'xuanhuan') {
+  if (genre === 'xianxia') {
     return { eligible: true, flavor: 'xianxia' };
   }
 
@@ -2072,7 +2106,10 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
     return { eligible: false, flavor: 'xianxia' };
   }
 
-  if (cultKind === 'xianxia' || cultKind === 'xuanhuan') {
+  if (cultKind === 'xuanhuan') {
+    return { eligible: true, flavor: 'douluo' };
+  }
+  if (cultKind === 'xianxia') {
     return { eligible: true, flavor: 'xianxia' };
   }
   if (cultKind === 'wuxia') {
@@ -4682,8 +4719,22 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     apocalypse = sanitizeMvuApocalypseMeta(rawApocalypse);
   }
 
+  // Optional Douluo Dalu (3-Era Mira System) metadata
+  let douluo: MvuDouluoMeta | undefined;
+  const rawDouluo =
+    root.douluo && typeof root.douluo === 'object'
+      ? (root.douluo as Record<string, unknown>)
+      : root.douluoDalu && typeof root.douluoDalu === 'object'
+        ? (root.douluoDalu as Record<string, unknown>)
+        : root.dauLa && typeof root.dauLa === 'object'
+          ? (root.dauLa as Record<string, unknown>)
+          : null;
+  if (rawDouluo) {
+    douluo = sanitizeMvuDouluoMeta(rawDouluo);
+  }
+
   const consolidatedInventory =
-    showbiz || pokemon || hongKong || esports || hunter || court || apocalypse
+    showbiz || pokemon || hongKong || esports || hunter || court || apocalypse || douluo
       ? inventory
       : cleanAndConsolidateMvuInventory(inventory, {
           techniques,
@@ -4708,6 +4759,7 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     !hunter &&
     !court &&
     !apocalypse &&
+    !douluo &&
     !rawPortraitImage &&
     techniques.length === 0 &&
     consolidatedInventory.length === 0 &&
@@ -4736,6 +4788,7 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     ...(hunter ? { hunter } : {}),
     ...(court ? { court } : {}),
     ...(apocalypse ? { apocalypse } : {}),
+    ...(douluo ? { douluo } : {}),
     ...(rawPortraitImage ? { portraitImage: rawPortraitImage } : {}),
   };
 
@@ -4747,7 +4800,7 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
       }).snapshot || baseSnapshot
     );
   }
-  if (pokemon || hongKong || esports || hunter || court) {
+  if (pokemon || hongKong || esports || hunter || court || apocalypse || douluo) {
     return baseSnapshot;
   }
   return reconcileMvuSnapshotJianghuRealm(baseSnapshot).snapshot || baseSnapshot;
@@ -7091,6 +7144,7 @@ export function mergeMvuSnapshotPreservingHistory(options: {
     basePrev.apocalypse,
     incoming.apocalypse,
   );
+  const mergedDouluo = mergeMvuDouluoMeta(basePrev.douluo, incoming.douluo);
 
   const combinedSnapshot: MvuSnapshot = {
     destiny: mergedDestiny,
@@ -7112,6 +7166,7 @@ export function mergeMvuSnapshotPreservingHistory(options: {
     ...(mergedHunter ? { hunter: mergedHunter } : {}),
     ...(mergedCourt ? { court: mergedCourt } : {}),
     ...(mergedApocalypse ? { apocalypse: mergedApocalypse } : {}),
+    ...(mergedDouluo ? { douluo: mergedDouluo } : {}),
     ...(mergedPortraitImage ? { portraitImage: mergedPortraitImage } : {}),
     ...(carriedDeletedInv.length > 0
       ? { deletedInventoryKeys: carriedDeletedInv }
@@ -7130,7 +7185,8 @@ export function mergeMvuSnapshotPreservingHistory(options: {
     flavor === 'esports' ||
     flavor === 'hunter_jujutsu' ||
     flavor === 'court_intrigue' ||
-    flavor === 'apocalypse'
+    flavor === 'apocalypse' ||
+    flavor === 'douluo'
   ) {
     return combinedSnapshot;
   }
@@ -7366,6 +7422,7 @@ export function buildMvuSystemPromptDirective(options: {
   turnIndex?: number;
   pokemonStarter?: PokemonStarterProfile;
   apocalypseSubMode?: ApocalypseSubMode;
+  douluoEra?: DouluoEraId;
 }): string {
   const {
     flavor,
@@ -7375,6 +7432,7 @@ export function buildMvuSystemPromptDirective(options: {
     turnIndex,
     pokemonStarter,
     apocalypseSubMode,
+    douluoEra,
   } = options;
   const mcLabel = mcName.trim() || 'Nhân vật chính';
   const branchTurnsForShowbiz =
@@ -7424,6 +7482,7 @@ export function buildMvuSystemPromptDirective(options: {
         ...(previousMvu.hunter ? { hunter: previousMvu.hunter } : {}),
         ...(previousMvu.court ? { court: previousMvu.court } : {}),
         ...(previousMvu.apocalypse ? { apocalypse: previousMvu.apocalypse } : {}),
+        ...(previousMvu.douluo ? { douluo: previousMvu.douluo } : {}),
         ...(previousMvu.showbiz
           ? {
               showbiz: {
@@ -7461,10 +7520,161 @@ export function buildMvuSystemPromptDirective(options: {
                     ? 'TRẠNG THÁI HỒ SƠ QUYỀN MƯU & CUNG ĐẤU CỦA LƯỢT TRƯỚC (giữ nguyên Tước vị/Phẩm hàm, Thế lực hậu thuẫn, Chỉ số Uy tín/Thánh sủng, Sơ đồ Phe phái, Danh sách Tâm phúc/Nha hoàn/Mật thám, Sản nghiệp/Của hồi môn & các Mưu cục/Manh mối còn hiệu lực; chỉ cập nhật những mục thay đổi thực tế trong lượt mới):'
                     : flavor === 'apocalypse'
                       ? 'TRẠNG THÁI HỒ SƠ MẠT THẾ SINH TỒN CỦA LƯỢT TRƯỚC (giữ nguyên Chế độ chơi, Cấp tiến hóa, Dị năng đa hệ, Không gian trữ vật, Kho Tinh Hạch, Căn cứ 4 hạng mục, Xe Bọc Thép, Kho vật tư sinh tử, Chu kỳ Thiên tai & Nhân lực căn cứ còn hiệu lực; chỉ cập nhật những mục thay đổi thực tế trong lượt mới):'
-                      : 'TRẠNG THÁI MVU CỦA LƯỢT TRƯỚC (giữ nguyên dữ liệu cốt lõi còn hợp lệ; chủ động gộp tàn quyển, dọn vật phẩm rác/đã dùng hết và lược bỏ NPC qua đường ở bản đồ cũ):',
+                      : flavor === 'douluo'
+                        ? 'TRẠNG THÁI HỒ SƠ VŨ TRỤ ĐẤU LA ĐẠI LỤC CỦA LƯỢT TRƯỚC (giữ nguyên Phần Đấu 1/2/3, Thiên/Màn, Đấu La lịch, Hiệu ứng Hồ Điệp & các biến cố viết lại vĩnh viễn, Cấp Hồn Lực, Võ Hồn + toàn bộ Hồn Hoàn, Hồn Cốt 6 vị trí + Ngoại Phụ, Lĩnh Vực, Dung Hợp Kỹ, Hồn Linh, Đấu Khải, Cơ Giáp, Hồn Đạo Khí, Thần Vị/Cửu Khảo, Kim Hồn Tệ & Danh vọng Thế lực; chỉ cập nhật những mục thay đổi thực tế trong lượt mới):'
+                        : 'TRẠNG THÁI MVU CỦA LƯỢT TRƯỚC (giữ nguyên dữ liệu cốt lõi còn hợp lệ; chủ động gộp tàn quyển, dọn vật phẩm rác/đã dùng hết và lược bỏ NPC qua đường ở bản đồ cũ):',
         JSON.stringify(promptSafePrevMvu),
       ].join('\n')
     : 'Lượt này là khởi đầu (chưa có MVU cũ): hãy khởi tạo đầy đủ các mục gọn nhẹ, chuẩn xác dựa sát vào hồ sơ nhân vật và chính văn mở màn bạn vừa viết.';
+
+  if (flavor === 'douluo') {
+    const activeEra: DouluoEraId =
+      douluoEra || previousMvu?.douluo?.era || 'douluo_1';
+    const eraMeta = getDouluoEraMeta(activeEra);
+
+    const schemaExample = {
+      destiny: {
+        name: mcLabel,
+        title: 'Hồn Sư Sơ Nhập · Học Viên Tân Sinh',
+        faction:
+          activeEra === 'douluo_3'
+            ? 'Học Viện Đông Hải / Sử Lai Khắc'
+            : activeEra === 'douluo_2'
+              ? 'Đường Môn / Học Viện Sử Lai Khắc'
+              : 'Học Viện Nặc Đinh / Sử Lai Khắc',
+        location:
+          activeEra === 'douluo_3'
+            ? 'Thành Đông Hải · Liên Bang Đấu La'
+            : activeEra === 'douluo_2'
+              ? 'Tinh Đấu Đại Sâm Lâm · Ngoại Vi'
+              : 'Thánh Hồn Thôn / Thành Nặc Đinh',
+        bodyStatus: 'Sung mãn · Hồn lực ổn định',
+      },
+      vitals: {
+        hp: { current: 100, max: 100 },
+        qi: { current: 100, max: 100 },
+        condition: 'Khỏe mạnh · Hồn lực lưu thông',
+        currency: '120 Kim Hồn Tệ',
+      },
+      douluo: {
+        era: activeEra,
+        eraLabel: `${eraMeta.shortLabel} · ${eraMeta.title}`,
+        arcTitle: eraMeta.defaultArc,
+        sceneTitle: 'Thức tỉnh Võ Hồn & Bước chân đầu tiên',
+        douluoDate: eraMeta.defaultEraDate,
+        butterflyScore: 5,
+        butterflySummary:
+          'Mới đặt chân vào dòng thời gian nguyên tác; chưa gây xáo trộn lớn.',
+        butterflyEvents: [
+          {
+            title: 'Ghi nhận biến số đầu tiên (chỉ thêm khi thực sự bẻ nhánh nguyên tác)',
+            divergence: 'Mô tả ngắn điểm khác biệt so với cốt truyện gốc',
+            impact: 'Hệ quả vĩnh viễn không quay ngược',
+          },
+        ],
+        soulPowerRank: 15,
+        rankTitle: 'Hồn Sư',
+        equivalentTier: 'Hồn Sư trung giai (vượt cấp nhờ phẩm chất Võ Hồn)',
+        spiritualPower: 'Linh Thông Cảnh (180 điểm)',
+        martialSouls: [
+          {
+            name: 'Tên Võ Hồn thực tế trong chính văn',
+            quality: 'Siêu cấp / Đỉnh cấp / Thần cấp / Ưu tú',
+            category: 'Khí Võ Hồn / Thú Võ Hồn / Bản Thể Võ Hồn',
+            extremeAttribute: 'Cực Hạn Chi Băng / Cực Hạn Chi Hỏa (nếu có)',
+            isAwakenedTrueBody: false,
+            note: 'Đặc tính Võ Hồn ngắn gọn',
+            rings: [
+              {
+                index: 1,
+                ageYears: 420,
+                ageLabel: '420 năm',
+                color: 'Vàng',
+                goldStripes: 0,
+                sourceBeast: 'Tên Hồn Thú (nếu đã hấp thụ)',
+                skillName: 'Tên Đệ Nhất Hồn Kỹ',
+                skillDesc: 'Hiệu ứng ngắn gọn của Hồn Kỹ',
+              },
+            ],
+          },
+        ],
+        soulBones: [],
+        domains: [],
+        fusionSkills: [],
+        soulSpirits: [],
+        ...(activeEra === 'douluo_3'
+          ? {
+              battleArmor: {
+                tier: 'Chưa có',
+                progress: 'Đang tích lũy vật liệu Thiên Rèn cho Đấu Khải 1 chữ',
+              },
+              mecha: { tier: 'Chưa có' },
+            }
+          : {}),
+        soulTools: [],
+        goldSoulCoins: '120 Kim Hồn Tệ',
+        contributionPoints: '0 Điểm Cống Hiến',
+        factions: [
+          {
+            name:
+              activeEra === 'douluo_3'
+                ? 'Học Viện Sử Lai Khắc'
+                : activeEra === 'douluo_2'
+                  ? 'Đường Môn'
+                  : 'Võ Hồn Điện',
+            standing: 'Trung lập',
+            score: 0,
+            role: 'Hồn Sư tự do',
+            note: 'Quan hệ khởi đầu',
+          },
+        ],
+        headline: 'Đấu La Đại Lục gió nổi mây phun trước biến số mới.',
+      },
+      inventory: [
+        {
+          name: 'Vật phẩm khởi đầu (nếu có trong chính văn)',
+          category: 'Hồn Đạo Khí / Tiên Thảo / Vật phẩm',
+          quantity: '1',
+          effect: 'Công dụng / mô tả ngắn',
+        },
+      ],
+      relations: [
+        {
+          name: 'Tên nhân vật nguyên tác / đồng hành đã xuất hiện',
+          kind: 'Đồng hành / Sư trưởng / Đối thủ',
+          realm: 'Cấp Hồn lực (nếu rõ)',
+          attitude: 'Thiện cảm / Trung lập / Cảnh giác',
+          affinity: 45,
+          statusNote: 'Ấn tượng & trạng thái hiện tại',
+        },
+      ],
+      objectives: [
+        {
+          title: 'Mục tiêu tu luyện / săn Hồn Hoàn trước mắt',
+          progress: 'Tiến độ thực tế theo chính văn',
+        },
+      ],
+      rumors: [],
+    };
+
+    return [
+      '<mvu_system_protocol>',
+      `【GIAO THỨC ĐỒNG BỘ 1 CHIỀU BẢNG MVU VŨ TRỤ ĐẤU LA ĐẠI LỤC — ${eraMeta.shortLabel.toUpperCase()} (${eraMeta.title.toUpperCase()})】`,
+      `Sau khi viết xong toàn bộ chính văn cho ${mcLabel} ở cuối lượt này (TRƯỚC khối <lk_choices>), bạn BẮT BUỘC xuất thêm ĐÚNG MỘT khối thẻ <mvu_state>...</mvu_state> chứa JSON hợp lệ 100% (không bọc markdown backticks, không chú thích thừa).`,
+      'QUY TẮC BẮT BUỘC:',
+      `1. CHÍNH VĂN LÀ GỐC: Toàn bộ cấp Hồn lực (1–150+), danh hiệu (Hồn Sĩ → Phong Hào Đấu La → Siêu Cấp → Cực Hạn → Thần Vị), Võ Hồn (đơn/song/tam sinh), Hồn Hoàn (niên hạn, màu: Trắng/Vàng/Tím/Đen/Đỏ/Cam Kim/Vàng Kim/Thần Kim, số vân vàng 1–9 cho hoàn 20–90 vạn năm), Hồn Cốt 6 vị trí (Đầu, Thân mình, Tay trái, Tay phải, Chân trái, Chân phải) + Ngoại Phụ Hồn Cốt, Đấu Khải (1–4 chữ), Cơ Giáp (5 màu), Hồn Đạo Khí, Thần Vị/Cửu Khảo và Danh vọng Thế lực PHẢI phản ánh đúng 100% những gì đã xảy ra trong chính văn.`,
+      `2. GIỮ ĐÚNG THỜI ĐẠI: Khóa douluo.era = "${activeEra}" (${eraMeta.shortLabel} · ${eraMeta.title}) trừ khi nhân vật thực sự xuyên thời không sang phần khác trong chính văn. Tôn trọng công nghệ & thế lực đúng thời đại.`,
+      '3. HIỆU ỨNG HỒ ĐIỆP VĨNH VIỄN: Khi nhân vật chính thay đổi vận mệnh nhân vật nguyên tác, cướp Tiên Thảo/Hồn Cốt/Thần Vị hoặc bẻ gãy sự kiện gốc, tăng `butterflyScore` (0–100) và ghi vào `butterflyEvents` để không bao giờ bị mất.',
+      '4. BẢO TOÀN ĐẦY ĐỦ: Không xóa các Võ Hồn, Hồn Hoàn, Hồn Cốt, Lĩnh Vực, Hồn Linh, Đấu Khải, Thần Vị hay sự kiện Hồ Điệp đã đạt được từ lượt trước; chỉ bổ sung/cập nhật khi có đột phá mới.',
+      prevBlock,
+      storyAuditBlock,
+      'MẪU CẤU TRÚC JSON CHUẨN TRONG <mvu_state>:',
+      JSON.stringify(schemaExample),
+      '</mvu_system_protocol>',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
 
   if (flavor === 'apocalypse') {
     const activeSubMode: ApocalypseSubMode =

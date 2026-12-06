@@ -17,6 +17,7 @@ import {
   type CultivationRankingBoard,
   type CultivationRankingEntry,
   type CustomImageFormatMode,
+  type DouluoEraId,
   type DramaLevel,
   type ImageProvider,
   type MemoryEntry,
@@ -56,6 +57,10 @@ import {
   buildApocalypseSubModePromptBlock,
   mergeWithApocalypseBuiltInLorebook,
 } from '../data/apocalypseBuiltInLorebook';
+import {
+  buildDouluoEraPromptBlock,
+  mergeWithDouluoBuiltInLorebook,
+} from '../data/douluoBuiltInLorebook';
 import {
   clampPokemonLevel,
   computePokemonPowerRank,
@@ -1800,9 +1805,13 @@ export function buildMessagesPayload(
                       ? mergeWithApocalypseBuiltInLorebook(
                           Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
                         )
-                      : Array.isArray(rawWorldLorebookEntries) && rawWorldLorebookEntries.length > 0
-                        ? rawWorldLorebookEntries
-                        : undefined;
+                      : state.world?.genre === 'xuanhuan'
+                        ? mergeWithDouluoBuiltInLorebook(
+                            Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
+                          )
+                        : Array.isArray(rawWorldLorebookEntries) && rawWorldLorebookEntries.length > 0
+                          ? rawWorldLorebookEntries
+                          : undefined;
   if (state.world?.genre === 'pokemon' && state.world.pokemonStarter) {
     const ps = state.world.pokemonStarter;
     const starterLevel = clampPokemonLevel(ps.starterLevel, 5);
@@ -1841,6 +1850,12 @@ export function buildMessagesPayload(
     msgs.push({
       role: 'system',
       content: buildApocalypseSubModePromptBlock(state.world.apocalypseSubMode),
+    });
+  }
+  if (state.world?.genre === 'xuanhuan') {
+    msgs.push({
+      role: 'system',
+      content: buildDouluoEraPromptBlock(state.world.douluoEra),
     });
   }
   if (Array.isArray(worldLorebookEntries) && worldLorebookEntries.length > 0) {
@@ -2958,6 +2973,7 @@ export function buildMessagesPayload(
         turnIndex,
         pokemonStarter: state.world?.pokemonStarter,
         apocalypseSubMode: state.world?.apocalypseSubMode,
+        douluoEra: state.world?.douluoEra,
       }),
     });
   }
@@ -19118,6 +19134,7 @@ export async function generateWorldSetupWithAi(options: {
   idea: string;
   preferredGenre?: WorldGenreId;
   apocalypseSubMode?: ApocalypseSubMode;
+  douluoEra?: DouluoEraId;
   lorebookEntries?: WorldLorebookEntry[];
   signal?: AbortSignal;
   onLog?: (line: string) => void;
@@ -19132,6 +19149,7 @@ export async function generateWorldSetupWithAi(options: {
     idea,
     preferredGenre,
     apocalypseSubMode,
+    douluoEra,
     lorebookEntries,
     signal,
     onLog,
@@ -19161,7 +19179,11 @@ export async function generateWorldSetupWithAi(options: {
                 ? mergeWithApocalypseBuiltInLorebook(
                     Array.isArray(lorebookEntries) ? lorebookEntries : [],
                   )
-                : lorebookEntries;
+                : preferredGenre === 'xuanhuan'
+                  ? mergeWithDouluoBuiltInLorebook(
+                      Array.isArray(lorebookEntries) ? lorebookEntries : [],
+                    )
+                  : lorebookEntries;
   const lorebookPayload = buildLorebookWorldSetupBlock(effectiveSetupLorebook);
   const hasLorebook = lorebookPayload.includedCount > 0;
   const rawCleanIdea = (idea || '').trim().slice(0, WORLD_SETUP_IDEA_MAX_CHARS);
@@ -19196,7 +19218,8 @@ export async function generateWorldSetupWithAi(options: {
       'Quyền Mưu · Cung Đấu Gia Tộc — tranh đấu hậu trạch, chốn quan trường, thương chiến gia tộc, mưu lược triều đình, lễ nghi cổ phong, của hồi môn/sản nghiệp, phe phái & tâm phúc chuẩn Minh Lan Truyện / Lang Gia Bảng (court_intrigue)',
     ancient: 'Cổ đại / Kiếm hiệp — giang hồ, môn phái, nội công, triều đình, cổ phong (ancient)',
     xianxia: 'Tiên Hiệp — tu tiên, cảnh giới, linh khí, tông môn, linh thú, đan dược/pháp bảo (xianxia)',
-    xuanhuan: 'Huyền Huyễn — huyền khí/hồn lực/huyết mạch, gia tộc, bí cảnh, dị thú/thần thú, đa tầng (xuanhuan)',
+    xuanhuan:
+      'Huyền Huyễn · Đấu La Đại Lục (3 phần: Đấu 1 Đường Tam / Đấu 2 Hoắc Vũ Hạo / Đấu 3 Đường Vũ Lân) — Võ Hồn, Hồn Lực 1–150+, Hồn Hoàn, Hồn Cốt, Đấu Khải, Cơ Giáp, Thần Vị & Hiệu ứng Hồ Điệp (xuanhuan)',
     one_piece: 'Hải Tặc / One Piece — Đại Hải Trình, Trái Ác Quỷ, Tam Sắc Haki, Tiền Truy Nã (Beli), Hải Quân & Tứ Hoàng (one_piece)',
     pokemon: 'Thế Giới Pokémon — Đại lục liên minh 5 Đại Khu, Đại học Pokémon, Hội quán Gym, Contest, Câu cá, 1.025 loài Gen 1–9 & Pokédex 2D (pokemon)',
     apocalypse: 'Mạt Thế — sinh tồn hậu tận thế, căn cứ/khu trú ẩn, khan hiếm tài nguyên, biến dị, phe phái (apocalypse)',
@@ -19253,7 +19276,9 @@ export async function generateWorldSetupWithAi(options: {
       : '') +
     (preferredGenre === 'apocalypse'
       ? `\n${buildApocalypseSubModePromptBlock(apocalypseSubMode)}\n`
-      : '') +
+      : preferredGenre === 'xuanhuan'
+        ? `\n${buildDouluoEraPromptBlock(douluoEra)}\n`
+        : '') +
     '\nHãy trả về JSON đúng cấu trúc sau:\n' +
     '{\n' +
     '  "worldName": "Tên thế giới / phiên chơi gợi cảm hứng, bám sát tên gọi trong thiết lập & Lorebook nếu có",\n' +

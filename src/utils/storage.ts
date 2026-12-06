@@ -2836,6 +2836,9 @@ export function resolveTargetWorldStyleProfile(
   const hasTuTienLore = enabledLorebooks.some((e) =>
     String(e.id || '').startsWith('tutien_builtin_'),
   );
+  const hasDouluoLore = enabledLorebooks.some((e) =>
+    String(e.id || '').startsWith('douluo_builtin_'),
+  );
   const hasCuuAmLore = enabledLorebooks.some((e) =>
     /cuu_?am|nine_?yin/i.test(String(e.id || '')),
   );
@@ -2850,6 +2853,7 @@ export function resolveTargetWorldStyleProfile(
   const hasXianxiaMvu = turns.some((t) => Boolean(t?.mvuState?.xianxia));
   const hasShowbizMvu = turns.some((t) => Boolean(t?.mvuState?.showbiz));
   const hasApocalypseMvu = turns.some((t) => Boolean(t?.mvuState?.apocalypse));
+  const hasDouluoMvu = turns.some((t) => Boolean(t?.mvuState?.douluo));
 
   if (hasCourtIntrigueLore || hasCourtMvu) return STYLE_PROFILE_BY_KEY.court_intrigue;
   if (hasHunterJujutsuLore || hasHunterMvu) return STYLE_PROFILE_BY_KEY.hunter_jujutsu;
@@ -2860,7 +2864,9 @@ export function resolveTargetWorldStyleProfile(
   if (hasPokemonLore || hasPokemonMvu) return STYLE_PROFILE_BY_KEY.pokemon;
   if (hasOnePieceLore || hasOnePieceMvu) return STYLE_PROFILE_BY_KEY.one_piece;
   if (hasCuuAmLore) return STYLE_PROFILE_BY_KEY.wuxia;
-  if (hasTuTienLore || hasXianxiaMvu) return STYLE_PROFILE_BY_KEY.xianxia;
+  if (hasTuTienLore || hasXianxiaMvu || hasDouluoLore || hasDouluoMvu) {
+    return STYLE_PROFILE_BY_KEY.xianxia;
+  }
 
   if (ctx.cultivationKind === 'wuxia') return STYLE_PROFILE_BY_KEY.wuxia;
   if (ctx.cultivationKind === 'xianxia' || ctx.cultivationKind === 'xuanhuan') {

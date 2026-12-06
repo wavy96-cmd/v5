@@ -30,6 +30,7 @@ import type {
   ArkState,
   CharacterPersonalAssets,
   CharacterStartingStats,
+  DouluoEraId,
   DramaLevel,
   ShowbizRegionId,
   ViewName,
@@ -132,6 +133,14 @@ import {
   mergeWithApocalypseBuiltInLorebook,
   stripApocalypseBuiltInLorebook,
 } from '../data/apocalypseBuiltInLorebook';
+import {
+  DEFAULT_DOULUO_ERA,
+  DOULUO_BUILTIN_LOREBOOK_META,
+  DOULUO_ERAS,
+  getDouluoBuiltInLorebookEntries,
+  mergeWithDouluoBuiltInLorebook,
+  stripDouluoBuiltInLorebook,
+} from '../data/douluoBuiltInLorebook';
 import {
   createDefaultPokemonStarterProfile,
   PokemonLobbyCreatorPanel,
@@ -293,6 +302,11 @@ export function WorldSetupView({
     () => state.world?.apocalypseSubMode || DEFAULT_APOCALYPSE_SUB_MODE,
   );
 
+  // Dedicated Douluo Dalu 3-Era Selector (defaults to Đấu 1 · Đấu La Đại Lục)
+  const [douluoEra, setDouluoEra] = useState<DouluoEraId>(
+    () => state.world?.douluoEra || DEFAULT_DOULUO_ERA,
+  );
+
   // World Lorebook entries (keyword-activated / SillyTavern compatible)
   const [lorebookEntries, setLorebookEntries] = useState<WorldLorebookEntry[]>(
     () =>
@@ -314,7 +328,9 @@ export function WorldSetupView({
                       ? getShowbizBuiltInLorebookEntries()
                       : initialGenre === 'apocalypse'
                         ? getApocalypseBuiltInLorebookEntries()
-                        : [],
+                        : initialGenre === 'xuanhuan'
+                          ? getDouluoBuiltInLorebookEntries()
+                          : [],
   );
 
   // Opening scenario & launch mode
@@ -440,13 +456,15 @@ export function WorldSetupView({
     if (nextGenre === 'one_piece') {
       setLorebookEntries((prev) =>
         mergeWithOnePieceBuiltInLorebook(
-          stripApocalypseBuiltInLorebook(
-            stripShowbizBuiltInLorebook(
-              stripHunterJujutsuBuiltInLorebook(
-                stripCourtIntrigueBuiltInLorebook(
-                  stripEsportsBuiltInLorebook(
-                    stripHkTriadBuiltInLorebook(
-                      stripPokemonBuiltInLorebook(stripTuTienBuiltInLorebook(prev)),
+          stripDouluoBuiltInLorebook(
+            stripApocalypseBuiltInLorebook(
+              stripShowbizBuiltInLorebook(
+                stripHunterJujutsuBuiltInLorebook(
+                  stripCourtIntrigueBuiltInLorebook(
+                    stripEsportsBuiltInLorebook(
+                      stripHkTriadBuiltInLorebook(
+                        stripPokemonBuiltInLorebook(stripTuTienBuiltInLorebook(prev)),
+                      ),
                     ),
                   ),
                 ),
@@ -458,13 +476,15 @@ export function WorldSetupView({
     } else if (nextGenre === 'xianxia') {
       setLorebookEntries((prev) =>
         mergeWithTuTienBuiltInLorebook(
-          stripApocalypseBuiltInLorebook(
-            stripShowbizBuiltInLorebook(
-              stripHunterJujutsuBuiltInLorebook(
-                stripCourtIntrigueBuiltInLorebook(
-                  stripEsportsBuiltInLorebook(
-                    stripHkTriadBuiltInLorebook(
-                      stripPokemonBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripDouluoBuiltInLorebook(
+            stripApocalypseBuiltInLorebook(
+              stripShowbizBuiltInLorebook(
+                stripHunterJujutsuBuiltInLorebook(
+                  stripCourtIntrigueBuiltInLorebook(
+                    stripEsportsBuiltInLorebook(
+                      stripHkTriadBuiltInLorebook(
+                        stripPokemonBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                      ),
                     ),
                   ),
                 ),
@@ -476,13 +496,15 @@ export function WorldSetupView({
     } else if (nextGenre === 'pokemon') {
       setLorebookEntries((prev) =>
         mergeWithPokemonBuiltInLorebook(
-          stripApocalypseBuiltInLorebook(
-            stripShowbizBuiltInLorebook(
-              stripHunterJujutsuBuiltInLorebook(
-                stripCourtIntrigueBuiltInLorebook(
-                  stripEsportsBuiltInLorebook(
-                    stripHkTriadBuiltInLorebook(
-                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripDouluoBuiltInLorebook(
+            stripApocalypseBuiltInLorebook(
+              stripShowbizBuiltInLorebook(
+                stripHunterJujutsuBuiltInLorebook(
+                  stripCourtIntrigueBuiltInLorebook(
+                    stripEsportsBuiltInLorebook(
+                      stripHkTriadBuiltInLorebook(
+                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                      ),
                     ),
                   ),
                 ),
@@ -494,13 +516,15 @@ export function WorldSetupView({
     } else if (nextGenre === 'hong_kong') {
       setLorebookEntries((prev) =>
         mergeWithHkTriadBuiltInLorebook(
-          stripApocalypseBuiltInLorebook(
-            stripShowbizBuiltInLorebook(
-              stripHunterJujutsuBuiltInLorebook(
-                stripCourtIntrigueBuiltInLorebook(
-                  stripEsportsBuiltInLorebook(
-                    stripPokemonBuiltInLorebook(
-                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripDouluoBuiltInLorebook(
+            stripApocalypseBuiltInLorebook(
+              stripShowbizBuiltInLorebook(
+                stripHunterJujutsuBuiltInLorebook(
+                  stripCourtIntrigueBuiltInLorebook(
+                    stripEsportsBuiltInLorebook(
+                      stripPokemonBuiltInLorebook(
+                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                      ),
                     ),
                   ),
                 ),
@@ -512,13 +536,15 @@ export function WorldSetupView({
     } else if (nextGenre === 'esports') {
       setLorebookEntries((prev) =>
         mergeWithEsportsBuiltInLorebook(
-          stripApocalypseBuiltInLorebook(
-            stripShowbizBuiltInLorebook(
-              stripHunterJujutsuBuiltInLorebook(
-                stripCourtIntrigueBuiltInLorebook(
-                  stripHkTriadBuiltInLorebook(
-                    stripPokemonBuiltInLorebook(
-                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripDouluoBuiltInLorebook(
+            stripApocalypseBuiltInLorebook(
+              stripShowbizBuiltInLorebook(
+                stripHunterJujutsuBuiltInLorebook(
+                  stripCourtIntrigueBuiltInLorebook(
+                    stripHkTriadBuiltInLorebook(
+                      stripPokemonBuiltInLorebook(
+                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                      ),
                     ),
                   ),
                 ),
@@ -530,13 +556,15 @@ export function WorldSetupView({
     } else if (nextGenre === 'court_intrigue') {
       setLorebookEntries((prev) =>
         mergeWithCourtIntrigueBuiltInLorebook(
-          stripApocalypseBuiltInLorebook(
-            stripShowbizBuiltInLorebook(
-              stripHunterJujutsuBuiltInLorebook(
-                stripEsportsBuiltInLorebook(
-                  stripHkTriadBuiltInLorebook(
-                    stripPokemonBuiltInLorebook(
-                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripDouluoBuiltInLorebook(
+            stripApocalypseBuiltInLorebook(
+              stripShowbizBuiltInLorebook(
+                stripHunterJujutsuBuiltInLorebook(
+                  stripEsportsBuiltInLorebook(
+                    stripHkTriadBuiltInLorebook(
+                      stripPokemonBuiltInLorebook(
+                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                      ),
                     ),
                   ),
                 ),
@@ -548,13 +576,15 @@ export function WorldSetupView({
     } else if (nextGenre === 'hunter_jujutsu') {
       setLorebookEntries((prev) =>
         mergeWithHunterJujutsuBuiltInLorebook(
-          stripApocalypseBuiltInLorebook(
-            stripShowbizBuiltInLorebook(
-              stripCourtIntrigueBuiltInLorebook(
-                stripEsportsBuiltInLorebook(
-                  stripHkTriadBuiltInLorebook(
-                    stripPokemonBuiltInLorebook(
-                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripDouluoBuiltInLorebook(
+            stripApocalypseBuiltInLorebook(
+              stripShowbizBuiltInLorebook(
+                stripCourtIntrigueBuiltInLorebook(
+                  stripEsportsBuiltInLorebook(
+                    stripHkTriadBuiltInLorebook(
+                      stripPokemonBuiltInLorebook(
+                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                      ),
                     ),
                   ),
                 ),
@@ -566,13 +596,15 @@ export function WorldSetupView({
     } else if (nextGenre === 'showbiz') {
       setLorebookEntries((prev) =>
         mergeWithShowbizBuiltInLorebook(
-          stripApocalypseBuiltInLorebook(
-            stripHunterJujutsuBuiltInLorebook(
-              stripCourtIntrigueBuiltInLorebook(
-                stripEsportsBuiltInLorebook(
-                  stripHkTriadBuiltInLorebook(
-                    stripPokemonBuiltInLorebook(
-                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripDouluoBuiltInLorebook(
+            stripApocalypseBuiltInLorebook(
+              stripHunterJujutsuBuiltInLorebook(
+                stripCourtIntrigueBuiltInLorebook(
+                  stripEsportsBuiltInLorebook(
+                    stripHkTriadBuiltInLorebook(
+                      stripPokemonBuiltInLorebook(
+                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                      ),
                     ),
                   ),
                 ),
@@ -584,13 +616,35 @@ export function WorldSetupView({
     } else if (nextGenre === 'apocalypse') {
       setLorebookEntries((prev) =>
         mergeWithApocalypseBuiltInLorebook(
-          stripShowbizBuiltInLorebook(
-            stripHunterJujutsuBuiltInLorebook(
-              stripCourtIntrigueBuiltInLorebook(
-                stripEsportsBuiltInLorebook(
-                  stripHkTriadBuiltInLorebook(
-                    stripPokemonBuiltInLorebook(
-                      stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+          stripDouluoBuiltInLorebook(
+            stripShowbizBuiltInLorebook(
+              stripHunterJujutsuBuiltInLorebook(
+                stripCourtIntrigueBuiltInLorebook(
+                  stripEsportsBuiltInLorebook(
+                    stripHkTriadBuiltInLorebook(
+                      stripPokemonBuiltInLorebook(
+                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (nextGenre === 'xuanhuan') {
+      setLorebookEntries((prev) =>
+        mergeWithDouluoBuiltInLorebook(
+          stripApocalypseBuiltInLorebook(
+            stripShowbizBuiltInLorebook(
+              stripHunterJujutsuBuiltInLorebook(
+                stripCourtIntrigueBuiltInLorebook(
+                  stripEsportsBuiltInLorebook(
+                    stripHkTriadBuiltInLorebook(
+                      stripPokemonBuiltInLorebook(
+                        stripTuTienBuiltInLorebook(stripOnePieceBuiltInLorebook(prev)),
+                      ),
                     ),
                   ),
                 ),
@@ -617,6 +671,8 @@ export function WorldSetupView({
       setLorebookEntries((prev) => stripShowbizBuiltInLorebook(prev));
     } else if (genre === 'apocalypse') {
       setLorebookEntries((prev) => stripApocalypseBuiltInLorebook(prev));
+    } else if (genre === 'xuanhuan') {
+      setLorebookEntries((prev) => stripDouluoBuiltInLorebook(prev));
     }
     if (genreChanged) {
       clearStaleCharacterFieldsOnContextSwitch({ forceClearAvatar: true });
@@ -732,6 +788,7 @@ export function WorldSetupView({
         idea: query,
         preferredGenre: genre,
         ...(genre === 'apocalypse' ? { apocalypseSubMode } : {}),
+        ...(genre === 'xuanhuan' ? { douluoEra } : {}),
         lorebookEntries,
         signal: controller.signal,
         onLog: onAppendProxyLog,
@@ -906,6 +963,7 @@ export function WorldSetupView({
     setNpcComposerOpen(false);
     setLorebookEntries([]);
     setApocalypseSubMode(DEFAULT_APOCALYPSE_SUB_MODE);
+    setDouluoEra(DEFAULT_DOULUO_ERA);
     setOpeningScenario('');
     setAiStatusNote(null);
   };
@@ -1162,6 +1220,7 @@ export function WorldSetupView({
       ...(lorebookEntries.length > 0 ? { lorebook: lorebookEntries } : {}),
       ...(normalizedPokemonStarter ? { pokemonStarter: normalizedPokemonStarter } : {}),
       ...(genre === 'apocalypse' ? { apocalypseSubMode } : {}),
+      ...(genre === 'xuanhuan' ? { douluoEra } : {}),
     };
 
     onStartConfiguredWorld(payload);
@@ -1756,6 +1815,96 @@ export function WorldSetupView({
                         </div>
                         <div className="mt-1 text-[11px] leading-relaxed text-slate-300/85">
                           {mode.subtitle}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Built-in Douluo Dalu 3-Era Lorebook notice + 3-Era Quick Selector */}
+          {genre === 'xuanhuan' && (
+            <div className="mt-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#11172a]/92 px-3.5 py-2.5 text-xs ring-1 ring-inset ring-amber-400/35">
+                <div className="min-w-0">
+                  <div className="font-semibold text-amber-200">
+                    Đã nhúng sẵn Lorebook Vũ Trụ Đấu La 3 Phần ({DOULUO_BUILTIN_LOREBOOK_META.entryCount} mục) &amp; MVU Hồn Sư Chuẩn Mira
+                  </div>
+                  <div className="mt-0.5 text-[11px] leading-relaxed text-slate-300/90">
+                    Tự kích hoạt thang Hồn Lực 1–150+, Võ Hồn (đơn/song sinh/cực hạn), Hồn Hoàn (Trắng → Đỏ vân vàng → Cam Kim → Thần Kim), Hồn Cốt 6 vị trí + Ngoại Phụ, Đấu Khải 1–4 chữ, Cơ Giáp 5 màu, Thần Vị/Cửu Khảo &amp; Hiệu ứng Hồ Điệp. Bạn vẫn có thể nhập thêm file JSON Lorebook riêng bên dưới.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenSections((prev) => ({ ...prev, lorebook: true }))
+                  }
+                  className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-amber-500/18 px-2.5 text-[11px] font-semibold text-amber-100 ring-1 ring-inset ring-amber-400/40 transition-colors hover:bg-amber-500/28 whitespace-nowrap"
+                >
+                  <BookMarked className="h-3.5 w-3.5" />
+                  <span>Xem Lorebook</span>
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-[#0e1424]/92 p-3 ring-1 ring-inset ring-white/[0.08]">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-200/90">
+                    Chọn Phần Thời Đại Đấu La Đại Lục (3 Thời Đại)
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    Tự động đồng bộ vào Prompt AI &amp; Bảng MVU Đấu La
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {DOULUO_ERAS.map((era) => {
+                    const isActive = douluoEra === era.id;
+                    const accentClass =
+                      era.id === 'douluo_1'
+                        ? isActive
+                          ? 'bg-amber-500/18 ring-amber-400/65 text-amber-100 shadow-[0_0_18px_-6px_rgba(251,191,36,0.45)]'
+                          : 'bg-white/[0.025] ring-white/[0.08] text-slate-200 hover:bg-white/[0.05] hover:ring-amber-400/35'
+                        : era.id === 'douluo_2'
+                          ? isActive
+                            ? 'bg-sky-500/18 ring-sky-400/65 text-sky-100 shadow-[0_0_18px_-6px_rgba(56,189,248,0.45)]'
+                            : 'bg-white/[0.025] ring-white/[0.08] text-slate-200 hover:bg-white/[0.05] hover:ring-sky-400/35'
+                          : isActive
+                            ? 'bg-purple-500/18 ring-purple-400/65 text-purple-100 shadow-[0_0_18px_-6px_rgba(192,132,252,0.45)]'
+                            : 'bg-white/[0.025] ring-white/[0.08] text-slate-200 hover:bg-white/[0.05] hover:ring-purple-400/35';
+                    const badgeClass =
+                      era.id === 'douluo_1'
+                        ? 'bg-amber-500/20 text-amber-200 ring-amber-400/35'
+                        : era.id === 'douluo_2'
+                          ? 'bg-sky-500/20 text-sky-200 ring-sky-400/35'
+                          : 'bg-purple-500/20 text-purple-200 ring-purple-400/35';
+                    return (
+                      <button
+                        key={era.id}
+                        type="button"
+                        onClick={() => {
+                          setDouluoEra(era.id);
+                          if (!clockTouched) {
+                            setEraLabel(era.defaultEraDate);
+                          }
+                        }}
+                        className={`flex flex-col items-start rounded-xl p-2.5 text-left ring-1 ring-inset transition-all ${accentClass}`}
+                      >
+                        <div className="flex w-full items-center justify-between gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider opacity-85">
+                            {era.shortLabel}
+                          </span>
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${badgeClass}`}
+                          >
+                            {isActive ? 'Đang chọn' : era.badge}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 text-xs font-bold leading-snug">
+                          {era.title}
+                        </div>
+                        <div className="mt-1 text-[11px] leading-relaxed text-slate-300/85">
+                          {era.subtitle}
                         </div>
                       </button>
                     );

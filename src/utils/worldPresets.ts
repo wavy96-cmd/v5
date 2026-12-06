@@ -749,82 +749,83 @@ export const WORLD_GENRE_PRESETS: WorldGenrePreset[] = [
   },
   {
     id: 'xuanhuan',
-    label: 'Huyền Huyễn',
-    shortDesc: 'Huyền khí, huyết mạch, gia tộc, bí cảnh & dị thú',
+    label: 'Huyền Huyễn · Đấu La Đại Lục',
+    shortDesc:
+      'Vũ trụ Đấu La 3 phần · Võ Hồn, Hồn Hoàn, Đấu Khải, Cơ Giáp, Thần Vị & Hiệu ứng Hồ Điệp',
     usesEraLabel: true,
     timeHint:
-      'Gợi ý kỷ nguyên lục địa / năm đại hội gia tộc hoặc lịch đa tầng kèm đồng hồ liên tục',
+      'Gợi ý Đấu La Lịch / Phần thời đại (Đấu 1 · Đấu 2 · Đấu 3) & Thiên/Màn khởi đầu',
     defaultClock: {
-      year: 2790,
-      month: 8,
-      day: 12,
-      hour: 14,
+      year: 2637,
+      month: 6,
+      day: 15,
+      hour: 9,
       minute: 0,
-      eraLabel: 'Kỷ nguyên Thương Khung năm 2790 · Tháng Thu Liệt · Giờ Mùi',
+      eraLabel: 'Đấu La Lịch năm 2637 · Thời đại Đường Tam · Sáng Thánh Hồn Thôn',
     },
     defaultDramaLevel: 'intense',
     placeholders: {
-      worldName: 'VD: Lục Địa Thương Khung — Thành Cổ Huyền Viêm',
+      worldName: 'VD: Vũ Trụ Đấu La — Truyền Thuyết Song Sinh Võ Hồn',
       setting:
-        'VD: Vùng biên cảnh rộng lớn nơi các đại gia tộc huyết mạch, học viện chiến hồn và sơn mạch dị thú thượng cổ cùng tồn tại trên thế giới nhiều tầng vị diện...',
+        'VD: Đấu La Đại Lục với Võ Hồn Điện, Học Viện Sử Lai Khắc, Thượng Tam Tông, Hải Thần Đảo (Đấu 1); hoặc Nhật Nguyệt Đế Quốc, Truyền Linh Tháp, Hồn Đạo Khí (Đấu 2); hoặc Liên Bang Đấu La, Đấu Khải 1–4 chữ, Cơ Giáp & Thâm Uyên Vị Diện (Đấu 3)...',
       rules:
-        'VD: Sức mạnh dựa trên Huyền Khí, Hồn Lực và phẩm cấp Huyết Mạch; bí cảnh cổ ẩn chứa cơ duyên lẫn hiểm họa từ dị thú/thần thú; tôn trọng quy tắc đấu trường và danh dự gia tộc.',
+        'VD: Tuân thủ hệ thống Đấu La chuẩn Mira: Hồn lực 1–150+ cấp (Hồn Sĩ → Phong Hào Đấu La → Cực Hạn Đấu La → Thần Vị), Hồn Hoàn chuẩn màu niên hạn (Trắng/Vàng/Tím/Đen/Đỏ vân vàng/Cam Kim/Thần Kim), Hồn Cốt 6 vị trí + Ngoại Phụ Hồn Cốt, Lĩnh Vực, Đấu Khải, Cơ Giáp, Thần Khảo & Hiệu Ứng Hồ Điệp viết lại vĩnh viễn.',
       atmosphere:
-        'VD: Hùng tráng, rực lửa chiến ý, giàu màu sắc thần bí cổ đại',
-      eraLabel: 'VD: Kỷ nguyên Thương Khung năm 2790 · Ngày Khai Mở Bí Cảnh',
+        'VD: Hào hùng, rực lửa chiến ý, đậm chất huyền huyễn sử thi Đấu La với ánh sáng Hồn Hoàn và sóng ngầm thế lực',
+      eraLabel: 'VD: Đấu La Lịch năm 2637 · Đấu 1 · Lễ Thức Tỉnh Võ Hồn',
       mcRole:
-        'VD: Thiếu niên mang huyết mạch ngủ quên / Học viên Chiến Hồn Điện / Lữ khách phá cảnh',
+        'VD: Thiếu niên thức tỉnh Võ Hồn dị biến / Học viên Sử Lai Khắc / Thiên tài Hồn Đạo Sư / Rèn đúc sư Đấu Khải',
       mcDesc:
-        'VD: Chiến bào đen viền đỏ gọn gàng, ánh mắt sắc bén kiên nghị, quanh cổ tay ẩn hiện ấn ký huyền văn mờ nhạt.',
+        'VD: Khoác chiến bào gọn gàng, ánh mắt kiên nghị sắc bén, sở hữu Võ Hồn phẩm chất Đỉnh cấp / Song Sinh Võ Hồn với tiên thiên Hồn lực xuất chúng.',
       openingScenario:
-        'VD: Đúng giờ Mùi trên quảng trường đá cổ, cột tinh thạch trắc nghiệm huyết mạch bỗng rung chuyển mạnh khi bầu trời phía tây xuất hiện vết nứt bí cảnh...',
+        'VD: 09:00 sáng bên trong Võ Hồn Phân Điện, sáu viên đá đen thức tỉnh tỏa ra kim quang chói lòa khi luồng Hồn lực trong cơ thể bạn lần đầu bùng phát...',
     },
     quickIdeas: [
-      'Đại hội giác tỉnh huyết mạch tại thành cổ gia tộc',
-      'Đoàn thám hiểm tiến vào bí cảnh dị thú thượng cổ',
-      'Thế giới đa tầng nơi chiến hồn sư tranh đoạt di sản thần thú',
+      'Đấu 1: Thiếu niên thức tỉnh Song Sinh Võ Hồn gia nhập Học Viện Sử Lai Khắc cùng Đường Tam',
+      'Đấu 2: Thiên tài Hồn Đạo Sư & Bản Thể Võ Hồn đối đầu Nhật Nguyệt Đế Quốc và Thánh Linh Giáo',
+      'Đấu 3: Học viên Đông Hải thức tỉnh huyết mạch Long tộc, tự rèn Đấu Khải 1–4 chữ chống Thâm Uyên',
     ],
     starterTemplate: {
-      worldName: 'Thành Cổ Huyền Viêm',
+      worldName: 'Đấu La Đại Lục — Khởi Nguyên Võ Hồn',
       setting:
-        'Một đại thành xây bằng đá hắc diệu nằm giáp ranh dãy núi Vạn Thú thuộc tầng trung lục địa Thương Khung. Nơi đây quy tụ ba đại gia tộc huyết mạch, phân viện Chiến Hồn và những thương đoàn săn tìm tinh hạch dị thú.',
+        'Đấu La Đại Lục vào thời đại hoàng kim của Hồn Sư. Tại biên giới Thiên Đấu Đế Quốc, từ những thôn trang yên bình như Thánh Hồn Thôn, Thành Nặc Đinh cho tới Học Viện Sử Lai Khắc lừng danh và tòa Võ Hồn Thành uy nghiêm, mọi thiếu niên đủ sáu tuổi đều bước vào lễ Thức Tỉnh Võ Hồn để mở ra con đường tu luyện hướng tới Phong Hào Đấu La và Thần Vị.',
       rules:
-        'Thực lực đo bằng tu vi Huyền Khí, Hồn Lực và độ thuần khiết Huyết Mạch. Thức tỉnh huyết mạch hoặc khế ước dị thú đều có rủi ro phản phệ; các bí cảnh cổ chỉ mở theo chu kỳ và luôn tiềm ẩn tranh đoạt sinh tử giữa các thế lực.',
+        'Bám sát toàn bộ Lorebook Vũ Trụ Đấu La 3 Phần chuẩn Mira: Hồn lực 1–100+ cấp (Hồn Sĩ → Hồn Sư → Đại Hồn Sư → Hồn Tôn → Hồn Tông → Hồn Vương → Hồn Đế → Hồn Thánh → Hồn Đấu La → Phong Hào → Siêu Cấp → Cực Hạn Đấu La → Thần Vị); màu Hồn Hoàn chuẩn niên hạn (Trắng/Vàng/Tím/Đen/Đỏ vân vàng/Cam Kim/Thần Kim); Hồn Cốt 6 vị trí + Ngoại Phụ Hồn Cốt; tôn trọng Hiệu Ứng Hồ Điệp (viết lại vĩnh viễn khi thay đổi nguyên tác).',
       atmosphere:
-        'Hào hùng, sắc nét, không khí sôi sục trước biến cố lớn của đại lục',
+        'Hào hùng, sử thi, sắc nét từng đường Hồn Kỹ và ánh sáng Hồn Hoàn bay lên giữa đại lục.',
       dramaLevel: 'intense',
       mc: {
-        name: 'Tiêu Dạ',
+        name: 'Lâm Thần',
         pronoun: 'ta',
-        role: 'Hậu duệ chi nhánh gia tộc vừa bước vào lễ thức tỉnh huyết mạch',
+        role: 'Tân Hồn Sĩ tiên thiên mãn Hồn lực vừa thức tỉnh Võ Hồn',
         description:
-          'Thiếu niên 18 tuổi mặc kình trang màu mực gọn gàng, trầm lặng nhưng bướng bỉnh, trong người ẩn giấu một tia cổ huyết chưa từng thức tỉnh.',
+          'Thiếu niên ánh mắt sáng lạnh, mặc bộ kình trang xanh thẫm gọn gàng, ý chí sắc bén và nhạy bén với luồng Hồn lực thiên địa; vừa thức tỉnh Võ Hồn phẩm chất Đỉnh cấp chứa thuộc tính cực hạn.',
         absentAtStart: false,
       },
       npcs: [
         {
-          name: 'Mộ Dung Tuyết',
-          role: 'Thiên kiêu trẻ tuổi của Mộ Dung Thế Gia',
+          name: 'Tố Vân Đào',
+          role: 'Chấp sự Võ Hồn Phân Điện Thành Nặc Đinh · Đại Hồn Sư Cấp 26',
           personality:
-            'Kiêu ngạo, thẳng thắn, trọng thực lực nhưng không khinh thường người yếu hơn nếu họ có khí phách.',
+            'Làm việc theo quy củ, có phần mệt mỏi vì ít gặp thiên tài nhưng lập tức kinh ngạc khi thấy tiên thiên mãn Hồn lực.',
           appearance:
-            'Trường bào trắng thêu vân băng bạc, mái tóc dài buộc cao, bên hông đeo trường thương tinh kim lạnh buốt.',
-          initialLocation: 'Khán đài phía bắc quảng trường Huyền Viêm',
-          initialMood: 'Tập trung',
+            'Trường bào trắng viền vàng của Võ Hồn Điện, Võ Hồn Độc Lang, phong thái nghiêm túc.',
+          initialLocation: 'Võ Hồn Phân Điện',
+          initialMood: 'Kinh ngạc',
         },
         {
-          name: 'Lôi Chấn',
-          role: 'Đội trưởng đoàn săn dị thú Liệt Phong',
+          name: 'Đường Tam',
+          role: 'Thiếu niên Thánh Hồn Thôn · Song Sinh Võ Hồn (Lam Ngân Thảo & Hạo Thiên Chùy)',
           personality:
-            'Sảng khoái, lão luyện chiến trường, từng vào sinh ra tử nơi dãy núi Vạn Thú.',
+            'Chín chắn vượt tuổi, trầm tĩnh, trọng tình nghĩa, tinh thông Huyền Thiên Bảo Lục và Ám Khí Đường Môn.',
           appearance:
-            'Thân hình cao lớn vạm vỡ, giáp da sẫm màu có vết móng thú, vác đại đao bản rộng sau lưng.',
-          initialLocation: 'Cổng thành hướng núi Vạn Thú',
-          initialMood: 'Cảnh giác',
+            'Áo vải thô giản dị, đôi mắt đen sâu thẳm thoáng ánh tím khi vận Tử Cực Ma Đồng.',
+          initialLocation: 'Sảnh Thức Tỉnh Võ Hồn',
+          initialMood: 'Điềm tĩnh',
         },
       ],
       openingScenario:
-        '14:00 giờ Mùi trên quảng trường Huyền Viêm, hàng trăm đệ tử trẻ đang tụ tập quanh trụ đá trắc nghiệm huyết mạch. Phía chân trời dãy núi Vạn Thú chợt bùng lên một cột quang trụ đỏ thẫm — dấu hiệu một tòa bí cảnh thượng cổ vừa phá phong ấn.',
+        '09:00 sáng Đấu La Lịch năm 2637, bên trong tòa Võ Hồn Phân Điện bằng đá cổ kính. Sáu viên hắc thạch xếp thành lục giác trên mặt đất bỗng bùng lên ánh kim quang rực rỡ khi bạn đặt tay lên quả cầu thủy tinh trắc nghiệm Hồn lực — ánh sáng tràn ngập cả gian điện báo hiệu Tiên Thiên Mãn Hồn Lực Cấp 10, khiến Chấp sự Tố Vân Đào đứng sững tại chỗ còn cậu thiếu niên áo vải đứng chờ kế bên khẽ nheo mắt nhìn sang.',
     },
   },
   {

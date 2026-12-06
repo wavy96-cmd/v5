@@ -7472,6 +7472,7 @@ export default function App() {
         ...(payload.apocalypseSubMode
           ? { apocalypseSubMode: payload.apocalypseSubMode }
           : {}),
+        ...(payload.douluoEra ? { douluoEra: payload.douluoEra } : {}),
       };
 
       // Build synchronized profile so NPCs, vivid profiles, blue name badges & Portrait Bank work seamlessly

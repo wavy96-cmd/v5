@@ -40,6 +40,7 @@ import type {
   CharacterPortrait,
   CharacterStateSnapshot,
   CompanionNpc,
+  DouluoEraId,
   MemoryEntry,
   MvuEquipmentLoadout,
   MvuEquipmentSlotKey,
@@ -100,6 +101,7 @@ import { EsportsProMvu } from './EsportsProMvu';
 import { HunterJujutsuMvu } from './HunterJujutsuMvu';
 import { CourtIntrigueMvu } from './CourtIntrigueMvu';
 import { ApocalypseMvu } from './ApocalypseMvu';
+import { DouluoMvu } from './DouluoMvu';
 import { ResolvedAvatarImage } from './ResolvedAvatarImage';
 import { MvuPortraitPickerModal } from './MvuPortraitPickerModal';
 import {
@@ -137,6 +139,7 @@ interface MvuPanelModalProps {
   player?: PlayerInfo;
   pokemonStarter?: PokemonStarterProfile;
   apocalypseSubMode?: ApocalypseSubMode;
+  douluoEra?: DouluoEraId;
   showbizPhone?: ShowbizPhoneState;
   portraits?: CharacterPortrait[];
   companionNpcs?: CompanionNpc[];
@@ -979,6 +982,7 @@ export function MvuPanelModal({
   player,
   pokemonStarter,
   apocalypseSubMode,
+  douluoEra,
   showbizPhone,
   portraits,
   companionNpcs,
@@ -1801,6 +1805,24 @@ export function MvuPanelModal({
         apocalypseSubMode={apocalypseSubMode}
         currentPageIndex={currentPageIndex}
         sourcePageIndex={sourcePageIndex ?? -1}
+        isLiveStream={isLiveStream}
+        onClose={onClose}
+        onInjectAction={onInjectAction}
+      />,
+      document.body,
+    );
+  }
+
+  if (flavor === 'douluo') {
+    return createPortal(
+      <DouluoMvu
+        snapshot={snapshot}
+        mcName={displayName}
+        mcAvatarData={mcAvatarData}
+        storyDateLabel={storyDateLabel}
+        douluoEra={douluoEra}
+        currentPageIndex={currentPageIndex}
+        sourcePageIndex={sourcePageIndex}
         isLiveStream={isLiveStream}
         onClose={onClose}
         onInjectAction={onInjectAction}

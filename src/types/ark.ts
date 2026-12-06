@@ -32,6 +32,8 @@ export type ApocalypseSubMode =
   | 'hardcore_survival'
   | 'hybrid_base';
 
+export type DouluoEraId = 'douluo_1' | 'douluo_2' | 'douluo_3';
+
 export type WorldLaunchMode = 'ai_opening' | 'direct_chat';
 
 export type ApiProtocol = 'openai' | 'auto' | 'gemini';
@@ -3404,6 +3406,157 @@ export interface MvuApocalypseMeta {
   headline?: string;
 }
 
+export type MvuDouluoRingColor =
+  | 'Trắng'
+  | 'Vàng'
+  | 'Tím'
+  | 'Đen'
+  | 'Đỏ'
+  | 'Cam Kim'
+  | 'Vàng Kim'
+  | 'Thần Kim';
+
+export interface MvuDouluoSoulRing {
+  index: number;
+  ageYears?: number;
+  ageLabel: string;
+  color: MvuDouluoRingColor;
+  goldStripes?: number;
+  sourceBeast?: string;
+  skillName: string;
+  skillDesc?: string;
+}
+
+export interface MvuDouluoMartialSoul {
+  name: string;
+  quality: string;
+  category?: string;
+  extremeAttribute?: string;
+  isAwakenedTrueBody?: boolean;
+  note?: string;
+  rings: MvuDouluoSoulRing[];
+}
+
+export type MvuDouluoSoulBoneSlot =
+  | 'Đầu'
+  | 'Thân mình'
+  | 'Tay trái'
+  | 'Tay phải'
+  | 'Chân trái'
+  | 'Chân phải'
+  | 'Ngoại Phụ';
+
+export interface MvuDouluoSoulBone {
+  slot: MvuDouluoSoulBoneSlot;
+  name: string;
+  ageLabel: string;
+  skillName?: string;
+  effect?: string;
+}
+
+export interface MvuDouluoDomainItem {
+  name: string;
+  kind?: string;
+  effect?: string;
+}
+
+export interface MvuDouluoBattleArmor {
+  tier: string;
+  name?: string;
+  forgeGrade?: string;
+  progress?: string;
+  effect?: string;
+}
+
+export interface MvuDouluoMecha {
+  tier: string;
+  name?: string;
+  effect?: string;
+}
+
+export interface MvuDouluoSoulTool {
+  name: string;
+  levelLabel?: string;
+  kind?: string;
+  effect?: string;
+}
+
+export interface MvuDouluoGodhood {
+  godTitle?: string;
+  godTier?: string;
+  trialName?: string;
+  trialProgress?: string;
+  divineWeapon?: string;
+  note?: string;
+}
+
+export interface MvuDouluoFactionStanding {
+  name: string;
+  standing: string;
+  score?: number;
+  role?: string;
+  note?: string;
+}
+
+export interface MvuDouluoButterflyEvent {
+  title: string;
+  divergence: string;
+  impact?: string;
+}
+
+export interface MvuDouluoMeta {
+  /** Phần hiện tại: Đấu 1 / Đấu 2 / Đấu 3 */
+  era?: DouluoEraId;
+  /** Nhãn thời đại hiển thị */
+  eraLabel?: string;
+  /** Thiên hiện tại theo nguyên tác */
+  arcTitle?: string;
+  /** Màn / phân đoạn hiện tại */
+  sceneTitle?: string;
+  /** Đấu La lịch */
+  douluoDate?: string;
+  /** Hiệu ứng Hồ Điệp (0–100) đo độ sai lệch so với nguyên tác */
+  butterflyScore?: number;
+  /** Tóm tắt sai lệch so với nguyên tác */
+  butterflySummary?: string;
+  /** Các sự kiện viết lại vĩnh viễn đã xảy ra */
+  butterflyEvents?: MvuDouluoButterflyEvent[];
+  /** Cấp bậc Hồn lực (1–150+) */
+  soulPowerRank: number;
+  /** Danh hiệu tu vi (Hồn Sĩ → Phong Hào Đấu La → Cực Hạn Đấu La → Thần Vị) */
+  rankTitle: string;
+  /** Cấp bậc chiến lực tương đương (VD: Đỉnh phong Hồn Vương · Sánh ngang Hồn Đế) */
+  equivalentTier?: string;
+  /** Cảnh giới Tinh thần lực (Linh Thông → Linh Hải → Linh Uyên → Linh Vực → Thần Nguyên) */
+  spiritualPower?: string;
+  /** Danh sách Võ Hồn (hỗ trợ Song Sinh / Tam Sinh Võ Hồn) kèm Hồn Hoàn */
+  martialSouls: MvuDouluoMartialSoul[];
+  /** Hồn Cốt 6 vị trí + Ngoại Phụ Hồn Cốt */
+  soulBones: MvuDouluoSoulBone[];
+  /** Lĩnh Vực đã lĩnh ngộ */
+  domains?: MvuDouluoDomainItem[];
+  /** Võ Hồn Dung Hợp Kỹ */
+  fusionSkills?: string[];
+  /** Hồn Linh đang khế ước (Đấu 2 / Đấu 3) */
+  soulSpirits?: string[];
+  /** Đấu Khải (1–4 chữ) */
+  battleArmor?: MvuDouluoBattleArmor;
+  /** Cơ Giáp (Trắng/Vàng/Tím/Đen/Đỏ) */
+  mecha?: MvuDouluoMecha;
+  /** Hồn Đạo Khí đang trang bị */
+  soulTools?: MvuDouluoSoulTool[];
+  /** Thần Vị & Tiến độ Cửu Khảo */
+  godhood?: MvuDouluoGodhood;
+  /** Kim Hồn Tệ */
+  goldSoulCoins?: string;
+  /** Điểm công hiến (Sử Lai Khắc / Đường Môn / Truyền Linh Tháp / Liên Bang...) */
+  contributionPoints?: string;
+  /** Danh vọng Thế lực */
+  factions?: MvuDouluoFactionStanding[];
+  /** Tin tức / cục diện Đấu La mới nhất */
+  headline?: string;
+}
+
 export interface MvuSnapshot {
   destiny: MvuDestinyProfile;
   vitals?: MvuVitals;
@@ -3433,6 +3586,8 @@ export interface MvuSnapshot {
   court?: MvuCourtMeta;
   /** Dữ liệu mở rộng dành riêng cho Hồ Sơ Mạt Thế Sinh Tồn 3 Chế Độ MVU */
   apocalypse?: MvuApocalypseMeta;
+  /** Dữ liệu mở rộng dành riêng cho Vũ Trụ Đấu La Đại Lục 3 Phần (Chuẩn Mira MVU) */
+  douluo?: MvuDouluoMeta;
   /** Ảnh chân dung hồ sơ nhân vật chính (DataURL đã nén gọn ~320x380px, URL trực tiếp, hoặc mã ảnh phiên chơi) */
   portraitImage?: string;
   /** Internal tombstones of normalized keys manually deleted by the player so history merge never resurrects them. */
@@ -3616,6 +3771,7 @@ export interface WorldInfo {
   lorebook?: WorldLorebookEntry[];
   pokemonStarter?: PokemonStarterProfile;
   apocalypseSubMode?: ApocalypseSubMode;
+  douluoEra?: DouluoEraId;
 }
 
 export interface WorldSetupNpcDraft {
@@ -3669,6 +3825,7 @@ export interface WorldSetupPayload {
   lorebook?: WorldLorebookEntry[];
   pokemonStarter?: PokemonStarterProfile;
   apocalypseSubMode?: ApocalypseSubMode;
+  douluoEra?: DouluoEraId;
 }
 
 export type MemoryEntryCategory =
