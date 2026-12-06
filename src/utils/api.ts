@@ -1710,6 +1710,9 @@ export function buildMessagesPayload(
       wInfo?.openingScenario ||
       pInfo?.role ||
       pInfo?.description ||
+      pInfo?.gender ||
+      pInfo?.age ||
+      pInfo?.initialRelationships ||
       (isShowbizWorldForPrompt && pInfo?.handle) ||
       pInfo?.personalRules ||
       pInfo?.backstory ||
@@ -1732,6 +1735,8 @@ export function buildMessagesPayload(
         : [
             pInfo?.name ? `Nhân vật chính: ${pInfo.name}` : '',
             pInfo?.pronoun ? `Xưng hô: ${pInfo.pronoun}` : '',
+            pInfo?.gender ? `Giới tính: ${pInfo.gender}` : '',
+            pInfo?.age ? `Tuổi: ${pInfo.age}` : '',
             isShowbizWorldForPrompt && pInfo?.handle
               ? `@Tag: ${pInfo.handle}`
               : '',
@@ -1751,6 +1756,150 @@ export function buildMessagesPayload(
       .join('\n');
     if (worldSetupLines.trim() !== '[THIẾT LẬP THẾ GIỚI & NHÂN VẬT KHỞI ĐẦU]') {
       msgs.push({ role: 'system', content: worldSetupLines });
+    }
+  }
+
+  // Mandatory, un-truncatable Player Character Canon, Initial Relationships & Personal/Language Rules block (EVERY turn)
+  if (!pInfo?.absentAtStart) {
+    const mcBioText = (pInfo?.backstory || '').trim();
+    const mcPersonalRulesText = (pInfo?.personalRules || '').trim();
+    const mcInitialRelationsText = (pInfo?.initialRelationships || '').trim();
+    const mcAssetsSummary = (() => {
+      const a = pInfo?.assets;
+      if (!a) return '';
+      const parts: string[] = [];
+      if (typeof a.cashUsd === 'number' && a.cashUsd > 0) {
+        parts.push(`Tiền mặt: $${Math.round(a.cashUsd).toLocaleString('en-US')}`);
+      }
+      if (Array.isArray(a.realEstate) && a.realEstate.length > 0) {
+        parts.push(
+          `Bất động sản: ${a.realEstate.map((r) => r.name).filter(Boolean).join(', ')}`,
+        );
+      }
+      if (Array.isArray(a.garage) && a.garage.length > 0) {
+        parts.push(
+          `Xe cộ: ${a.garage.map((g) => g.name).filter(Boolean).join(', ')}`,
+        );
+      }
+      if (Array.isArray(a.equipmentCatalog) && a.equipmentCatalog.length > 0) {
+        parts.push(
+          `Trang bị: ${a.equipmentCatalog.map((e) => e.name).filter(Boolean).join(', ')}`,
+        );
+      }
+      return parts.join(' | ');
+    })();
+
+    const structuredNpcRelations: string[] = [];
+    const seenRelNames = new Set<string>();
+    const addStructuredRel = (
+      name: string | undefined,
+      role: string | undefined,
+      relText: string | undefined,
+    ) => {
+      const cleanName = (name || '').trim();
+      if (!cleanName) return;
+      const key = normalizeCharacterKey(cleanName);
+      if (!key || seenRelNames.has(key)) return;
+      const cleanRole = (role || '').trim();
+      const cleanRel = (relText || '').trim();
+      if (!cleanRole && !cleanRel) return;
+      seenRelNames.add(key);
+      structuredNpcRelations.push(
+        `- ${cleanName}${cleanRole ? ` (${cleanRole})` : ''}${cleanRel ? `: ${cleanRel}` : ''}`,
+      );
+    };
+
+    if (Array.isArray(activeComp?.npcs)) {
+      for (const npc of activeComp.npcs) {
+        addStructuredRel(
+          npc.name,
+          npc.role,
+          npc.relationships || npc.desc,
+        );
+      }
+    }
+    const seededTurn0Relations = state.turns?.[0]?.mvuState?.relations;
+    if (Array.isArray(seededTurn0Relations)) {
+      for (const rel of seededTurn0Relations) {
+        addStructuredRel(
+          rel.name,
+          rel.kind,
+          [
+            rel.attitude ? `Thái độ: ${rel.attitude}` : '',
+            typeof rel.affinity === 'number'
+              ? `Thiện cảm khởi đầu: ${rel.affinity}`
+              : '',
+            rel.statusNote ? `Ghi chú: ${rel.statusNote}` : '',
+          ]
+            .filter(Boolean)
+            .join(' | '),
+        );
+      }
+    }
+
+    const mandatoryIdentityParts = [
+      pInfo?.name?.trim() ? `Họ tên / Nghệ danh: ${pInfo.name.trim()}` : '',
+      pInfo?.pronoun?.trim() ? `Xưng hô: ${pInfo.pronoun.trim()}` : '',
+      pInfo?.gender?.trim() ? `Giới tính: ${pInfo.gender.trim()}` : '',
+      pInfo?.age?.trim() ? `Tuổi: ${pInfo.age.trim()}` : '',
+      pInfo?.role?.trim() ? `Vai trò / Thân phận: ${pInfo.role.trim()}` : '',
+      isShowbizWorldForPrompt && pInfo?.handle?.trim()
+        ? `Handle / Tài khoản: ${pInfo.handle.trim()}`
+        : '',
+      pInfo?.description?.trim()
+        ? `Ngoại hình & Đặc trưng: ${pInfo.description.trim()}`
+        : '',
+      mcAssetsSummary ? `Tài sản / Nguồn lực khởi đầu: ${mcAssetsSummary}` : '',
+    ].filter(Boolean);
+
+    const hasMandatoryPlayerCanon = Boolean(
+      mcBioText ||
+        mcPersonalRulesText ||
+        mcInitialRelationsText ||
+        structuredNpcRelations.length > 0 ||
+        mandatoryIdentityParts.length > 0,
+    );
+
+    if (hasMandatoryPlayerCanon) {
+      const mandatoryPlayerBlockLines = [
+        '[PLAYER CHARACTER & CUSTOM RULES — MANDATORY]',
+        'KHỐI CANON TỐI THƯỢNG — BẮT BUỘC GHI NHỚ TOÀN VĂN Ở MỌI LƯỢT (CẤM RÚT GỌN, CẤM BỎ QUA, CẤM THAY ĐỔI TÙY TIỆN):',
+        mandatoryIdentityParts.length
+          ? `1. HỒ SƠ NHÂN VẬT CHÍNH ({{user}}):\n${mandatoryIdentityParts.map((line) => `- ${line}`).join('\n')}`
+          : '',
+        mcBioText
+          ? [
+              '2. LỊCH SỬ / TIỂU SỬ NHÂN VẬT CHÍNH (TIỀN ĐỀ CANON BẤT BIẾN):',
+              mcBioText,
+              '-> Bắt buộc coi toàn bộ tiểu sử/lịch sử này là sự thật đã xảy ra; mọi ký ức, xuất thân, kỹ năng và phản ứng của NPC liên quan phải nhất quán 100%, tuyệt đối không viết sai lệch hoặc phủ nhận quá khứ người chơi đã thiết lập.',
+            ].join('\n')
+          : '',
+        mcInitialRelationsText || structuredNpcRelations.length > 0
+          ? [
+              '3. MỐI QUAN HỆ BAN ĐẦU CỦA NHÂN VẬT CHÍNH (BẮT BUỘC GIỮ ĐÚNG TỪ LƯỢT 1 & ĐỒNG BỘ MVU `relations`):',
+              mcInitialRelationsText
+                ? `Khai báo trực tiếp của người chơi:\n${mcInitialRelationsText}`
+                : '',
+              structuredNpcRelations.length > 0
+                ? `Danh sách nhân vật / NPC liên kết khởi đầu:\n${structuredNpcRelations.join('\n')}`
+                : '',
+              '-> Mọi nhân vật có tên ở trên PHẢI giữ đúng mối quan hệ, cách xưng hô, thái độ ban đầu và ký ức chung với nhân vật chính ngay từ lượt đầu tiên; tuyệt đối không tự hạ thành người lạ hoặc xóa quan hệ đã khai báo; luôn phản ánh đồng bộ vào danh sách `relations` của MVU.',
+            ]
+              .filter(Boolean)
+              .join('\n')
+          : '',
+        mcPersonalRulesText
+          ? [
+              '4. QUY TẮC RIÊNG & QUY TẮC NGÔN NGỮ CỦA NGƯỜI CHƠI (ƯU TIÊN CAO NHẤT — BẮT BUỘC TUÂN THỦ):',
+              mcPersonalRulesText,
+              '-> Đây là mệnh lệnh trực tiếp của người chơi, có độ ưu tiên CAO HƠN các quy ước mặc định. Đặc biệt nếu có quy tắc về ngôn ngữ tiếng Anh (hội thoại tiếng Anh, lời bài hát/lyric tiếng Anh, tương tác/nhắn tin bằng tiếng Anh...), BẮT BUỘC áp dụng chính xác 100% ở mọi lượt liên quan.',
+            ].join('\n')
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
+      msgs.push({ role: 'system', content: mandatoryPlayerBlockLines });
     }
   }
 
@@ -2597,12 +2746,12 @@ export function buildMessagesPayload(
 
   const pacingLines = isLongProseMode
     ? [
-        '[CHẾ ĐỘ ĐỘ DÀI CHÍNH VĂN: TRƯỜNG THIÊN / CHI TIẾT (BẬT VIẾT DÀI — 3.000–4.000 CHỮ)]',
-        'Mục tiêu độ dài phần CHÍNH VĂN: 3.000 – 4.000 chữ tiếng Việt mỗi lượt (KHÔNG tính các thẻ hệ thống như <mvu_state> hay <lk_choices> đặt tách riêng ở cuối lượt).',
+        '[CHẾ ĐỘ ĐỘ DÀI CHÍNH VĂN: TRƯỜNG THIÊN / CHI TIẾT (3.000 – 4.000 CHỮ)]',
+        'Mục tiêu độ dài phần CHÍNH VĂN: 3.000 – 4.000 chữ mỗi lượt (KHÔNG tính các thẻ hệ thống như <UpdateVariable>, <mvu_state> hay <lk_choices> đặt tách riêng ở cuối lượt).',
         isMartialOrCultivation
-          ? 'KHÔNG bị giới hạn tinh gọn kìm lại: hãy triển khai sâu sắc nội tâm nhân vật, không khí bối cảnh, nhịp đối thoại giàu tầng nghĩa, chi tiết chiêu thức giao đấu (Thực chiêu – Hư chiêu – Giá chiêu – Nộ chiêu, đường kình, khí tức nội công/linh lực) và khai thác triệt để chất liệu, địa danh, môn phái, quy tắc từ Lorebook đang kích hoạt.'
-          : 'KHÔNG bị giới hạn tinh gọn kìm lại: hãy triển khai sâu sắc nội tâm nhân vật, không khí bối cảnh, diễn biến đa lớp, đối thoại sống động giàu sắc thái và khai thác triệt để chất liệu, bối cảnh, nhân vật từ Lorebook đang kích hoạt.',
-        'Viết liền mạch, giàu nhịp văn học (tránh lặp câu sáo rỗng hay kéo dài vô nghĩa), dẫn dắt đầy đặn trọn vẹn cảnh trước khi xuất tách riêng thẻ <mvu_state> (nếu có) và <lk_choices> ở cuối lượt.',
+          ? 'Tả kỹ bối cảnh, nội tâm nhân vật, nhịp đối thoại giàu tầng nghĩa, phản ứng cảm xúc/hình thể, chi tiết chiêu thức giao đấu (Thực chiêu – Hư chiêu – Giá chiêu – Nộ chiêu, đường kình, khí tức nội công/linh lực) và khai thác triệt để chất liệu từ Lorebook đang kích hoạt; TUYỆT ĐỐI KHÔNG lướt nhanh hay tóm tắt qua loa.'
+          : 'Tả kỹ bối cảnh, hành động, đối thoại sống động, phản ứng nhân vật và tiến triển sự kiện từng nhịp rõ ràng; khai thác triệt để chất liệu từ Lorebook đang kích hoạt; TUYỆT ĐỐI KHÔNG lướt nhanh hay tóm tắt qua loa.',
+        'Viết liền mạch, giàu nhịp văn học (tránh lặp câu sáo rỗng), hoàn tất trọn vẹn diễn biến cảnh trước khi xuất tách riêng thẻ lựa chọn và khối cập nhật biến gọn gàng ở cuối lượt.',
         state.context?.entitiesNote
           ? `Ghi chú thực thể & bối cảnh: ${state.context.entitiesNote}`
           : '',
@@ -2610,13 +2759,14 @@ export function buildMessagesPayload(
         .filter(Boolean)
         .join('\n')
     : [
-        '[CHẾ ĐỘ ĐỘ DÀI CHÍNH VĂN: MẶC ĐỊNH / GỌN NHỊP (~1.800–2.100 CHỮ)]',
-        `Mục tiêu độ dài hồi đáp: ${
-          rawTargetLength && maxRequestedWords > 0 && maxRequestedWords <= 2100
+        '[CHẾ ĐỘ ĐỘ DÀI CHÍNH VĂN: CHUẨN CHI TIẾT (3.000 – 4.000 CHỮ)]',
+        `Mục tiêu độ dài phần CHÍNH VĂN: ${
+          rawTargetLength && maxRequestedWords >= 2500
             ? rawTargetLength
-            : '1.800 – 2.100 chữ (gọn nhịp)'
-        }.`,
-        'Giữ tiết tấu nhanh, gọn ý, sắc nét hành động, đối thoại và biểu cảm — phù hợp cảnh hành động, rượt đuổi, đoạt bảo, lướt nhanh diễn biến; không kéo dài lê thê hay lặp ý để hoàn tất trọn vẹn toàn bộ cảnh cùng đầy đủ thẻ đóng cuối lượt trong DUY NHẤT 1 luồng stream (tiết kiệm quota và tránh bị proxy cắt ngang).',
+            : '3.000 – 4.000 chữ'
+        } (KHÔNG tính các thẻ hệ thống như <UpdateVariable>, <mvu_state> hay <lk_choices>).`,
+        'Tả kỹ bối cảnh, hành động, đối thoại tự nhiên, phản ứng biểu cảm/cảm xúc của từng nhân vật và tiến triển sự kiện đầy đặn; TUYỆT ĐỐI KHÔNG viết sơ sài, không lướt nhanh và không tóm tắt qua loa diễn biến cảnh.',
+        'Giữ văn phong mượt, liền mạch và hoàn tất trọn vẹn chính văn cùng đầy đủ thẻ đóng ngắn gọn ở cuối lượt.',
         state.context?.entitiesNote
           ? `Ghi chú thực thể & bối cảnh: ${state.context.entitiesNote}`
           : '',
@@ -2994,22 +3144,22 @@ export function buildMessagesPayload(
     msgs.push({ role: 'system', content: directMcOverrideBlock });
   }
 
-  // Mandatory anti-English-CoT, balanced prose length (2,200–3,000 words) & immediate Vietnamese prose directive
+  // Mandatory anti-English-CoT, rich prose length (3,000–4,000 words) & immediate prose directive
   msgs.push({
     role: 'system',
     content: [
       '[CHỈ THỊ BẮT BUỘC VỀ NHỊP XUẤT CHỮ, ĐỘ DÀI & NGÔN NGỮ]',
-      '1. Bắt đầu viết CHÍNH VĂN TIẾNG VIỆT NGAY LẬP TỨC (hoặc mở ngay thẻ <wave_mind> cực ngắn bằng tiếng Việt nếu preset đang dùng yêu cầu).',
-      '2. TUYỆT ĐỐI KHÔNG tự độc thoại, lập dàn ý, suy nghĩ hay phân tích bối cảnh bằng tiếng Anh (cấm hoàn toàn mọi đoạn tiếng Anh như "Thinking Process", "Examining the World", "Let\'s plan...", "Stage 1...", "Drafting...").',
-      '3. Nếu có sử dụng thẻ <wave_mind>...</wave_mind>, hãy viết thật NGẮN GỌN bằng tiếng Việt (tối đa 2–4 câu súc tích đúng tiếng lòng nhân vật), đóng ngay thẻ </wave_mind> rồi đi thẳng vào chính văn tiếng Việt liền mạch.',
-      '4. ĐỘ DÀI CHÍNH VĂN GỌN ĐỀU (2.200 – 3.000 CHỮ): Viết chính văn trọn vẹn, giàu nhịp cảnh và đủ chiều sâu trong khoảng 2.200 – 3.000 chữ tiếng Việt — KHÔNG kéo dài lê thê hay dồn đầu ra gần 20.000 tokens gây chậm lượt; phần thẻ biến cuối lượt (<UpdateVariable> / <mvu_state>) phải thật ngắn gọn, chỉ ghi đúng các trường thay đổi.',
+      '1. Bắt đầu viết CHÍNH VĂN NGAY LẬP TỨC (hoặc mở ngay thẻ <wave_mind> cực ngắn bằng tiếng Việt nếu preset đang dùng yêu cầu).',
+      '2. TUYỆT ĐỐI KHÔNG tự độc thoại, lập dàn ý, suy nghĩ hay phân tích bối cảnh bằng tiếng Anh (cấm hoàn toàn mọi đoạn meta tiếng Anh như "Thinking Process", "Examining the World", "Let\'s plan...", "Stage 1...", "Drafting..."). (Lưu ý: Nếu [QUY TẮC RIÊNG] của người chơi yêu cầu hội thoại, lời bài hát/lyric hoặc tương tác bằng tiếng Anh TRONG chính văn thì BẮT BUỘC tuân thủ quy tắc đó).',
+      '3. Nếu có sử dụng thẻ <wave_mind>...</wave_mind>, hãy viết thật NGẮN GỌN bằng tiếng Việt (tối đa 2–4 câu súc tích đúng tiếng lòng nhân vật), đóng ngay thẻ </wave_mind> rồi đi thẳng vào chính văn liền mạch.',
+      '4. ĐỘ DÀI CHÍNH VĂN CHUẨN CHI TIẾT (3.000 – 4.000 CHỮ): Viết chính văn đạt khoảng 3.000 – 4.000 chữ mỗi lượt — tả kỹ bối cảnh, hành động, đối thoại, phản ứng nhân vật và tiến triển sự kiện; tuyệt đối không lướt nhanh hay tóm tắt qua loa; phần thẻ biến cuối lượt (<UpdateVariable> / <mvu_state>) vẫn phải thật ngắn gọn, chỉ ghi đúng các trường thay đổi.',
     ].join('\n'),
   });
 
   // Mandatory end-of-turn <lk_choices> directive for EVERY turn (Turn 1 opening & all subsequent turns)
   const activeMcNameForChoices = activeMcNameForTurn;
 
-  // Mandatory 1-way <mvu_state> sync directive ONLY for Tiên Hiệp (Xianxia) & Kiếm Hiệp (Wuxia)
+  // Mandatory 1-way <mvu_state> / <UpdateVariable> sync directive
   const mvuEligibility = getMvuEligibility(state);
   if (mvuEligibility.eligible) {
     const prevMvuResolved =
@@ -3018,7 +3168,11 @@ export function buildMessagesPayload(
             turns: state.turns || [],
             pageIndex: turnIndex - 1,
           })
-        : { snapshot: null, sourcePageIndex: -1, isLiveStream: false };
+        : {
+            snapshot: state.turns?.[0]?.mvuState || null,
+            sourcePageIndex: state.turns?.[0]?.mvuState ? 0 : -1,
+            isLiveStream: false,
+          };
     msgs.push({
       role: 'system',
       content: buildMvuSystemPromptDirective({
@@ -3067,7 +3221,7 @@ export function buildMessagesPayload(
         : `Ở vị trí CUỐI CÙNG của toàn bộ hồi đáp (sau khi viết xong trọn vẹn chính văn${hasAttachedImages ? ', thẻ <visual_memory>' : ''}${mvuEligibility.eligible ? ', khối <mvu_state>' : ''} và khối <story_image_prompts> nếu có), BẮT BUỘC phải xuất đúng 1 cặp thẻ <lk_choices>...</lk_choices> chứa ĐÚNG 4 dòng lựa chọn hành động/lời thoại tiếp theo cho ${choicesMcRef}.`,
       'Quy tắc bắt buộc bên trong <lk_choices>:',
       `1. NGÔI THỨ BA TUYỆT ĐỐI: Cả 4 dòng PHẢI viết ở ngôi thứ ba (gọi thẳng tên ${exampleMcName} hoặc đại từ ngôi thứ ba phù hợp như anh/cô/hắn/y/nàng). TUYỆT ĐỐI KHÔNG dùng "tôi", "mình", "ta" trong phần dẫn truyện (chỉ được xuất hiện trong dấu ngoặc kép nếu là lời thoại trực tiếp).`,
-      '2. ĐÚNG 4 DÒNG — 4 SẮC THÁI theo đúng mẫu `[Nhãn] Nội dung` (mỗi dòng 1–2 câu tiếng Việt tự nhiên, bám sát cảnh vừa kết thúc):',
+      '2. ĐÚNG 4 DÒNG — 4 SẮC THÁI theo đúng mẫu `[Nhãn] Nội dung` (mỗi dòng 1–2 câu tự nhiên, bám sát cảnh vừa kết thúc):',
       '<lk_choices>',
       `[Thuận nhịp] ${exampleMcName} ... (bắt nhịp mượt mà, xử lý khéo léo hoặc đáp lời ăn ý ngay trong mạch cảnh)`,
       `[Giữ kẽ] ${exampleMcName} ... (giữ khoảng cách chừng mực, quan sát hoặc thăm dò tinh tế)`,
@@ -3086,10 +3240,36 @@ export function buildMessagesPayload(
       content: [
         '[TỐI ƯU TỐC ĐỘ KHỐI <UpdateVariable> CUỐI LƯỢT — CẤM DÀI DÒNG]',
         'Khi xuất khối <UpdateVariable> ở vị trí CUỐI CÙNG của lượt (ngay sau </lk_choices>):',
-        '1. VIẾT GỌN TUYỆT ĐỐI — JSON HỢP LỆ ĐI THẲNG VÀO BIẾN THAY ĐỔI: Chỉ xuất JSON / <JSONPatch> hợp lệ, ngắn gọn cho ĐÚNG các trường thực sự thay đổi trong lượt này; KHÔNG lặp lại các trường không đổi, KHÔNG viết <Analysis> hay giải thích dài dòng rườm rà, tránh dồn tổng đầu ra lên gần 20.000 tokens.',
+        '1. VIẾT GỌN TUYỆT ĐỐI — JSON HỢP LỆ ĐI THẲNG VÀO BIẾN THAY ĐỔI: Chỉ xuất JSON / <JSONPatch> hợp lệ, ngắn gọn cho ĐÚNG các trường thực sự thay đổi trong lượt này; KHÔNG lặp lại các trường không đổi, KHÔNG viết <Analysis> hay giải thích dài dòng rườm rà, tránh dồn tổng đầu ra quá lớn.',
         '2. ĐÓNG THẺ VÀ DỪNG NGAY: Ngay khi đóng thẻ </UpdateVariable>, kết thúc hồi đáp lập tức — tuyệt đối không viết thêm bất kỳ ký tự, bình luận hay thẻ nào phía sau </UpdateVariable>.',
       ].join('\n'),
     });
+  }
+
+  // Bottom high-priority echo for Player Personal/English Rules, Backstory & Initial Relationships (right before 4-Bar Lyric Lock)
+  if (!pInfo?.absentAtStart) {
+    const tailRules = (pInfo?.personalRules || '').trim();
+    const tailBackstory = (pInfo?.backstory || '').trim();
+    const tailRelations = (pInfo?.initialRelationships || '').trim();
+    if (tailRules || tailBackstory || tailRelations) {
+      msgs.push({
+        role: 'system',
+        content: [
+          '[NHẮC LẠI BẮT BUỘC CUỐI SYSTEM PROMPT — QUY TẮC RIÊNG, NGÔN NGỮ & CANON NHÂN VẬT CHÍNH]',
+          tailRules
+            ? `QUY TẮC RIÊNG / QUY TẮC NGÔN NGỮ BẮT BUỘC (ƯU TIÊN CAO NHẤT — TUÂN THỦ 100%):\n${tailRules}`
+            : '',
+          tailBackstory
+            ? `- Khóa tiểu sử nhân vật chính: Tuyệt đối giữ đúng tiền đề lịch sử/xuất thân của ${exampleMcName} đã khai báo ở đầu System Prompt, không sửa đổi hay phủ nhận.`
+            : '',
+          tailRelations
+            ? `- Khóa mối quan hệ nhân vật chính: Tuyệt đối giữ đúng vai vế, xưng hô, thái độ và ký ức chung với các nhân vật đã khai báo ở đầu System Prompt và giữ đồng bộ trong MVU \`relations\`.`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      });
+    }
   }
 
   // 4-BAR LYRIC PACING HARD LOCK — MUST BE AT THE VERY END OF SYSTEM PROMPT
@@ -4600,8 +4780,14 @@ export async function executeModelTurn(options: {
                   emitMerged();
                 }
                 const hasTerminalReason = isTerminalFinishReason(lastFinishReason);
+                const maybeHasCloseUpdateVar =
+                  Boolean(contentAcc) &&
+                  (contentAcc.includes('</UpdateVariable') ||
+                    contentAcc.includes('</updatevariable') ||
+                    contentAcc.includes('</UPDATEVARIABLE'));
                 const closedUpdateVar =
-                  Boolean(contentAcc) && hasCompletedUpdateVariable(getMergedRaw());
+                  maybeHasCloseUpdateVar &&
+                  hasCompletedUpdateVariable(getMergedRaw());
                 if (receivedDoneMarker || hasTerminalReason || closedUpdateVar) {
                   closeStreamImmediately();
                   break;
@@ -4625,10 +4811,16 @@ export async function executeModelTurn(options: {
                     emitMerged();
                   }
                 }
+                const maybeHasTailCloseUpdateVar =
+                  Boolean(contentAcc) &&
+                  (contentAcc.includes('</UpdateVariable') ||
+                    contentAcc.includes('</updatevariable') ||
+                    contentAcc.includes('</UPDATEVARIABLE'));
                 if (
                   receivedDoneMarker ||
                   isTerminalFinishReason(lastFinishReason) ||
-                  (Boolean(contentAcc) && hasCompletedUpdateVariable(getMergedRaw()))
+                  (maybeHasTailCloseUpdateVar &&
+                    hasCompletedUpdateVariable(getMergedRaw()))
                 ) {
                   receivedTerminalSignal = true;
                 }

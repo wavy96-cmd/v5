@@ -51,7 +51,9 @@ import type {
   PlayerInfo,
   ShowbizPhoneState,
   Turn,
+  WorldInfo,
   WorldLorebookEntry,
+  WorldSetupPayload,
 } from '../types/ark';
 import { getStoryBoundCompanionFromState } from './storage';
 import { repairTruncatedJson } from './saveParser';
@@ -9608,3 +9610,313 @@ export function buildMvuSystemPromptDirective(options: {
     '- Nếu một danh sách (techniques/inventory/relations/objectives/rumors) hiện chưa có mục nào khớp chính văn, trả về mảng rỗng [].',
   ].join('\n');
 }
+
+function parseInitialRelationshipsTextToMvu(
+  rawText?: string,
+): MvuRelationItem[] {
+  const clean = String(rawText || '').trim();
+  if (!clean) return [];
+  const lines = clean
+    .split(/\r?\n+/)
+    .map((l) => l.replace(/^\s*(?:[-*•+]|\d+[.)])\s*/, '').trim())
+    .filter(Boolean);
+  const items: MvuRelationItem[] = [];
+  for (const line of lines) {
+    const parts = line
+      .split(/\s*(?:—|–|\s-\s|\||:|·)\s*/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const name = (parts[0] || '').slice(0, 64);
+    if (!name || name.length < 2) continue;
+    const roleOrKind = parts[1] || 'Người quen';
+    const attitudeRaw = parts.slice(2).join(' · ') || parts[1] || 'Thân thiện';
+    const affinity = parseMvuAffinity(undefined, `${roleOrKind} ${attitudeRaw}`);
+    const resolvedAffinity = typeof affinity === 'number' ? affinity : 35;
+    items.push({
+      name,
+      kind: roleOrKind.slice(0, 64),
+      realm: '',
+      attitude: attitudeRaw.slice(0, 64),
+      affinity: resolvedAffinity,
+      statusNote: line.slice(0, 180),
+    });
+  }
+  return items;
+}
+
+function formatCompactAssetUsd(amount: number): string {
+  const n = Number(amount);
+  if (!Number.isFinite(n) || n <= 0) return '$0';
+  if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2).replace(/\.00$/, '')}B`;
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2).replace(/\.00$/, '')}M`;
+  return `$${Math.round(n).toLocaleString('en-US')}`;
+}
+
+function formatCompactFanNum(count: number): string {
+  const n = Number(count);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  return String(Math.round(n));
+}
+
+/**
+ * Seeds the Turn 1 MVU snapshot with 100% of user-entered Character Creation Form fields
+ * (identity, gender/age, role, assets, starting stats, and declared initial relationships)
+ * so defaults never overwrite user inputs and Turn 1 MVU starts fully hydrated.
+ */
+export function seedInitialMvuFromWorldSetup(params: {
+  flavor: MvuGenreFlavor;
+  baseSnapshot?: MvuSnapshot;
+  payload: WorldSetupPayload;
+  player: PlayerInfo;
+  world: WorldInfo;
+  startClockLabel?: string;
+}): MvuSnapshot {
+  const { flavor, baseSnapshot, payload, player, world, startClockLabel } =
+    params;
+  const mcName =
+    (player.name || payload.mc.name || baseSnapshot?.destiny?.name || '').trim() ||
+    'Nhân vật chính';
+  const genderAgeLabel = [
+    player.gender?.trim() ? player.gender.trim() : '',
+    player.age?.trim()
+      ? /^\d+$/.test(player.age.trim())
+        ? `${player.age.trim()} tuổi`
+        : player.age.trim()
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  // Collect declared initial relations from BOTH starting NPCs and MC initialRelationships textarea
+  const seededRelations: MvuRelationItem[] = [];
+  const relSeen = new Set<string>();
+  const pushRel = (item: MvuRelationItem) => {
+    const key = normalizeMvuEntityKey(item.name);
+    if (!key || relSeen.has(key)) return;
+    relSeen.add(key);
+    seededRelations.push(item);
+  };
+
+  for (const npc of payload.npcs || []) {
+    const cleanName = (npc.name || '').trim();
+    if (!cleanName) continue;
+    const relNote = (npc.relationshipToMc || '').trim();
+    const moodNote = (npc.initialMood || '').trim();
+    const parsedAff = parseMvuAffinity(
+      undefined,
+      `${relNote} ${moodNote} ${npc.personality || ''}`,
+    );
+    const affinity = typeof parsedAff === 'number' ? parsedAff : 25;
+    const attitude =
+      relNote.slice(0, 64) ||
+      moodNote.slice(0, 64) ||
+      getMvuAffinityMeta(affinity).label;
+    const statusParts = [
+      relNote ? `Quan hệ: ${relNote}` : '',
+      npc.personality ? npc.personality.slice(0, 90) : '',
+    ].filter(Boolean);
+    pushRel({
+      name: cleanName,
+      kind: (npc.role || 'NPC').trim().slice(0, 64),
+      realm: '',
+      location: (npc.initialLocation || world.name || '').trim().slice(0, 96) || undefined,
+      attitude,
+      affinity,
+      statusNote: statusParts.join(' · ').slice(0, 180) || 'Nhân vật khởi đầu',
+    });
+  }
+
+  for (const parsed of parseInitialRelationshipsTextToMvu(
+    player.initialRelationships || payload.mc.initialRelationships,
+  )) {
+    pushRel(parsed);
+  }
+
+  for (const existing of baseSnapshot?.relations || []) {
+    pushRel(existing);
+  }
+
+  const baseDestiny = baseSnapshot?.destiny;
+  const mergedDestiny: MvuDestinyProfile = {
+    ...(baseDestiny || {}),
+    name: mcName,
+    title:
+      baseDestiny?.title ||
+      (player.handle ? `${player.role || 'Nghệ sĩ'} (${player.handle})` : player.role) ||
+      '',
+    realm: baseDestiny?.realm || '',
+    aptitude: baseDestiny?.aptitude || '',
+    fortune: baseDestiny?.fortune || '',
+    location: baseDestiny?.location || world.name || '',
+    bodyStatus:
+      baseDestiny?.bodyStatus ||
+      (genderAgeLabel ? `${genderAgeLabel} · Sung mãn` : 'Sung mãn · Khởi đầu hành trình'),
+    ...(baseDestiny?.faction ? { faction: baseDestiny.faction } : {}),
+  };
+
+  const baseVitals = baseSnapshot?.vitals;
+  const assets = player.assets;
+  const cashUsd = assets?.cashUsd ?? 0;
+  const realEstateSum = (assets?.realEstate || []).reduce(
+    (sum, item) => sum + (Number(item.estimatedValueUsd) || 0),
+    0,
+  );
+  const garageSum = (assets?.garage || []).reduce(
+    (sum, item) => sum + (Number(item.estimatedValueUsd) || 0),
+    0,
+  );
+  const equipSum = (assets?.equipmentCatalog || []).reduce(
+    (sum, item) => sum + (Number(item.estimatedValueUsd) || 0),
+    0,
+  );
+  const computedNetWorth =
+    assets?.netWorthUsd && assets.netWorthUsd > 0
+      ? assets.netWorthUsd
+      : cashUsd + realEstateSum + garageSum + equipSum;
+
+  const mergedVitals: MvuVitals = {
+    hp: baseVitals?.hp || { current: 100, max: 100 },
+    ...(baseVitals?.qi ? { qi: baseVitals.qi } : {}),
+    condition: baseVitals?.condition || 'Sung mãn · Sẵn sàng',
+    currency:
+      baseVitals?.currency ||
+      (cashUsd > 0 ? formatCompactAssetUsd(cashUsd) : undefined),
+    ...(baseVitals?.reputation ? { reputation: baseVitals.reputation } : {}),
+  };
+
+  const snapshot: MvuSnapshot = {
+    ...(baseSnapshot || {}),
+    destiny: mergedDestiny,
+    vitals: mergedVitals,
+    techniques: baseSnapshot?.techniques || [],
+    inventory: baseSnapshot?.inventory || [],
+    relations: seededRelations,
+    ...(player.avatarData ? { portraitImage: player.avatarData } : {}),
+  };
+
+  if (flavor === 'showbiz') {
+    const stats = player.startingStats;
+    const ig = stats?.instaFollowers || 0;
+    const yt = stats?.youtubeSubscribers || 0;
+    const sp = stats?.spotifyMonthlyListeners || 0;
+    const totalFansEst = Math.max(ig, yt, sp);
+    const platforms: MvuShowbizFandomPlatform[] = [];
+    if (ig > 0) platforms.push({ platform: 'Instagram', countLabel: formatCompactFanNum(ig) });
+    if (yt > 0) platforms.push({ platform: 'YouTube', countLabel: `${formatCompactFanNum(yt)} Sub` });
+    if (sp > 0) platforms.push({ platform: 'Spotify', countLabel: `${formatCompactFanNum(sp)} ML` });
+
+    const showbizAssets: MvuShowbizAssetItem[] = [
+      ...(assets?.realEstate || []).map((r) => ({
+        name: r.name,
+        category: 'real_estate' as MvuShowbizAssetCategory,
+        valuation: formatCompactAssetUsd(r.estimatedValueUsd),
+        location: r.location || r.city,
+        note: r.note,
+      })),
+      ...(assets?.garage || []).map((v) => ({
+        name: v.name,
+        category: 'vehicles' as MvuShowbizAssetCategory,
+        valuation: formatCompactAssetUsd(v.estimatedValueUsd),
+        location: v.brand,
+        note: v.note,
+      })),
+      ...(assets?.equipmentCatalog || []).map((e) => ({
+        name: e.name,
+        category: 'equity' as MvuShowbizAssetCategory,
+        valuation: formatCompactAssetUsd(e.estimatedValueUsd),
+        note: e.note,
+      })),
+    ];
+
+    const fameTierLabels: Record<string, string> = {
+      rookie: 'Tân binh',
+      rising: 'Đang lên',
+      established: 'Nghệ sĩ có tên tuổi',
+      star: 'Sao hạng A',
+      superstar: 'Đỉnh lưu / Biểu tượng Toàn cầu',
+    };
+    const starTier =
+      (stats?.fameTier && fameTierLabels[stats.fameTier]) || 'Nghệ sĩ Độc lập';
+
+    snapshot.showbiz = {
+      ...(baseSnapshot?.showbiz || {}),
+      storyDate: startClockLabel || baseSnapshot?.showbiz?.storyDate,
+      stageName: mcName,
+      roles: player.role
+        ? player.role
+            .split(/[·,/|]+/)
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 4)
+        : undefined,
+      starTier,
+      cashLabel: cashUsd > 0 ? formatCompactAssetUsd(cashUsd) : baseSnapshot?.showbiz?.cashLabel,
+      netWorthLabel:
+        computedNetWorth > 0
+          ? formatCompactAssetUsd(computedNetWorth)
+          : baseSnapshot?.showbiz?.netWorthLabel,
+      fansLabel:
+        totalFansEst > 0
+          ? `${formatCompactFanNum(totalFansEst)} Fan`
+          : baseSnapshot?.showbiz?.fansLabel,
+      inspiration: baseSnapshot?.showbiz?.inspiration || {
+        current: 90,
+        max: 100,
+        label: 'Cảm hứng dồi dào',
+      },
+      heat: baseSnapshot?.showbiz?.heat || {
+        current: totalFansEst >= 1_000_000 ? 75 : totalFansEst >= 100_000 ? 52 : 25,
+        max: 100,
+        label: 'Đang gây chú ý',
+      },
+      ...(showbizAssets.length > 0 ? { assets: showbizAssets } : {}),
+      ...(stats?.startingTrackTitle?.trim()
+        ? {
+            releases: [
+              {
+                title: stats.startingTrackTitle.trim(),
+                kind: 'Single',
+                note: 'Tác phẩm khởi đầu từ hồ sơ nhân vật',
+              },
+            ],
+          }
+        : {}),
+      ...(platforms.length > 0
+        ? {
+            fandom: {
+              totalFansLabel: `${formatCompactFanNum(totalFansEst)} Fan`,
+              platforms,
+            },
+          }
+        : {}),
+    };
+  } else if (flavor === 'pokemon' && payload.pokemonStarter && !snapshot.pokemon) {
+    snapshot.pokemon = buildStarterPokemonMetaFromProfile(payload.pokemonStarter);
+  }
+
+  // Sync user-declared initial relations into specialized world ledgers if present
+  if (flavor === 'dong_kinh' && snapshot.dongKinh && seededRelations.length > 0) {
+    const existingKeys = new Set(
+      (snapshot.dongKinh.relations || []).map((r) => normalizeMvuEntityKey(r.name)),
+    );
+    const extraDongKinhRels = seededRelations
+      .filter((r) => !existingKeys.has(normalizeMvuEntityKey(r.name)))
+      .map((r) => ({
+        name: r.name,
+        title: r.kind || 'Người quen',
+        affinity: Math.max(0, Math.min(100, r.affinity ?? 50)),
+        recentNote: r.statusNote || r.attitude || 'Quan hệ khởi đầu',
+      }));
+    if (extraDongKinhRels.length > 0) {
+      snapshot.dongKinh = {
+        ...snapshot.dongKinh,
+        relations: [...extraDongKinhRels, ...(snapshot.dongKinh.relations || [])],
+      };
+    }
+  }
+
+  return snapshot;
+}
+

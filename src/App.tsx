@@ -144,6 +144,7 @@ import {
   mergeMvuSnapshotPreservingHistory,
   resolveMvuSnapshotForPage,
   sanitizeTurnsMvuSnapshots,
+  seedInitialMvuFromWorldSetup,
   type ShowbizTurnsSanitizeContext,
 } from './utils/mvuState';
 import {
@@ -7640,6 +7641,8 @@ export default function App() {
       const nextPlayer: PlayerInfo = {
         name: payload.mc.name,
         pronoun: payload.mc.pronoun,
+        ...(payload.mc.gender ? { gender: payload.mc.gender } : {}),
+        ...(payload.mc.age ? { age: payload.mc.age } : {}),
         ...(payload.mc.handle ? { handle: payload.mc.handle } : {}),
         role: payload.mc.role || undefined,
         description: payload.mc.description || undefined,
@@ -7647,6 +7650,9 @@ export default function App() {
           ? { personalRules: payload.mc.personalRules }
           : {}),
         ...(payload.mc.backstory ? { backstory: payload.mc.backstory } : {}),
+        ...(payload.mc.initialRelationships
+          ? { initialRelationships: payload.mc.initialRelationships }
+          : {}),
         ...(payload.mc.avatarData ? { avatarData: payload.mc.avatarData } : {}),
         ...(payload.mc.region || payload.region
           ? { region: payload.mc.region || payload.region }
@@ -7708,9 +7714,9 @@ export default function App() {
           roleType: 'custom',
           canonMcName: '',
           originRole: payload.mc.role,
-          canonMcRelation: '',
-          gender: '',
-          age: '',
+          canonMcRelation: payload.mc.initialRelationships || '',
+          gender: payload.mc.gender || '',
+          age: payload.mc.age || '',
           personality: payload.mc.description,
           appearance: payload.mc.description,
         },
@@ -7720,14 +7726,18 @@ export default function App() {
           id: n.id || `npc_${nowTs}_${idx}`,
           name: n.name,
           role: n.role || 'NPC',
-          desc: [n.personality, n.appearance].filter(Boolean).join(' · '),
+          desc: [n.relationshipToMc, n.personality, n.appearance]
+            .filter(Boolean)
+            .join(' · '),
           personality: n.personality || undefined,
           appearance: n.appearance || undefined,
+          relationships: n.relationshipToMc?.trim() || undefined,
           currentLocation: n.initialLocation?.trim() || undefined,
           privateSecret: n.privateSecret?.trim() || undefined,
           profileManual: Boolean(
             n.personality ||
               n.appearance ||
+              n.relationshipToMc?.trim() ||
               n.initialLocation?.trim() ||
               n.privateSecret?.trim(),
           ),
@@ -7789,6 +7799,31 @@ export default function App() {
           category: 'detail',
           pinned: true,
           updatedAt: nowTs + 2,
+        });
+      }
+      const initialRelSummaryLines = [
+        ...payload.npcs
+          .filter((n) => n.name?.trim() && (n.relationshipToMc?.trim() || n.role?.trim()))
+          .map(
+            (n) =>
+              `${n.name.trim()} (${n.role || 'NPC'}): ${n.relationshipToMc?.trim() || n.initialMood || 'Nhân vật khởi đầu'}`,
+          ),
+        ...(payload.mc.initialRelationships?.trim()
+          ? payload.mc.initialRelationships
+              .trim()
+              .split(/\r?\n+/)
+              .map((l) => l.trim())
+              .filter(Boolean)
+          : []),
+      ];
+      if (!payload.mc.absentAtStart && initialRelSummaryLines.length > 0) {
+        seededEntries.push({
+          id: `mem_mc_initial_relations_${nowTs}`,
+          title: `Mối quan hệ khởi đầu của ${payload.mc.name || 'Nhân vật chính'}`,
+          content: initialRelSummaryLines.join('\n'),
+          category: 'relationship',
+          pinned: true,
+          updatedAt: nowTs + 3,
         });
       }
 
@@ -7943,11 +7978,29 @@ export default function App() {
               payload.cyberpunkProfile?.alias || payload.mc.name || 'V',
             )
           : undefined;
-      const initialTurnMvu =
+      const rawBaseTurnMvu =
         defaultDongKinhMvu ||
         defaultApocalypseMvu ||
         defaultDifferentLifeMvu ||
         defaultCyberpunkMvu;
+      const setupMvuEligibility = getMvuEligibility({
+        world: nextWorld,
+        player: nextPlayer,
+        memory: nextMemory,
+        companions: [syncedCompanion],
+        activeCompanionId: syncedCompanion.id,
+        activeStoryCompanionId: syncedCompanion.id,
+      } as ArkState);
+      const initialTurnMvu = setupMvuEligibility.eligible
+        ? seedInitialMvuFromWorldSetup({
+            flavor: setupMvuEligibility.flavor,
+            baseSnapshot: rawBaseTurnMvu,
+            payload,
+            player: nextPlayer,
+            world: nextWorld,
+            startClockLabel: formattedStartClock.compactLabel,
+          })
+        : rawBaseTurnMvu;
 
       let initialTurns: Turn[] = [];
       if (usedDongKinhBuiltInOpening) {
@@ -7958,7 +8011,7 @@ export default function App() {
             assistant: DONG_KINH_DEFAULT_FIRST_MES,
             createdAt: nowTs,
             storyClockSnapshot: 'Năm Tuyên Hòa thứ sáu · Ngày 15 tháng Hai · Canh năm',
-            mvuState: defaultDongKinhMvu,
+            mvuState: initialTurnMvu || defaultDongKinhMvu,
           },
         ];
       } else if (wantAiOpening) {

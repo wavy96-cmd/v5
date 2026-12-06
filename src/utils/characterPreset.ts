@@ -548,6 +548,11 @@ function normalizeNpcDraftsForPreset(raw: unknown): WorldSetupNpcDraft[] {
       ...(typeof rec.initialLocation === 'string' && rec.initialLocation.trim()
         ? { initialLocation: rec.initialLocation.trim().slice(0, 96) }
         : {}),
+      ...(typeof rec.relationshipToMc === 'string' && rec.relationshipToMc.trim()
+        ? { relationshipToMc: rec.relationshipToMc.trim().slice(0, 220) }
+        : typeof rec.relationships === 'string' && rec.relationships.trim()
+          ? { relationshipToMc: rec.relationships.trim().slice(0, 220) }
+          : {}),
       ...(typeof rec.initialMood === 'string' && rec.initialMood.trim()
         ? { initialMood: rec.initialMood.trim().slice(0, 64) }
         : {}),
@@ -563,11 +568,14 @@ function normalizeNpcDraftsForPreset(raw: unknown): WorldSetupNpcDraft[] {
 export async function buildCharacterPresetFile(params: {
   name: string;
   pronoun: string;
+  gender?: string;
+  age?: string;
   handle?: string;
   role?: string;
   description?: string;
   personalRules?: string;
   backstory?: string;
+  initialRelationships?: string;
   absentAtStart?: boolean;
   avatarData?: string;
   region?: ShowbizRegionId;
@@ -594,6 +602,12 @@ export async function buildCharacterPresetFile(params: {
     character: {
       name: params.name.trim().slice(0, 64),
       pronoun: params.pronoun.trim().slice(0, 36),
+      ...(params.gender?.trim()
+        ? { gender: params.gender.trim().slice(0, 32) }
+        : {}),
+      ...(params.age?.trim()
+        ? { age: params.age.trim().slice(0, 32) }
+        : {}),
       ...(normalizeCharacterHandle(params.handle)
         ? { handle: normalizeCharacterHandle(params.handle) }
         : {}),
@@ -608,6 +622,13 @@ export async function buildCharacterPresetFile(params: {
         : {}),
       ...(params.backstory?.trim()
         ? { backstory: params.backstory.trim().slice(0, 4000) }
+        : {}),
+      ...(params.initialRelationships?.trim()
+        ? {
+            initialRelationships: params.initialRelationships
+              .trim()
+              .slice(0, 2400),
+          }
         : {}),
       ...(params.absentAtStart ? { absentAtStart: true } : {}),
       ...(safeAvatar ? { avatarData: safeAvatar } : {}),
@@ -738,6 +759,12 @@ export function parseAndValidateCharacterPresetJson(
     typeof charRaw.pronoun === 'string'
       ? charRaw.pronoun.trim().slice(0, 36)
       : '';
+  const gender =
+    typeof charRaw.gender === 'string' ? charRaw.gender.trim().slice(0, 32) : '';
+  const age =
+    typeof charRaw.age === 'string' || typeof charRaw.age === 'number'
+      ? String(charRaw.age).trim().slice(0, 32)
+      : '';
   const handle = normalizeCharacterHandle(charRaw.handle);
   const role =
     typeof charRaw.role === 'string' ? charRaw.role.trim().slice(0, 140) : '';
@@ -752,6 +779,10 @@ export function parseAndValidateCharacterPresetJson(
   const backstory =
     typeof charRaw.backstory === 'string'
       ? charRaw.backstory.trim().slice(0, 4000)
+      : '';
+  const initialRelationships =
+    typeof charRaw.initialRelationships === 'string'
+      ? charRaw.initialRelationships.trim().slice(0, 2400)
       : '';
   const absentAtStart = Boolean(charRaw.absentAtStart);
   const avatarData = isSafeCharacterAvatarUrl(charRaw.avatarData)
@@ -829,11 +860,14 @@ export function parseAndValidateCharacterPresetJson(
     character: {
       name,
       pronoun,
+      ...(gender ? { gender } : {}),
+      ...(age ? { age } : {}),
       ...(handle ? { handle } : {}),
       ...(role ? { role } : {}),
       ...(description ? { description } : {}),
       ...(personalRules ? { personalRules } : {}),
       ...(backstory ? { backstory } : {}),
+      ...(initialRelationships ? { initialRelationships } : {}),
       ...(absentAtStart ? { absentAtStart: true } : {}),
       ...(avatarData ? { avatarData } : {}),
       ...(parsedRegion ? { region: parsedRegion } : {}),
@@ -910,6 +944,15 @@ export function formatCharacterPersonalRulesAndAssetsNote(
       }
     }
   }
+  if (player.gender?.trim() || player.age?.trim()) {
+    const bioBits = [
+      player.gender?.trim() ? `Giới tính: ${player.gender.trim()}` : '',
+      player.age?.trim() ? `Tuổi: ${player.age.trim()}` : '',
+    ].filter(Boolean);
+    if (bioBits.length > 0) {
+      lines.push(bioBits.join(' · '));
+    }
+  }
   if (player.personalRules?.trim()) {
     lines.push(
       `Quy tắc riêng & ngôn ngữ nhân vật: ${player.personalRules.trim()}`,
@@ -918,6 +961,11 @@ export function formatCharacterPersonalRulesAndAssetsNote(
   if (player.backstory?.trim()) {
     lines.push(
       `Lịch sử cuộc đời & Mối quan hệ tiền truyện (Backstory · Hội bạn · Đối thủ · Cơ ngơi):\n${player.backstory.trim()}`,
+    );
+  }
+  if (player.initialRelationships?.trim()) {
+    lines.push(
+      `Mối quan hệ ban đầu của nhân vật chính:\n${player.initialRelationships.trim()}`,
     );
   }
   if (includeShowbizFields && player.assets) {

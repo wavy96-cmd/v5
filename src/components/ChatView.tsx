@@ -2989,9 +2989,10 @@ export const ChatView = memo(function ChatView({
     isGenerating && streamingTurnIndex === safePage;
 
   const embeddedLkSuggestions = useMemo<TurnSuggestionItem[]>(() => {
-    const parsed = isStreamingCurrentPage
-      ? extractLkChoicesFromText(streamingText || '', { requireClosed: true })
-      : currentTurn?.lkChoices && currentTurn.lkChoices.length > 0
+    // Do NOT parse <lk_choices> on every SSE streaming tick — only parse once the turn settles.
+    if (isStreamingCurrentPage) return [];
+    const parsed =
+      currentTurn?.lkChoices && currentTurn.lkChoices.length > 0
         ? currentTurn.lkChoices
         : (() => {
             const fromRaw = extractLkChoicesFromText(
@@ -3028,7 +3029,6 @@ export const ChatView = memo(function ChatView({
     }));
   }, [
     isStreamingCurrentPage,
-    streamingText,
     currentTurn?.lkChoices,
     currentTurn?.rawAssistant,
     currentTurn?.assistant,
@@ -3167,11 +3167,18 @@ export const ChatView = memo(function ChatView({
         needsTechniqueQualityRepair: false,
       };
     }
+    // Never parse <UpdateVariable>/<JSONPatch>/<mvu_state> on every streamingText chunk:
+    // while streaming, display the latest settled MVU snapshot (Turn 1 seeded state or previous turn)
+    // and only parse the new turn's MVU block once streaming completes.
+    const settledPageIndex =
+      isStreamingCurrentPage && !turns[safePage]?.mvuState && safePage > 0
+        ? safePage - 1
+        : safePage;
     const base = resolveMvuSnapshotForPage({
       turns,
-      pageIndex: safePage,
-      isStreamingCurrentPage,
-      streamingText,
+      pageIndex: settledPageIndex,
+      isStreamingCurrentPage: false,
+      streamingText: '',
     });
     if (!base.snapshot) {
       return {
@@ -3203,7 +3210,7 @@ export const ChatView = memo(function ChatView({
       base.sourcePageIndex >= 0 &&
       base.sourcePageIndex < turns.length
         ? turns[base.sourcePageIndex]?.assistant
-        : turns[safePage]?.assistant;
+        : turns[settledPageIndex]?.assistant;
     const invSanitized = sanitizeMvuSnapshotInventory(
       reconciled.snapshot,
       sourceTurnText,
@@ -3220,7 +3227,6 @@ export const ChatView = memo(function ChatView({
     turns,
     safePage,
     isStreamingCurrentPage,
-    streamingText,
   ]);
 
   useEffect(() => {

@@ -268,6 +268,8 @@ export function WorldSetupView({
   const [mcAbsentAtStart, setMcAbsentAtStart] = useState(false);
   const [mcName, setMcName] = useState(state.player?.name || '');
   const [mcPronoun, setMcPronoun] = useState(state.player?.pronoun || '');
+  const [mcGender, setMcGender] = useState(state.player?.gender || '');
+  const [mcAge, setMcAge] = useState(state.player?.age || '');
   const [mcHandle, setMcHandle] = useState(
     isInitialShowbiz ? state.player?.handle || '' : '',
   );
@@ -279,6 +281,9 @@ export function WorldSetupView({
     state.player?.personalRules || '',
   );
   const [mcBackstory, setMcBackstory] = useState(state.player?.backstory || '');
+  const [mcInitialRelationships, setMcInitialRelationships] = useState(
+    state.player?.initialRelationships || '',
+  );
   const [mcAvatarData, setMcAvatarData] = useState(
     state.player?.avatarData || '',
   );
@@ -303,6 +308,9 @@ export function WorldSetupView({
   const charPresetFileInputRef = useRef<HTMLInputElement | null>(null);
   const mcAvatarFileInputRef = useRef<HTMLInputElement | null>(null);
   const mcAvatarPickedInSessionRef = useRef(false);
+  const mcPersonalRulesTouchedRef = useRef(false);
+  const mcBackstoryTouchedRef = useRef(false);
+  const mcRelationsTouchedRef = useRef(false);
 
   // Starting NPCs
   const [npcs, setNpcs] = useState<WorldSetupNpcDraft[]>([]);
@@ -311,6 +319,7 @@ export function WorldSetupView({
   const [editingNpcId, setEditingNpcId] = useState<string | null>(null);
   const [npcNameDraft, setNpcNameDraft] = useState('');
   const [npcRoleDraft, setNpcRoleDraft] = useState('');
+  const [npcRelationshipDraft, setNpcRelationshipDraft] = useState('');
   const [npcPersonalityDraft, setNpcPersonalityDraft] = useState('');
   const [npcAppearanceDraft, setNpcAppearanceDraft] = useState('');
   const [npcLocationDraft, setNpcLocationDraft] = useState('');
@@ -511,7 +520,14 @@ export function WorldSetupView({
   const clearStaleCharacterFieldsOnContextSwitch = (opts?: {
     forceClearAvatar?: boolean;
   }) => {
-    setMcPersonalRules('');
+    const carriedRules = (state.player?.personalRules || '').trim();
+    if (
+      !mcPersonalRulesTouchedRef.current &&
+      carriedRules &&
+      mcPersonalRules.trim() === carriedRules
+    ) {
+      setMcPersonalRules('');
+    }
     if (
       opts?.forceClearAvatar ||
       !mcAvatarPickedInSessionRef.current ||
@@ -521,8 +537,20 @@ export function WorldSetupView({
       mcAvatarPickedInSessionRef.current = false;
     }
     const carriedBackstory = (state.player?.backstory || '').trim();
-    if (carriedBackstory && mcBackstory.trim() === carriedBackstory) {
+    if (
+      !mcBackstoryTouchedRef.current &&
+      carriedBackstory &&
+      mcBackstory.trim() === carriedBackstory
+    ) {
       setMcBackstory('');
+    }
+    const carriedRelations = (state.player?.initialRelationships || '').trim();
+    if (
+      !mcRelationsTouchedRef.current &&
+      carriedRelations &&
+      mcInitialRelationships.trim() === carriedRelations
+    ) {
+      setMcInitialRelationships('');
     }
   };
 
@@ -823,6 +851,7 @@ export function WorldSetupView({
     setEditingNpcId(null);
     setNpcNameDraft('');
     setNpcRoleDraft('');
+    setNpcRelationshipDraft('');
     setNpcPersonalityDraft('');
     setNpcAppearanceDraft('');
     setNpcLocationDraft('');
@@ -840,6 +869,9 @@ export function WorldSetupView({
       id: editingNpcId || `setup_npc_${Date.now()}`,
       name: cleanName,
       role: npcRoleDraft.trim() || 'NPC',
+      ...(npcRelationshipDraft.trim()
+        ? { relationshipToMc: npcRelationshipDraft.trim() }
+        : {}),
       personality: npcPersonalityDraft.trim(),
       appearance: npcAppearanceDraft.trim(),
       initialLocation: npcLocationDraft.trim(),
@@ -861,6 +893,7 @@ export function WorldSetupView({
     setEditingNpcId(npc.id);
     setNpcNameDraft(npc.name);
     setNpcRoleDraft(npc.role);
+    setNpcRelationshipDraft(npc.relationshipToMc || '');
     setNpcPersonalityDraft(npc.personality);
     setNpcAppearanceDraft(npc.appearance);
     setNpcLocationDraft(npc.initialLocation || '');
@@ -895,11 +928,17 @@ export function WorldSetupView({
     setMcAbsentAtStart(false);
     setMcName('');
     setMcPronoun('');
+    setMcGender('');
+    setMcAge('');
     setMcHandle('');
     setMcRole('');
     setMcDescription('');
     setMcPersonalRules('');
     setMcBackstory('');
+    setMcInitialRelationships('');
+    mcPersonalRulesTouchedRef.current = false;
+    mcBackstoryTouchedRef.current = false;
+    mcRelationsTouchedRef.current = false;
     setMcAvatarData('');
     mcAvatarPickedInSessionRef.current = false;
     setMcRegion(undefined);
@@ -933,11 +972,14 @@ export function WorldSetupView({
       const preset = await buildCharacterPresetFile({
         name: mcName,
         pronoun: mcPronoun,
+        gender: mcGender,
+        age: mcAge,
         handle: includeShowbizForExport ? mcHandle : '',
         role: mcRole,
         description: mcDescription,
         personalRules: mcPersonalRules,
         backstory: mcBackstory,
+        initialRelationships: mcInitialRelationships,
         absentAtStart: mcAbsentAtStart,
         avatarData: mcAvatarData,
         region: includeShowbizForExport ? mcRegion : undefined,
@@ -1004,11 +1046,17 @@ export function WorldSetupView({
       setMcAbsentAtStart(Boolean(character.absentAtStart));
       setMcName(character.name || '');
       setMcPronoun(character.pronoun || '');
+      setMcGender(character.gender || '');
+      setMcAge(character.age || '');
       setMcHandle(character.handle || '');
       setMcRole(character.role || '');
       setMcDescription(character.description || '');
       setMcPersonalRules(character.personalRules || '');
       setMcBackstory(character.backstory || '');
+      setMcInitialRelationships(character.initialRelationships || '');
+      mcPersonalRulesTouchedRef.current = Boolean(character.personalRules?.trim());
+      mcBackstoryTouchedRef.current = Boolean(character.backstory?.trim());
+      mcRelationsTouchedRef.current = Boolean(character.initialRelationships?.trim());
       setMcAvatarData(safeAvatar || '');
       mcAvatarPickedInSessionRef.current = Boolean(safeAvatar);
       setMcRegion(character.region || parsed.preset.meta?.region);
@@ -1123,18 +1171,47 @@ export function WorldSetupView({
         ? `Buổi sáng nắng trong tại ${pokemonStarter.startingCity} (${pokemonStarter.regionName}). ${mcName.trim() || 'Bạn'} (${pokemonStarter.ageStage}, xuất thân ${pokemonStarter.familyBackground}, định hướng ${pokemonStarter.careerPath}) kiểm tra chiếc Máy Pokédex Rotom vừa đồng bộ Thẻ Liên Đoàn, bên cạnh là cộng sự ${pokemonStarter.starterNickname ? `${pokemonStarter.starterNickname} (${pokemonStarter.starterSpecies})` : pokemonStarter.starterSpecies} ở cấp độ Lv. ${starterLv} ${starterLv >= 30 ? 'dày dạn kinh nghiệm chiến đấu, phong thái tự tin sẵn sàng cho các thử thách lớn' : starterLv >= 16 ? 'đã qua rèn luyện thực chiến vững vàng' : 'đang hào hứng chờ bước vào hành trình mới'}.`
         : openingScenario.trim();
 
+    // Never allow default sub-form placeholders to overwrite explicit user inputs in MC fields
+    const pickUserOverDefault = (
+      subValue: string,
+      defaultValue: string,
+      mcValue: string,
+    ): string => {
+      const s = subValue.trim();
+      const d = defaultValue.trim();
+      const m = mcValue.trim();
+      if (s && s !== d) return s;
+      if (m) return m;
+      return s || d;
+    };
+
+    const parsedMcAgeNum = Number(mcAge.trim().replace(/[^\d]/g, ''));
     const normalizedApocalypseProfile: ApocalypseCharacterProfile | undefined =
       genre === 'apocalypse'
         ? {
             ...apocalypseProfile,
-            name:
-              apocalypseProfile.name.trim() ||
-              mcName.trim() ||
+            name: pickUserOverDefault(
+              apocalypseProfile.name,
               DEFAULT_APOCALYPSE_PROFILE.name,
-            occupation:
-              apocalypseProfile.occupation.trim() ||
-              mcRole.trim() ||
+              mcName,
+            ),
+            gender:
+              apocalypseProfile.gender !== DEFAULT_APOCALYPSE_PROFILE.gender
+                ? apocalypseProfile.gender
+                : mcGender.trim() === 'Nữ' || mcGender.trim() === 'Nam' || mcGender.trim() === 'Khác'
+                  ? (mcGender.trim() as ApocalypseCharacterProfile['gender'])
+                  : apocalypseProfile.gender,
+            age:
+              apocalypseProfile.age !== DEFAULT_APOCALYPSE_PROFILE.age
+                ? apocalypseProfile.age
+                : Number.isFinite(parsedMcAgeNum) && parsedMcAgeNum >= 10 && parsedMcAgeNum <= 99
+                  ? parsedMcAgeNum
+                  : apocalypseProfile.age,
+            occupation: pickUserOverDefault(
+              apocalypseProfile.occupation,
               DEFAULT_APOCALYPSE_PROFILE.occupation,
+              mcRole,
+            ),
             goldenFinger:
               apocalypseProfile.familyTier === 'top'
                 ? 'Không'
@@ -1148,17 +1225,25 @@ export function WorldSetupView({
       genre === 'different_life'
         ? {
             ...differentLifeProfile,
-            fullName:
-              differentLifeProfile.fullName.trim() ||
-              mcName.trim() ||
+            fullName: pickUserOverDefault(
+              differentLifeProfile.fullName,
               DEFAULT_DIFFERENT_LIFE_PROFILE.fullName,
+              mcName,
+            ),
+            gender:
+              differentLifeProfile.gender !== DEFAULT_DIFFERENT_LIFE_PROFILE.gender
+                ? differentLifeProfile.gender
+                : mcGender.trim() === 'Nữ' || mcGender.trim() === 'Nam' || mcGender.trim() === 'Khác'
+                  ? (mcGender.trim() as DifferentLifeProfile['gender'])
+                  : differentLifeProfile.gender,
             schoolOrCompany:
               differentLifeProfile.schoolOrCompany.trim() ||
               DEFAULT_DIFFERENT_LIFE_PROFILE.schoolOrCompany,
-            majorOrRole:
-              differentLifeProfile.majorOrRole.trim() ||
-              mcRole.trim() ||
+            majorOrRole: pickUserOverDefault(
+              differentLifeProfile.majorOrRole,
               DEFAULT_DIFFERENT_LIFE_PROFILE.majorOrRole,
+              mcRole,
+            ),
           }
         : undefined;
 
@@ -1166,10 +1251,17 @@ export function WorldSetupView({
       genre === 'scifi'
         ? {
             ...cyberpunkProfile,
-            alias:
-              cyberpunkProfile.alias.trim() ||
-              mcName.trim() ||
+            alias: pickUserOverDefault(
+              cyberpunkProfile.alias,
               DEFAULT_CYBERPUNK_PROFILE.alias,
+              mcName,
+            ),
+            gender:
+              cyberpunkProfile.gender !== DEFAULT_CYBERPUNK_PROFILE.gender
+                ? cyberpunkProfile.gender
+                : mcGender.trim() === 'Nữ' || mcGender.trim() === 'Nam' || mcGender.trim() === 'Phi nhị nguyên'
+                  ? (mcGender.trim() as CyberpunkProfile['gender'])
+                  : cyberpunkProfile.gender,
           }
         : undefined;
 
@@ -1181,28 +1273,42 @@ export function WorldSetupView({
           : genre === 'apocalypse' && normalizedApocalypseProfile
             ? normalizedApocalypseProfile.name
             : mcName.trim();
+    const effectiveMcGender =
+      mcGender.trim() ||
+      (genre === 'different_life' && normalizedDifferentLifeProfile
+        ? normalizedDifferentLifeProfile.gender
+        : genre === 'scifi' && normalizedCyberpunkProfile
+          ? normalizedCyberpunkProfile.gender
+          : genre === 'apocalypse' && normalizedApocalypseProfile
+            ? normalizedApocalypseProfile.gender
+            : '');
+    const effectiveMcAge =
+      mcAge.trim() ||
+      (genre === 'apocalypse' && normalizedApocalypseProfile
+        ? String(normalizedApocalypseProfile.age)
+        : '');
     const effectiveMcRole =
       genre === 'different_life' && normalizedDifferentLifeProfile
         ? `${normalizedDifferentLifeProfile.lifeStage} · ${normalizedDifferentLifeProfile.majorOrRole}`
         : genre === 'scifi' && normalizedCyberpunkProfile
-          ? `${normalizedCyberpunkProfile.originLabel} · ${normalizedCyberpunkProfile.districtTier}`
+          ? mcRole.trim()
+            ? `${mcRole.trim()} · ${normalizedCyberpunkProfile.originLabel} (${normalizedCyberpunkProfile.districtTier})`
+            : `${normalizedCyberpunkProfile.originLabel} · ${normalizedCyberpunkProfile.districtTier}`
           : genre === 'apocalypse' && normalizedApocalypseProfile
             ? normalizedApocalypseProfile.occupation
             : pokemonAutoRole;
-    const effectiveMcDesc =
-      genre === 'different_life' &&
-      normalizedDifferentLifeProfile &&
-      !mcDescription.trim()
+    const subFormMetaDesc =
+      genre === 'different_life' && normalizedDifferentLifeProfile
         ? `${normalizedDifferentLifeProfile.gender}, sinh ${normalizedDifferentLifeProfile.birthDate} (${normalizedDifferentLifeProfile.hometown}) · ${normalizedDifferentLifeProfile.schoolOrCompany} (${normalizedDifferentLifeProfile.gradeOrRank}) · Ngoại hình: ${normalizedDifferentLifeProfile.appearance} · Kinh tế: ${normalizedDifferentLifeProfile.familyEconomy}`
-        : genre === 'scifi' &&
-            normalizedCyberpunkProfile &&
-            !mcDescription.trim()
+        : genre === 'scifi' && normalizedCyberpunkProfile
           ? `${normalizedCyberpunkProfile.gender} · Xuất thân: ${normalizedCyberpunkProfile.originLabel} · Tầng: ${normalizedCyberpunkProfile.districtTier} · Cấy ghép khởi đầu: ${normalizedCyberpunkProfile.starterCyberwareName} · ${normalizedCyberpunkProfile.appearance}`
-          : genre === 'apocalypse' &&
-              normalizedApocalypseProfile &&
-              !mcDescription.trim()
+          : genre === 'apocalypse' && normalizedApocalypseProfile
             ? `${normalizedApocalypseProfile.gender}, ${normalizedApocalypseProfile.age} tuổi · Gia cảnh: ${normalizedApocalypseProfile.familyLabel} · Lối vào: ${normalizedApocalypseProfile.entryName} · Bàn Tay Vàng: ${normalizedApocalypseProfile.goldenFinger}`
-            : mcDescription.trim();
+            : '';
+    const effectiveMcDesc =
+      mcDescription.trim() && subFormMetaDesc
+        ? `${mcDescription.trim()} | ${subFormMetaDesc}`
+        : mcDescription.trim() || subFormMetaDesc;
 
     const effectiveOpeningScenario =
       genre === 'scifi' &&
@@ -1245,6 +1351,8 @@ export function WorldSetupView({
       mc: {
         name: effectiveMcName,
         pronoun: mcPronoun.trim(),
+        ...(effectiveMcGender ? { gender: effectiveMcGender } : {}),
+        ...(effectiveMcAge ? { age: effectiveMcAge } : {}),
         ...(cleanHandle ? { handle: cleanHandle } : {}),
         role: effectiveMcRole,
         description: effectiveMcDesc,
@@ -1252,6 +1360,9 @@ export function WorldSetupView({
           ? { personalRules: mcPersonalRules.trim() }
           : {}),
         ...(pokemonAutoBackstory ? { backstory: pokemonAutoBackstory } : {}),
+        ...(mcInitialRelationships.trim()
+          ? { initialRelationships: mcInitialRelationships.trim() }
+          : {}),
         ...(mcAvatarData.trim() ? { avatarData: mcAvatarData.trim() } : {}),
         ...(includeShowbizData && mcRegion ? { region: mcRegion } : {}),
         ...(includeShowbizData && mcStartingStats
@@ -2434,6 +2545,33 @@ export function WorldSetupView({
                   )}
                 </div>
 
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                      Giới tính (tùy chọn)
+                    </label>
+                    <input
+                      type="text"
+                      value={mcGender}
+                      onChange={(e) => setMcGender(e.target.value)}
+                      placeholder="VD: Nam, Nữ, Phi nhị nguyên..."
+                      className="min-h-[40px] w-full rounded-xl border border-white/[0.09] bg-[#0e1625]/85 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400/75 focus:outline-none focus:ring-2 focus:ring-sky-400/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                      Tuổi (tùy chọn)
+                    </label>
+                    <input
+                      type="text"
+                      value={mcAge}
+                      onChange={(e) => setMcAge(e.target.value)}
+                      placeholder="VD: 22, 25 tuổi..."
+                      className="min-h-[40px] w-full rounded-xl border border-white/[0.09] bg-[#0e1625]/85 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400/75 focus:outline-none focus:ring-2 focus:ring-sky-400/20"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-slate-300">
                     Vai trò / Vị trí ban đầu
@@ -2462,16 +2600,19 @@ export function WorldSetupView({
 
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                    Quy tắc riêng / Ngôn ngữ nhân vật
+                    Quy tắc riêng / Ngôn ngữ nhân vật (Bắt buộc AI tuân thủ mọi lượt)
                   </label>
                   <textarea
                     rows={2}
                     value={mcPersonalRules}
-                    onChange={(e) => setMcPersonalRules(e.target.value)}
+                    onChange={(e) => {
+                      mcPersonalRulesTouchedRef.current = true;
+                      setMcPersonalRules(e.target.value);
+                    }}
                     placeholder={
                       isShowbizGenre
-                        ? 'VD: Nhạc 100% tiếng Anh kể cả khi nhập lyric tiếng Việt; giữ phong thái điềm tĩnh, không bị kéo vào drama rẻ tiền...'
-                        : 'VD: Giữ phong thái điềm tĩnh, ít nói, trọng chữ tín, hành sự cẩn trọng và không dễ để lộ thực lực thật...'
+                        ? 'VD: Nhạc 100% tiếng Anh kể cả khi nhập lyric tiếng Việt; giao tiếp tiếng Anh với nghệ sĩ quốc tế; giữ phong thái điềm tĩnh...'
+                        : 'VD: Giữ phong thái điềm tĩnh, ít nói, trọng chữ tín; quy tắc ngôn ngữ tiếng Anh hoặc cách xưng hô riêng...'
                     }
                     className="w-full rounded-xl border border-white/[0.09] bg-[#0e1625]/85 px-3 py-2 text-xs leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-sky-400/75 focus:outline-none focus:ring-2 focus:ring-sky-400/20"
                   />
@@ -2479,13 +2620,32 @@ export function WorldSetupView({
 
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                    Lịch sử cuộc đời &amp; Mối quan hệ tiền truyện (Backstory · Hội bạn · Đối thủ · Cơ ngơi)
+                    Lịch sử cuộc đời &amp; Tiểu sử tiền truyện (Tiền đề bất biến)
                   </label>
                   <textarea
                     rows={4}
                     value={mcBackstory}
-                    onChange={(e) => setMcBackstory(e.target.value)}
-                    placeholder="VD: Xuất thân, dấu mốc sự nghiệp trước khi bắt đầu truyện, hội bạn thân / cộng sự ruột, đối thủ hoặc ân oán cũ, studio / công ty / cơ ngơi đang nắm giữ..."
+                    onChange={(e) => {
+                      mcBackstoryTouchedRef.current = true;
+                      setMcBackstory(e.target.value);
+                    }}
+                    placeholder="VD: Xuất thân, dấu mốc sự nghiệp trước khi bắt đầu truyện, quá khứ từng trải, biến cố định hình tính cách, studio / công ty / cơ ngơi đang nắm giữ..."
+                    className="w-full rounded-xl border border-white/[0.09] bg-[#0e1625]/85 px-3 py-2 text-xs leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-sky-400/75 focus:outline-none focus:ring-2 focus:ring-sky-400/20"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                    Mối quan hệ ban đầu của nhân vật chính (Mỗi dòng 1 người: Tên · Quan hệ · Thái độ)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={mcInitialRelationships}
+                    onChange={(e) => {
+                      mcRelationsTouchedRef.current = true;
+                      setMcInitialRelationships(e.target.value);
+                    }}
+                    placeholder={'VD:\nMinh Khôi - Quản lý ruột & bạn từ thời đại học - Tin cậy tuyệt đối (85/100)\nKhánh Vy - Người yêu cũ / Ca sĩ hạng A - Lạnh nhạt nhưng còn vướng bận (-15/100)'}
                     className="w-full rounded-xl border border-white/[0.09] bg-[#0e1625]/85 px-3 py-2 text-xs leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-sky-400/75 focus:outline-none focus:ring-2 focus:ring-sky-400/20"
                   />
                 </div>
@@ -2630,6 +2790,12 @@ export function WorldSetupView({
                             </span>
                           )}
                         </div>
+                        {npc.relationshipToMc && (
+                          <p className="text-xs leading-relaxed text-sky-200">
+                            <span className="text-slate-400">Quan hệ với Main: </span>
+                            {npc.relationshipToMc}
+                          </p>
+                        )}
                         {npc.personality && (
                           <p className="text-xs leading-relaxed text-slate-200">
                             <span className="text-slate-400">Tính cách: </span>
@@ -2723,6 +2889,13 @@ export function WorldSetupView({
                       className="min-h-[38px] rounded-xl border border-white/[0.09] bg-[#0e1625]/85 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400/75 focus:outline-none focus:ring-2 focus:ring-sky-400/20"
                     />
                   </div>
+                  <input
+                    type="text"
+                    value={npcRelationshipDraft}
+                    onChange={(e) => setNpcRelationshipDraft(e.target.value)}
+                    placeholder="Mối quan hệ & thái độ ban đầu với Main (VD: Bạn thân · Thân thiết 80/100, Đối thủ cũ · Cảnh giác)"
+                    className="min-h-[38px] w-full rounded-xl border border-sky-400/20 bg-[#0e1625]/85 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400/75 focus:outline-none focus:ring-2 focus:ring-sky-400/20"
+                  />
                   <input
                     type="text"
                     value={npcPersonalityDraft}

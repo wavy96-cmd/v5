@@ -4358,11 +4358,14 @@ export function getTurnAttachedImages(
 export interface PlayerInfo {
   name: string;
   pronoun: string;
+  gender?: string;
+  age?: string;
   handle?: string;
   role?: string;
   description?: string;
   personalRules?: string;
   backstory?: string;
+  initialRelationships?: string;
   avatarData?: string;
   assets?: CharacterPersonalAssets;
   region?: ShowbizRegionId;
@@ -4383,11 +4386,14 @@ export interface CharacterPresetFileV1 {
   character: {
     name: string;
     pronoun: string;
+    gender?: string;
+    age?: string;
     handle?: string;
     role?: string;
     description?: string;
     personalRules?: string;
     backstory?: string;
+    initialRelationships?: string;
     absentAtStart?: boolean;
     avatarData?: string;
     region?: ShowbizRegionId;
@@ -4440,6 +4446,7 @@ export interface WorldSetupNpcDraft {
   role: string;
   personality: string;
   appearance: string;
+  relationshipToMc?: string;
   initialLocation?: string;
   initialMood?: string;
   privateSecret?: string;
@@ -4466,11 +4473,14 @@ export interface WorldSetupPayload {
   mc: {
     name: string;
     pronoun: string;
+    gender?: string;
+    age?: string;
     handle?: string;
     role: string;
     description: string;
     personalRules?: string;
     backstory?: string;
+    initialRelationships?: string;
     avatarData?: string;
     region?: ShowbizRegionId;
     startingStats?: CharacterStartingStats;
