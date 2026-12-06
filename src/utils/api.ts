@@ -2994,14 +2994,15 @@ export function buildMessagesPayload(
     msgs.push({ role: 'system', content: directMcOverrideBlock });
   }
 
-  // Mandatory anti-English-CoT & immediate Vietnamese prose directive for EVERY story turn
+  // Mandatory anti-English-CoT, balanced prose length (2,200–3,000 words) & immediate Vietnamese prose directive
   msgs.push({
     role: 'system',
     content: [
-      '[CHỈ THỊ BẮT BUỘC VỀ NHỊP XUẤT CHỮ & NGÔN NGỮ]',
+      '[CHỈ THỊ BẮT BUỘC VỀ NHỊP XUẤT CHỮ, ĐỘ DÀI & NGÔN NGỮ]',
       '1. Bắt đầu viết CHÍNH VĂN TIẾNG VIỆT NGAY LẬP TỨC (hoặc mở ngay thẻ <wave_mind> cực ngắn bằng tiếng Việt nếu preset đang dùng yêu cầu).',
       '2. TUYỆT ĐỐI KHÔNG tự độc thoại, lập dàn ý, suy nghĩ hay phân tích bối cảnh bằng tiếng Anh (cấm hoàn toàn mọi đoạn tiếng Anh như "Thinking Process", "Examining the World", "Let\'s plan...", "Stage 1...", "Drafting...").',
       '3. Nếu có sử dụng thẻ <wave_mind>...</wave_mind>, hãy viết thật NGẮN GỌN bằng tiếng Việt (tối đa 2–4 câu súc tích đúng tiếng lòng nhân vật), đóng ngay thẻ </wave_mind> rồi đi thẳng vào chính văn tiếng Việt liền mạch.',
+      '4. ĐỘ DÀI CHÍNH VĂN GỌN ĐỀU (2.200 – 3.000 CHỮ): Viết chính văn trọn vẹn, giàu nhịp cảnh và đủ chiều sâu trong khoảng 2.200 – 3.000 chữ tiếng Việt — KHÔNG kéo dài lê thê hay dồn đầu ra gần 20.000 tokens gây chậm lượt; phần thẻ biến cuối lượt (<UpdateVariable> / <mvu_state>) phải thật ngắn gọn, chỉ ghi đúng các trường thay đổi.',
     ].join('\n'),
   });
 
@@ -3085,7 +3086,7 @@ export function buildMessagesPayload(
       content: [
         '[TỐI ƯU TỐC ĐỘ KHỐI <UpdateVariable> CUỐI LƯỢT — CẤM DÀI DÒNG]',
         'Khi xuất khối <UpdateVariable> ở vị trí CUỐI CÙNG của lượt (ngay sau </lk_choices>):',
-        '1. VIẾT GỌN TUYỆT ĐỐI — JSON HỢP LỆ ĐI THẲNG VÀO BIẾN THAY ĐỔI: Chỉ xuất JSON / <JSONPatch> hợp lệ, ngắn gọn cho ĐÚNG các trường thực sự thay đổi trong lượt này; KHÔNG lặp lại các trường không đổi, KHÔNG viết <Analysis> hay giải thích dài dòng rườm rà làm chậm cuối lượt.',
+        '1. VIẾT GỌN TUYỆT ĐỐI — JSON HỢP LỆ ĐI THẲNG VÀO BIẾN THAY ĐỔI: Chỉ xuất JSON / <JSONPatch> hợp lệ, ngắn gọn cho ĐÚNG các trường thực sự thay đổi trong lượt này; KHÔNG lặp lại các trường không đổi, KHÔNG viết <Analysis> hay giải thích dài dòng rườm rà, tránh dồn tổng đầu ra lên gần 20.000 tokens.',
         '2. ĐÓNG THẺ VÀ DỪNG NGAY: Ngay khi đóng thẻ </UpdateVariable>, kết thúc hồi đáp lập tức — tuyệt đối không viết thêm bất kỳ ký tự, bình luận hay thẻ nào phía sau </UpdateVariable>.',
       ].join('\n'),
     });
@@ -3896,6 +3897,7 @@ export const CHAT_COMPLETIONS_STREAM_IDLE_TIMEOUT_MS = 180_000;
 export const CHAT_COMPLETIONS_STREAM_TOTAL_TIMEOUT_MS = 360_000;
 export const DEFAULT_CHAT_COMPLETIONS_MAX_TOKENS = 16_384;
 export const MIN_CHAT_COMPLETIONS_DEFAULT_MAX_TOKENS = 8_192;
+export const GEMINI_THINKING_BUDGET_CAP = 1536;
 const EMPTY_STREAM_MIN_SUBSTANTIVE_CHARS = 10;
 const EMPTY_STREAM_SILENT_RETRY_DELAY_MS = 600;
 const EMPTY_STREAM_MAX_SILENT_RETRIES = 3;
@@ -4193,7 +4195,8 @@ export async function executeModelTurn(options: {
     Boolean(
       state.tawaPreset?.prefillEnabled && state.tawaPreset?.prefill?.trim(),
     );
-  const hasGeminiSafety = Boolean(isGemini || /gemini/i.test(model));
+  const isGeminiModel = Boolean(isGemini || /gemini/i.test(model));
+  const hasGeminiSafety = isGeminiModel;
 
   const buildAttemptVariants = (imageUrls: string[]) => {
     const msgsWithNormalizedImages = hasAttachedImages
@@ -4212,18 +4215,26 @@ export async function executeModelTurn(options: {
     const list: Array<{
       msgs: ChatMessage[];
       withSafety: boolean;
-      thinkingMode: 'low_with_budget' | 'effort_only' | 'none';
+      thinkingMode: 'capped_1536' | 'effort_only' | 'none';
       label: string;
     }> = [
       {
         msgs: primaryMsgs,
         withSafety: hasGeminiSafety,
-        // Keep primary payload 100% standard like SillyTavern (no restrictive thinking_budget: 128 cap
-        // that causes OpenAI/Gemini reverse proxies to truncate or drop SSE streams mid-sentence).
-        thinkingMode: 'none',
-        label: 'chuẩn',
+        // Cap Gemini thinking models (gemini-3.8-flash, gemini-4-hydrogen, etc.) at 1536 thinking tokens
+        // so hidden reasoning stays fast and never bloats turn latency to ~150s.
+        thinkingMode: isGeminiModel ? 'capped_1536' : 'none',
+        label: isGeminiModel ? 'chuẩn · thinking 1536' : 'chuẩn',
       },
     ];
+    if (isGeminiModel) {
+      list.push({
+        msgs: compatMsgs,
+        withSafety: false,
+        thinkingMode: 'effort_only',
+        label: 'tương thích · effort',
+      });
+    }
     if (hasPrefill || hasGeminiSafety) {
       list.push({
         msgs: compatMsgs,
@@ -4343,7 +4354,7 @@ export async function executeModelTurn(options: {
           const buildRequestBodyForVariant = (
             reqMessages: ChatMessage[],
             reqUseStream: boolean,
-            reqThinkingMode: 'low_with_budget' | 'effort_only' | 'none',
+            reqThinkingMode: 'capped_1536' | 'effort_only' | 'none',
             reqWithSafety: boolean,
           ) => {
             const sysPrompts = reqMessages
@@ -4355,8 +4366,13 @@ export async function executeModelTurn(options: {
               ...(targetMaxTokens !== undefined
                 ? { maxOutputTokens: targetMaxTokens }
                 : {}),
-              ...(reqThinkingMode === 'low_with_budget'
-                ? { thinkingConfig: { thinkingBudget: 128 } }
+              ...(reqThinkingMode === 'capped_1536' ||
+              reqThinkingMode === 'effort_only'
+                ? {
+                    thinkingConfig: {
+                      thinkingBudget: GEMINI_THINKING_BUDGET_CAP,
+                    },
+                  }
                 : {}),
             };
             return isGemini
@@ -4416,10 +4432,9 @@ export async function executeModelTurn(options: {
                     ? { max_tokens: targetMaxTokens }
                     : {}),
                   stream: Boolean(reqUseStream),
-                  ...(reqThinkingMode === 'low_with_budget'
+                  ...(reqThinkingMode === 'capped_1536'
                     ? {
-                        reasoning_effort: 'low',
-                        thinking_budget: 128,
+                        thinking_budget: GEMINI_THINKING_BUDGET_CAP,
                       }
                     : reqThinkingMode === 'effort_only'
                       ? {
