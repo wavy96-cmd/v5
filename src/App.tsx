@@ -668,6 +668,8 @@ export default function App() {
   );
   const stateRef = useRef<ArkState>(state);
   stateRef.current = state;
+  const turnsRef = useRef<Turn[]>(state.turns);
+  turnsRef.current = state.turns;
 
   // Stable memoized derivations so AI streaming frames never re-allocate arrays or re-run regexes
   const activeBoundCompanion = useMemo(
@@ -837,7 +839,7 @@ export default function App() {
   );
   const turnPreClockRef = useRef<Map<number, StoryClockState>>(new Map());
   const abortControllerRef = useRef<AbortController | null>(null);
-  const activeRunIdRef = useRef<number>(0);
+  const streamSessionRef = useRef<number>(0);
   const imageAbortControllerRef = useRef<AbortController | null>(null);
   const suggestionAbortRef = useRef<AbortController | null>(null);
   const bgPortraitAbortRef = useRef<AbortController | null>(null);
@@ -1001,16 +1003,21 @@ export default function App() {
   const isGeneratingRef = useRef<boolean>(isGenerating);
   isGeneratingRef.current = isGenerating;
 
-  // Schedule persistence outside active tap/transition/streaming frames so mobile stays cool & smooth
+  // Schedule persistence strictly outside active streaming frames so SSE reading is NEVER
+  // interrupted or stalled by synchronous localStorage / IndexedDB serialization.
   const scheduleDeferredPersist = useCallback(
     (reason = 'auto', delayMs = 1400) => {
       persistDirtyRef.current = true;
       cancelScheduledPersist();
+      if (isGeneratingRef.current && reason === 'auto') {
+        // Strictly block all background persistence timers during active streaming;
+        // persistence runs once the stream completes (`turn_complete` / `!isGenerating`).
+        return;
+      }
       persistTimerRef.current = window.setTimeout(() => {
         persistTimerRef.current = null;
         if (isGeneratingRef.current && reason === 'auto') {
-          // Defer routine disk serialization until streaming pauses/finishes
-          scheduleDeferredPersist('auto', 1600);
+          persistDirtyRef.current = true;
           return;
         }
         const ric = (
@@ -1025,6 +1032,10 @@ export default function App() {
           persistIdleRef.current = ric(
             () => {
               persistIdleRef.current = null;
+              if (isGeneratingRef.current && reason === 'auto') {
+                persistDirtyRef.current = true;
+                return;
+              }
               flushPersistNow(stateRef.current, reason);
             },
             { timeout: 2500 },
@@ -1040,12 +1051,12 @@ export default function App() {
   // When streaming finishes, flush any deferred dirty state smoothly on idle
   useEffect(() => {
     if (!isGenerating && persistDirtyRef.current && persistTimerRef.current === null) {
-      scheduleDeferredPersist('auto', 850);
+      scheduleDeferredPersist('auto', 650);
     }
   }, [isGenerating, scheduleDeferredPersist]);
 
   // Mobile-friendly debounced persistence: skip serialization on pure view switches
-  // (activeView/showRawTags/showPostMeta) and defer routine writes to idle time so taps stay instant.
+  // AND skip completely while a stream is actively receiving tokens.
   useEffect(() => {
     const nextFields = extractPersistWatchFields(state);
     const prevFields = lastPersistedFieldsRef.current;
@@ -1062,13 +1073,32 @@ export default function App() {
     }
 
     userMutatedBeforeRestoreRef.current = true;
+    if (isGeneratingRef.current) {
+      // Never write to IndexedDB/localStorage during active streaming — mark dirty and wait until stream ends
+      persistDirtyRef.current = true;
+      cancelScheduledPersist();
+      return;
+    }
     scheduleDeferredPersist('auto', 1400);
-  }, [state, extractPersistWatchFields, scheduleDeferredPersist]);
+  }, [
+    state,
+    cancelScheduledPersist,
+    extractPersistWatchFields,
+    scheduleDeferredPersist,
+  ]);
 
   // Force-flush latest state immediately to IndexedDB + localStorage when mobile browser
   // hides tab, returns to home screen, blurs iframe, freezes, or reloads/unloads.
   useEffect(() => {
     const forceLifecycleFlush = (trigger: string, onlyIfDirty = false) => {
+      // Never stall an active SSE stream on routine window blur / tab switch
+      if (
+        isGeneratingRef.current &&
+        (trigger === 'window_blur' || trigger === 'visibility_hidden')
+      ) {
+        persistDirtyRef.current = true;
+        return;
+      }
       const cur = stateRef.current;
       const isDirty =
         persistDirtyRef.current || persistTimerRef.current !== null;
@@ -1237,8 +1267,12 @@ export default function App() {
     };
   }, []);
 
-  // Lazy Unload engine: revoke Object URLs & offload base64 images for pages > 10 away from currentPage
+  // Lazy Unload engine: revoke Object URLs & offload base64 images for pages > 10 away from currentPage.
+  // Strictly paused while streaming so zero IndexedDB/state mutations fire mid-stream.
   useEffect(() => {
+    if (isGenerating || isGeneratingRef.current) {
+      return;
+    }
     const isLobbyActive = state.activeView === 'lobby';
     evictDistantMediaUrls(state.currentPage, LAZY_UNLOAD_PAGE_RADIUS, {
       keepLobbyBg: isLobbyActive,
@@ -1250,13 +1284,14 @@ export default function App() {
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
+      if (cancelled || isGeneratingRef.current) return;
       // 1. Offload distant turn illustrations / attachments (> 10 pages from currentPage) into IndexedDB Blobs
       void offloadDistantTurnImagesToVault(
         stateRef.current.turns,
         stateRef.current.currentPage,
         LAZY_UNLOAD_PAGE_RADIUS,
       ).then(({ changed, turns: compactedTurns }) => {
-        if (cancelled || !changed) return;
+        if (cancelled || !changed || isGeneratingRef.current) return;
         setState((cur) => {
           if (cur.turns.length !== compactedTurns.length) return cur;
           // Merge only still-matching turns by id so streaming/edited current turns and currentPage are NEVER overwritten
@@ -1305,7 +1340,7 @@ export default function App() {
       if (!isLobbyActive && curLobbyBg && curLobbyBg.startsWith('data:image/')) {
         const bgKey = `lobby_bg:${Date.now()}`;
         void storeDataUrlInMediaVault(bgKey, curLobbyBg).then((ref) => {
-          if (cancelled || !ref) return;
+          if (cancelled || !ref || isGeneratingRef.current) return;
           revokeMediaKey('inline:lobby_bg:active');
           revokeMediaKey(bgKey);
           setState((prev) =>
@@ -1321,7 +1356,7 @@ export default function App() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [state.currentPage, state.turns.length, state.activeView]);
+  }, [isGenerating, state.currentPage, state.turns.length, state.activeView]);
 
   // Release all managed Object URLs on page unload
   useEffect(() => {
@@ -1797,13 +1832,29 @@ export default function App() {
   // Sync active companion story whenever turns change while inside a companion story
   const updateTurnsWithCompanionSync = useCallback(
     (updater: (turns: Turn[]) => Turn[], nextPage?: number) => {
+      const prevSync = stateRef.current;
+      const syncNextTurns = updater(turnsRef.current || prevSync.turns);
+      const compKeySync = activeStoryCompanionIdRef.current;
+      const syncNextState: ArkState = {
+        ...prevSync,
+        turns: syncNextTurns,
+        currentPage:
+          typeof nextPage === 'number'
+            ? clampPageIndex(nextPage, syncNextTurns.length)
+            : clampPageIndex(prevSync.currentPage, syncNextTurns.length),
+        companionStories: compKeySync
+          ? { ...prevSync.companionStories, [compKeySync]: syncNextTurns }
+          : prevSync.companionStories,
+      };
+      stateRef.current = syncNextState;
+      turnsRef.current = syncNextTurns;
       setState((prev) => {
         const nextTurns = updater(prev.turns);
         const compKey = activeStoryCompanionIdRef.current;
         const nextCompanionStories = compKey
           ? { ...prev.companionStories, [compKey]: nextTurns }
           : prev.companionStories;
-        return {
+        const nextState: ArkState = {
           ...prev,
           turns: nextTurns,
           currentPage:
@@ -1812,6 +1863,9 @@ export default function App() {
               : clampPageIndex(prev.currentPage, nextTurns.length),
           companionStories: nextCompanionStories,
         };
+        stateRef.current = nextState;
+        turnsRef.current = nextTurns;
+        return nextState;
       });
     },
     [],
@@ -6182,9 +6236,16 @@ export default function App() {
       snapshotState?: ArkState,
       options?: { continueExisting?: boolean; forceRestart?: boolean },
     ) => {
-      if (isGenerating && !options?.forceRestart) return;
-      const workingState = snapshotState || stateRef.current;
-      const baseTurn = workingState.turns[turnIndex];
+      if (isGeneratingRef.current && !options?.forceRestart) return;
+
+      // Always read the freshest synchronous state + turnsRef (never stale React closure state)
+      const latestRefState = stateRef.current;
+      const latestTurns = snapshotState?.turns || turnsRef.current || latestRefState.turns;
+      const baseWorkingState: ArkState = snapshotState
+        ? { ...snapshotState, turns: latestTurns }
+        : { ...latestRefState, turns: latestTurns };
+
+      const baseTurn = baseWorkingState.turns[turnIndex];
       if (!baseTurn) return;
       const targetTurnId = baseTurn.id;
       const isContinueMode = Boolean(
@@ -6199,22 +6260,27 @@ export default function App() {
       const existingPreClock = turnPreClockRef.current.get(turnIndex);
       const preTurnClock = existingPreClock
         ? normalizeStoryClock(existingPreClock)
-        : normalizeStoryClock(workingState.memory?.storyClock);
+        : normalizeStoryClock(baseWorkingState.memory?.storyClock);
       turnPreClockRef.current.set(turnIndex, preTurnClock);
 
-      // Explicitly abort any lingering previous stream socket before opening a new one
+      // 1. Bump streamSessionRef IMMEDIATELY to isolate this session from any old late callbacks/finally blocks
+      const currentSession = streamSessionRef.current + 1;
+      streamSessionRef.current = currentSession;
+
+      // 2. Abort any old AbortController and immediately null abortControllerRef BEFORE creating a new one
       cancelScheduledStreamFrame();
+      cancelScheduledPersist();
       if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
+        const staleController = abortControllerRef.current;
         abortControllerRef.current = null;
+        staleController.abort();
       }
-      const myRunId = activeRunIdRef.current + 1;
-      activeRunIdRef.current = myRunId;
 
       const controller = new AbortController();
       abortControllerRef.current = controller;
       const startTs = Date.now();
       streamAbortedRef.current = false;
+      isGeneratingRef.current = true;
       streamTargetRef.current = {
         turnIndex,
         turnId: targetTurnId,
@@ -6232,10 +6298,32 @@ export default function App() {
         isErr: false,
       });
 
-      // Clear target turn's assistant text ONLY when starting a fresh turn / Regenerate.
+      // Clear target turn's assistant text synchronously BEFORE building the API payload when starting fresh / Regenerate.
       // In "Nối tiếp đoạn dở" mode, NEVER wipe the existing prose!
       // Keep any existing `mvuState` intact until a newer snapshot arrives so the MVU strip never flickers or resets to empty.
+      let workingState: ArkState = baseWorkingState;
       if (!isContinueMode) {
+        const clearedTurns = baseWorkingState.turns.map((t) =>
+          t.id === targetTurnId
+            ? {
+                ...t,
+                assistant: '',
+                rawAssistant: undefined,
+                lkChoices: undefined,
+                incompleteReason: undefined,
+              }
+            : t,
+        );
+        const compKey = activeStoryCompanionIdRef.current;
+        workingState = {
+          ...baseWorkingState,
+          turns: clearedTurns,
+          companionStories: compKey
+            ? { ...baseWorkingState.companionStories, [compKey]: clearedTurns }
+            : baseWorkingState.companionStories,
+        };
+        stateRef.current = workingState;
+        turnsRef.current = clearedTurns;
         updateTurnsWithCompanionSync((turns) =>
           turns.map((t) =>
             t.id === targetTurnId
@@ -6255,7 +6343,9 @@ export default function App() {
       // Coalesce bursts arriving within the same paint frame (~16ms) so very long turns stay fluid.
       const flushStreamChunk = () => {
         streamRafRef.current = null;
-        if (streamAbortedRef.current) return;
+        if (streamAbortedRef.current || streamSessionRef.current !== currentSession) {
+          return;
+        }
         const target = streamTargetRef.current;
         if (!target) return;
         setStreamingState({
@@ -6265,80 +6355,116 @@ export default function App() {
         });
       };
 
-      const result = await executeModelTurn({
-        state: workingState,
-        turnIndex,
-        signal: controller.signal,
-        ...(isContinueMode
-          ? {
-              continueFromExisting: {
-                existingText: existingPrefixText,
-                existingRawText: existingPrefixRaw,
-              },
+      let result: Awaited<ReturnType<typeof executeModelTurn>>;
+      try {
+        result = await executeModelTurn({
+          state: workingState,
+          turnIndex,
+          signal: controller.signal,
+          isCurrentSession: () => streamSessionRef.current === currentSession,
+          ...(isContinueMode
+            ? {
+                continueFromExisting: {
+                  existingText: existingPrefixText,
+                  existingRawText: existingPrefixRaw,
+                },
+              }
+            : {}),
+          onChunk: (accumulated) => {
+            if (
+              streamAbortedRef.current ||
+              streamSessionRef.current !== currentSession
+            ) {
+              return;
             }
-          : {}),
-        onChunk: (accumulated) => {
-          if (streamAbortedRef.current || activeRunIdRef.current !== myRunId) return;
-          const displayAccumulated = isContinueMode
-            ? mergeContinuationProse(existingPrefixText, accumulated)
-            : accumulated;
-          const isFirstChunk =
-            !streamTargetRef.current?.text ||
-            streamTargetRef.current.text === existingPrefixText;
-          streamTargetRef.current = {
-            turnIndex,
-            turnId: targetTurnId,
-            text: displayAccumulated,
-          };
-          if (isFirstChunk || document.hidden) {
-            cancelScheduledStreamFrame();
-            setStreamingState({
+            const displayAccumulated = isContinueMode
+              ? mergeContinuationProse(existingPrefixText, accumulated)
+              : accumulated;
+            const isFirstChunk =
+              !streamTargetRef.current?.text ||
+              streamTargetRef.current.text === existingPrefixText;
+            streamTargetRef.current = {
               turnIndex,
               turnId: targetTurnId,
               text: displayAccumulated,
+            };
+            if (isFirstChunk || document.hidden) {
+              cancelScheduledStreamFrame();
+              setStreamingState({
+                turnIndex,
+                turnId: targetTurnId,
+                text: displayAccumulated,
+              });
+            } else if (streamRafRef.current === null) {
+              streamRafRef.current = requestAnimationFrame(flushStreamChunk);
+            }
+          },
+          onResetStream: () => {
+            if (
+              streamAbortedRef.current ||
+              streamSessionRef.current !== currentSession
+            ) {
+              return;
+            }
+            cancelScheduledStreamFrame();
+            streamTargetRef.current = {
+              turnIndex,
+              turnId: targetTurnId,
+              text: existingPrefixText,
+            };
+            setStreamingState({
+              turnIndex,
+              turnId: targetTurnId,
+              text: existingPrefixText,
             });
-          } else if (streamRafRef.current === null) {
-            streamRafRef.current = requestAnimationFrame(flushStreamChunk);
-          }
-        },
-        onResetStream: () => {
-          if (streamAbortedRef.current || activeRunIdRef.current !== myRunId) return;
-          cancelScheduledStreamFrame();
-          streamTargetRef.current = {
-            turnIndex,
-            turnId: targetTurnId,
-            text: existingPrefixText,
-          };
-          setStreamingState({
-            turnIndex,
-            turnId: targetTurnId,
-            text: existingPrefixText,
-          });
-        },
-        onPhaseChange: (phase) => {
-          if (
-            streamAbortedRef.current ||
-            controller.signal.aborted ||
-            activeRunIdRef.current !== myRunId
-          ) {
-            return;
-          }
-          setGenPhase(phase);
-          setGenStatus({
-            text:
-              phase === 'receiving'
-                ? isContinueMode
-                  ? 'Đang nhận dữ liệu (nối tiếp)...'
-                  : 'Đang nhận dữ liệu...'
-                : 'Đang kết nối máy chủ...',
-            isErr: false,
-          });
-        },
-        onLog: appendProxyLog,
-      });
+          },
+          onPhaseChange: (phase) => {
+            if (
+              streamAbortedRef.current ||
+              controller.signal.aborted ||
+              streamSessionRef.current !== currentSession
+            ) {
+              return;
+            }
+            setGenPhase(phase);
+            setGenStatus({
+              text:
+                phase === 'receiving'
+                  ? isContinueMode
+                    ? 'Đang nhận dữ liệu (nối tiếp)...'
+                    : 'Đang nhận dữ liệu...'
+                  : 'Đang kết nối máy chủ...',
+              isErr: false,
+            });
+          },
+          onLog: appendProxyLog,
+        });
+      } catch (unexpectedErr) {
+        if (streamSessionRef.current !== currentSession) {
+          return;
+        }
+        const msg =
+          unexpectedErr instanceof Error
+            ? unexpectedErr.message
+            : String(unexpectedErr);
+        const isAbortErr =
+          controller.signal.aborted ||
+          (unexpectedErr instanceof DOMException &&
+            unexpectedErr.name === 'AbortError') ||
+          (unexpectedErr instanceof Error &&
+            (unexpectedErr.name === 'AbortError' ||
+              /abort/i.test(unexpectedErr.message)));
+        result = {
+          ok: false,
+          text: `[Lỗi luồng stream] ${msg}`,
+          statusLabel: 'Lỗi luồng',
+          aborted: isAbortErr,
+        };
+      }
 
-      // If superseded by a newer Regenerate / turn execution, exit quietly without touching active refs
-      if (activeRunIdRef.current !== myRunId) {
+      // STRICT SESSION ISOLATION: if a newer session (Delete / Regenerate / New Turn) took over,
+      // exit immediately and NEVER touch abortControllerRef, streamingState, isGenerating, or turns.
+      if (streamSessionRef.current !== currentSession) {
         return;
       }
 
@@ -6348,12 +6474,15 @@ export default function App() {
         result.aborted ||
         controller.signal.aborted
       ) {
-        if (!streamAbortedRef.current) {
+        if (!streamAbortedRef.current && streamSessionRef.current === currentSession) {
           const partialText =
             streamTargetRef.current?.text || existingPrefixText || '';
           cancelScheduledStreamFrame();
           streamTargetRef.current = null;
-          abortControllerRef.current = null;
+          if (abortControllerRef.current === controller) {
+            abortControllerRef.current = null;
+          }
+          isGeneratingRef.current = false;
           setStreamingState(null);
           setIsGenerating(false);
           setGenPhase('idle');
@@ -6435,9 +6564,15 @@ export default function App() {
         finalText = result.text || rawFinalText;
       }
 
+      if (streamSessionRef.current !== currentSession) {
+        return;
+      }
       cancelScheduledStreamFrame();
       streamTargetRef.current = null;
-      abortControllerRef.current = null;
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      isGeneratingRef.current = false;
       setStreamingState(null);
       setIsGenerating(false);
       setGenPhase('idle');
@@ -7150,12 +7285,14 @@ export default function App() {
     },
     [
       appendProxyLog,
+      cancelScheduledPersist,
       cancelScheduledStreamFrame,
+      flushPersistNow,
       handleGenerateStoryImage,
       handleRunBackgroundAutoPortraits,
       handleRunMemorySync,
       handleRunRollingSummary,
-      isGenerating,
+      showBanner,
       updateMemoryWithCompanionSync,
       updateTurnsWithCompanionSync,
     ],
@@ -7163,12 +7300,15 @@ export default function App() {
 
   const handleStopGeneration = useCallback(
     (skipSavePartial = false) => {
+      streamSessionRef.current += 1;
       streamAbortedRef.current = true;
+      isGeneratingRef.current = false;
       const target = streamTargetRef.current;
       cancelScheduledStreamFrame();
       if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
+        const oldController = abortControllerRef.current;
         abortControllerRef.current = null;
+        oldController.abort();
       }
       const savedPartialText = Boolean(!skipSavePartial && target && target.text);
       if (!skipSavePartial && target && target.text) {
@@ -7210,7 +7350,7 @@ export default function App() {
 
   const handleSendNewTurn = useCallback(
     (userText: string) => {
-      if (isGenerating) return;
+      if (isGeneratingRef.current) return;
       const attachedList = pendingImages
         .map((img) => img.dataUrl)
         .filter(Boolean)
@@ -7235,8 +7375,9 @@ export default function App() {
       };
 
       const prev = stateRef.current;
+      const baseTurns = turnsRef.current || prev.turns;
       const prunedTurns = pruneOldTurnAttachedImages(
-        ensureUniqueTurnIds([...prev.turns, newTurn]),
+        ensureUniqueTurnIds([...baseTurns, newTurn]),
         {
           keepLatestPages: ATTACHED_IMAGE_RETENTION_PAGES,
           releaseMedia: true,
@@ -7253,50 +7394,79 @@ export default function App() {
           : prev.companionStories,
       };
 
+      // Mark generating synchronously BEFORE setState so auto-save & Lazy Unload effects never fire mid-stream
+      isGeneratingRef.current = true;
+      cancelScheduledPersist();
+      stateRef.current = nextState;
+      turnsRef.current = prunedTurns;
       setState(nextState);
       pendingImagesRef.current = [];
       setPendingImages([]);
       setImageCaption('');
-      void runModelTurn(nextIndex, nextState);
+      void runModelTurn(nextIndex, nextState, { forceRestart: true });
     },
-    [imageCaption, isGenerating, pendingImages, runModelTurn, showBanner],
+    [
+      cancelScheduledPersist,
+      imageCaption,
+      pendingImages,
+      runModelTurn,
+      showBanner,
+    ],
   );
 
   const handleRegenerateCurrent = useCallback(() => {
-    if (!stateRef.current.turns.length) return;
-    // Always abort any existing in-flight stream cleanly before opening a new socket
+    const latestState = stateRef.current;
+    const latestTurns = turnsRef.current || latestState.turns;
+    if (!latestTurns.length) return;
+
+    // 1. Invalidate old stream session and abort + null abortControllerRef BEFORE starting new session
+    streamSessionRef.current += 1;
+    streamAbortedRef.current = true;
+    cancelScheduledStreamFrame();
+    cancelScheduledPersist();
     if (abortControllerRef.current) {
-      streamAbortedRef.current = true;
-      cancelScheduledStreamFrame();
-      abortControllerRef.current.abort();
+      const oldController = abortControllerRef.current;
       abortControllerRef.current = null;
+      oldController.abort();
     }
     streamTargetRef.current = null;
-    const safeIdx = clampPageIndex(
-      stateRef.current.currentPage,
-      stateRef.current.turns.length,
-    );
-    void runModelTurn(safeIdx, undefined, { forceRestart: true });
-  }, [cancelScheduledStreamFrame, runModelTurn]);
+
+    // 2. Read the exact latest turns snapshot from refs (never delayed React closure state)
+    const safeIdx = clampPageIndex(latestState.currentPage, latestTurns.length);
+    const freshSnapshot: ArkState = {
+      ...latestState,
+      turns: latestTurns,
+      currentPage: safeIdx,
+    };
+    stateRef.current = freshSnapshot;
+    turnsRef.current = latestTurns;
+    void runModelTurn(safeIdx, freshSnapshot, { forceRestart: true });
+  }, [cancelScheduledPersist, cancelScheduledStreamFrame, runModelTurn]);
 
   const handleContinueCurrentTurn = useCallback(() => {
-    if (isGenerating || !stateRef.current.turns.length) return;
+    const latestTurns = turnsRef.current || stateRef.current.turns;
+    if (isGeneratingRef.current || !latestTurns.length) return;
     const safeIdx = clampPageIndex(
       stateRef.current.currentPage,
-      stateRef.current.turns.length,
+      latestTurns.length,
     );
-    const targetTurn = stateRef.current.turns[safeIdx];
+    const targetTurn = latestTurns[safeIdx];
     if (!targetTurn || !targetTurn.assistant?.trim()) return;
-    void runModelTurn(safeIdx, undefined, { continueExisting: true });
-  }, [isGenerating, runModelTurn]);
+    void runModelTurn(
+      safeIdx,
+      { ...stateRef.current, turns: latestTurns },
+      { continueExisting: true },
+    );
+  }, [runModelTurn]);
 
   const handleDeleteTurn = useCallback(
     (turnIndex: number) => {
       const cur = stateRef.current;
-      if (turnIndex < 0 || turnIndex >= cur.turns.length) return;
-      const targetTurn = cur.turns[turnIndex];
+      const curTurns = turnsRef.current || cur.turns;
+      if (turnIndex < 0 || turnIndex >= curTurns.length) return;
+      const targetTurn = curTurns[turnIndex];
       const targetTurnId = targetTurn?.id || '';
-      const totalPages = cur.turns.length;
+      const totalPages = curTurns.length;
       const pageNum = turnIndex + 1;
       const removedCount = totalPages - turnIndex;
       const rollbackPageNum = pageNum > 1 ? pageNum - 1 : 1;
@@ -7320,7 +7490,8 @@ export default function App() {
         onConfirm: () => {
           setConfirmDialog((d) => ({ ...d, open: false }));
 
-          // Stop any in-flight generation / image / portrait scan so no stale response writes into the truncated branch
+          // Always bump streamSessionRef & abort + null any lingering controller before mutating turns
+          streamSessionRef.current += 1;
           if (streamTargetRef.current || abortControllerRef.current) {
             const deletingStreamingTurn =
               streamTargetRef.current?.turnId === targetTurnId ||
@@ -7335,7 +7506,9 @@ export default function App() {
             handleCancelBgPortraits();
           }
 
-          const latest = stateRef.current;
+          const latestBase = stateRef.current;
+          const latestTurnsNow = turnsRef.current || latestBase.turns;
+          const latest: ArkState = { ...latestBase, turns: latestTurnsNow };
           const exactIdx = targetTurnId
             ? latest.turns.findIndex((t) => t.id === targetTurnId)
             : turnIndex;
@@ -7356,6 +7529,7 @@ export default function App() {
           userNavigatedPageRef.current = true;
           userMutatedBeforeRestoreRef.current = true;
           stateRef.current = nextState;
+          turnsRef.current = nextState.turns;
           setState(nextState);
           flushPersistNow(nextState, 'truncate_turns');
           showBanner(
@@ -10744,7 +10918,9 @@ export default function App() {
         handleCancelBgPortraits();
       }
 
-      const latest = stateRef.current;
+      const latestBase = stateRef.current;
+      const latestTurnsNow = turnsRef.current || latestBase.turns;
+      const latest: ArkState = { ...latestBase, turns: latestTurnsNow };
       const exactIdx = targetTurnId
         ? latest.turns.findIndex((t) => t.id === targetTurnId)
         : idx;
@@ -10771,6 +10947,7 @@ export default function App() {
       userNavigatedPageRef.current = true;
       userMutatedBeforeRestoreRef.current = true;
       stateRef.current = nextState;
+      turnsRef.current = nextState.turns;
       setState(nextState);
       flushPersistNow(
         nextState,

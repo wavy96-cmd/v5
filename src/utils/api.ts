@@ -3052,8 +3052,10 @@ export function buildMessagesPayload(
 
   // 4-BAR LYRIC PACING HARD LOCK — MUST BE AT THE VERY END OF SYSTEM PROMPT
   // Active whenever in Showbiz world OR whenever user turn contains song lyrics / lyric mode is active.
-  const isShowbizWorldForLyric =
-    mvuEligibility.flavor === 'showbiz' || state.world?.genre === 'showbiz';
+  const isShowbizWorldForLyric = isShowbizWorldForLyricPacing(
+    state,
+    mvuEligibility,
+  );
   const hasSongLyricsInTurn = detectSongLyricsCue(
     baseUserText,
     lyricModuleActive,
@@ -3072,7 +3074,7 @@ export function buildMessagesPayload(
           ? `Người chơi vừa gửi kèm ${attachedImages.length} bức ảnh trong cảnh hiện tại.`
           : 'Người chơi vừa gửi kèm một bức ảnh trong cảnh hiện tại.')
       }${visionHint}`
-    : cur.user || '';
+    : (cur.user || '').trim() || 'Tiếp tục diễn biến cảnh hiện tại.';
   if (hasAttachedImages) {
     msgs.push({
       role: 'user',
@@ -3088,9 +3090,6 @@ export function buildMessagesPayload(
     msgs.push({ role: 'user', content: userText });
   }
 
-  if (state.tawaPreset.prefillEnabled && state.tawaPreset.prefill) {
-    msgs.push({ role: 'assistant', content: state.tawaPreset.prefill });
-  }
   return msgs;
 }
 
@@ -3129,19 +3128,54 @@ export function normalizeMessagesForRequest(
     }
   }
 
+  // Always guarantee the final message sent to the API has role === 'user'
+  // (never leave a dangling trailing role: 'assistant' after delete/regenerate or prefill,
+  // which causes OpenAI/Gemini proxies to cut off SSE streams mid-flight).
+  while (merged.length > 0 && merged[merged.length - 1].role === 'assistant') {
+    merged.pop();
+  }
+
   if (
     includePrefill &&
     state.tawaPreset.prefillEnabled &&
     state.tawaPreset.prefill?.trim()
   ) {
-    const last = merged[merged.length - 1];
-    if (!last || last.role !== 'assistant') {
-      merged.push({ role: 'assistant', content: state.tawaPreset.prefill.trim() });
+    const prefillCue = state.tawaPreset.prefill.trim();
+    const lastIdx = merged.length - 1;
+    const prefillSystemMsg: ChatMessage = {
+      role: 'system',
+      content: `[Mở đầu phản hồi ưu tiên]: Bắt đầu hồi đáp liền mạch với định dạng/khởi đầu phù hợp ("${prefillCue.slice(0, 160)}").`,
+    };
+    if (lastIdx >= 0 && merged[lastIdx].role === 'user') {
+      // Keep the 4-Bar Lyric Pacing hard-lock block at the ABSOLUTE END of System Prompt
+      const prevMsg = lastIdx > 0 ? merged[lastIdx - 1] : null;
+      if (
+        prevMsg &&
+        prevMsg.role === 'system' &&
+        typeof prevMsg.content === 'string' &&
+        prevMsg.content.includes(FOUR_BAR_LYRIC_MARKER)
+      ) {
+        const markerPos = prevMsg.content.lastIndexOf(FOUR_BAR_LYRIC_MARKER);
+        const beforeBlock = prevMsg.content.slice(0, markerPos).trimEnd();
+        const lyricBlock = prevMsg.content.slice(markerPos).trim();
+        prevMsg.content = [beforeBlock, prefillSystemMsg.content, lyricBlock]
+          .filter(Boolean)
+          .join('\n\n');
+      } else {
+        merged.splice(lastIdx, 0, prefillSystemMsg);
+      }
+    } else {
+      merged.push(prefillSystemMsg);
     }
   }
-  if (!includePrefill && merged.length && merged[merged.length - 1].role === 'assistant') {
-    merged.pop();
+
+  if (!merged.length || merged[merged.length - 1].role !== 'user') {
+    merged.push({
+      role: 'user',
+      content: 'Tiếp tục diễn biến cảnh hiện tại.',
+    });
   }
+
   return merged;
 }
 
@@ -3437,8 +3471,7 @@ function buildContinueFragmentMessages(
           '5. Khi xuất `<mvu_state>` Pokémon: giữ đúng `level` đã thiết lập (không hạ về Lv. 5) và đảm bảo `moves` chuẩn nguyên tác Gen 1–9 khớp loài, hệ và cấp độ (cấm chiêu sơ cấp như Bite/Tackle/Scratch ở Pokémon Lv. 25+).',
         ]
       : []),
-    ...(mvuEligibility.flavor === 'showbiz' ||
-    state.world?.genre === 'showbiz' ||
+    ...(isShowbizWorldForLyricPacing(state, mvuEligibility) ||
     detectSongLyricsCue(curTurn?.user || '', false)
       ? ['', buildFourBarLyricPacingBlock(detectSongLyricsCue(curTurn?.user || '', false))]
       : []),
@@ -3500,14 +3533,29 @@ function detectSongLyricsCue(
   return false;
 }
 
+const FOUR_BAR_LYRIC_MARKER = '[4-BAR LYRIC PACING — QUY TẮC KHÓA CỨNG BIỂU DIỄN ÂM NHẠC';
+
+function isShowbizWorldForLyricPacing(
+  state: ArkState,
+  mvuEligibility: ReturnType<typeof getMvuEligibility>,
+): boolean {
+  if (mvuEligibility.flavor === 'showbiz' || state.world?.genre === 'showbiz') {
+    return true;
+  }
+  const meta = `${state.world?.name || ''} ${state.world?.genreLabel || ''} ${state.world?.setting || ''}`;
+  return /\b(?:showbiz|giới giải trí|đỉnh lưu|k-?pop|c-?biz|v-?biz|idol|ca sĩ|thần tượng)\b/i.test(
+    meta,
+  );
+}
+
 function buildFourBarLyricPacingBlock(hasExplicitLyricsInTurn: boolean): string {
   return [
-    '[4-BAR LYRIC PACING — QUY TẮC KHÓA CỨNG BIỂU DIỄN ÂM NHẠC (ƯU TIÊN TUYỆT ĐỐI)]',
+    `${FOUR_BAR_LYRIC_MARKER} (ƯU TIÊN TUYỆT ĐỐI)]`,
     hasExplicitLyricsInTurn
       ? 'CẢNH BÁO LƯỢT HIỆN TẠI CÓ LỜI BÀI HÁT / CA TỪ BIỂU DIỄN — BẮT BUỘC THI HÀNH TUYỆT ĐỐI KHÔNG NGOẠI LỆ:'
       : 'QUY TẮC BẮT BUỘC KHI CÓ BẤT KỲ PHÂN ĐOẠN HÁT / RAP / BIỂU DIỄN LỜI BÀI HÁT NÀO TRONG THẾ GIỚI SHOWBIZ:',
-    '1. CẤM XẢ TRỌN LỜI BÀI HÁT THÀNH 1 KHỐI DÀI (CẤM DUMP 1 LÈO): Tuyệt đối không được tuôn một mạch quá 4 câu hát/rap liền nhau trong cùng một khối.',
-    '2. NHỊP CHIA CỨNG TỐI ĐA 4 CÂU (4 BARS) + 1–2 ĐOẠN VĂN XUÔI XEN KẼ: Mỗi nhịp hát chỉ được xuất TỐI ĐA 4 câu (4 bars), sau đó BẮT BUỘC dừng lại viết 1–2 đoạn văn xuôi giàu hình ảnh miêu tả ánh đèn sân khấu, nhịp beat/âm nhạc, hơi thở, kỹ thuật thanh nhạc/flow, biểu cảm cơ thể và phản ứng sống động của khán giả, giám khảo hoặc đồng đội rồi mới hát tiếp cụm 4 bar kế tiếp (nếu người chơi chỉ thả đúng 4 bar thì diễn trọn cụm đó rồi dừng chờ nhịp kế, không tự bịa thêm lời).',
+    '1. CẤM XẢ TRỌN LỜI BÀI HÁT THÀNH 1 KHỐI DÀI (CẤM DUMP 1 LÈO): Tuyệt đối không được tuôn toàn bộ bài hát hoặc quá 4 câu hát/rap liền nhau trong cùng một khối.',
+    '2. NHỊP KHÓA CỨNG TỐI ĐA 4 CÂU (4 BARS) + 1–2 ĐOẠN VĂN XUÔI XEN KẼ: Mỗi nhịp hát chỉ được viết TỐI ĐA 4 câu (4 bars), ngay sau đó BẮT BUỘC phải có 1–2 đoạn văn xuôi miêu tả chi tiết ánh đèn sân khấu, nhịp beat/âm nhạc, hơi thở, biểu cảm khuôn mặt/cơ thể và phản ứng sống động của khán giả hoặc giám khảo rồi mới được hát tiếp 4 bar kế tiếp (nếu người chơi chỉ thả đúng 4 bar thì diễn trọn cụm đó rồi dừng chờ nhịp kế, không tự bịa thêm lời).',
     '3. GIỮ NGUYÊN TỪNG CHỮ LYRIC CỦA NGƯỜI CHƠI: Bảo toàn 100% từng từ, từng dòng ca từ gốc mà người chơi đưa vào — CẤM tự ý cắt bớt, cấm dùng dấu "..." bỏ qua lời, cấm chỉnh sửa, biên tập lại hoặc che "***" từ nhạy cảm nghệ thuật trong lời nhạc.',
     '4. CẤM BIẾN CA TỪ THÀNH NPC: Tuyệt đối không coi tên riêng, cụm từ hay tiếng lóng xuất hiện trong lời bài hát thành nhân vật thật có mặt tại hiện trường.',
   ].join('\n');
@@ -3706,8 +3754,7 @@ function buildSeamlessAutoResumeMessages(options: {
   }
 
   const isShowbizOrLyric =
-    mvuEligibility.flavor === 'showbiz' ||
-    state.world?.genre === 'showbiz' ||
+    isShowbizWorldForLyricPacing(state, mvuEligibility) ||
     detectSongLyricsCue(curTurn?.user || '', false);
   if (isShowbizOrLyric) {
     systemLines.push(
@@ -3935,6 +3982,8 @@ export async function executeModelTurn(options: {
   state: ArkState;
   turnIndex: number;
   signal: AbortSignal;
+  /** Session isolation check: returns false immediately if superseded by a newer Delete / Regenerate / Turn session. */
+  isCurrentSession?: () => boolean;
   onChunk: (accumulated: string) => void;
   onResetStream?: () => void;
   onPhaseChange?: (phase: 'connecting' | 'receiving') => void;
@@ -3957,12 +4006,15 @@ export async function executeModelTurn(options: {
     state,
     turnIndex,
     signal,
+    isCurrentSession,
     onChunk,
     onResetStream,
     onPhaseChange,
     onLog,
     continueFromExisting,
   } = options;
+  const isSessionCancelled = () =>
+    Boolean(signal.aborted || (isCurrentSession && !isCurrentSession()));
   const isContinueMode = Boolean(continueFromExisting?.existingText?.trim());
   const baseUrl = (state.config.proxyUrl || '').trim();
   const model = (state.config.model || '').trim() || DEFAULT_PROXY_MODEL;
@@ -4109,24 +4161,20 @@ export async function executeModelTurn(options: {
       {
         msgs: primaryMsgs,
         withSafety: hasGeminiSafety,
-        thinkingMode: 'low_with_budget',
-        label: 'chuẩn · ít suy nghĩ',
+        // Keep primary payload 100% standard like SillyTavern (no restrictive thinking_budget: 128 cap
+        // that causes OpenAI/Gemini reverse proxies to truncate or drop SSE streams mid-sentence).
+        thinkingMode: 'none',
+        label: 'chuẩn',
       },
     ];
-    if (!isGemini) {
+    if (hasPrefill || hasGeminiSafety) {
       list.push({
-        msgs: primaryMsgs,
-        withSafety: hasGeminiSafety,
-        thinkingMode: 'effort_only',
-        label: 'reasoning_effort thấp',
+        msgs: compatMsgs,
+        withSafety: false,
+        thinkingMode: 'none',
+        label: 'tương thích',
       });
     }
-    list.push({
-      msgs: compatMsgs,
-      withSafety: false,
-      thinkingMode: 'none',
-      label: 'tương thích',
-    });
     return list;
   };
 
@@ -4212,12 +4260,22 @@ export async function executeModelTurn(options: {
           }
 
           const mvuEligibilityForStream = getMvuEligibility(state);
+          const systemPromptCombinedText = variant.msgs
+            .filter((m) => m.role === 'system' && typeof m.content === 'string')
+            .map((m) => m.content as string)
+            .join('\n');
+          const promptMentionsUpdateVariable =
+            /<UpdateVariable>/i.test(systemPromptCombinedText) ||
+            /<\/UpdateVariable>/i.test(systemPromptCombinedText);
           const needsUpdateVariableTag =
-            mvuEligibilityForStream.eligible &&
-            (mvuEligibilityForStream.flavor === 'dong_kinh' ||
-              mvuEligibilityForStream.flavor === 'apocalypse' ||
-              mvuEligibilityForStream.flavor === 'different_life' ||
-              mvuEligibilityForStream.flavor === 'cyberpunk');
+            (mvuEligibilityForStream.eligible &&
+              (mvuEligibilityForStream.flavor === 'dong_kinh' ||
+                mvuEligibilityForStream.flavor === 'apocalypse' ||
+                mvuEligibilityForStream.flavor === 'different_life' ||
+                mvuEligibilityForStream.flavor === 'cyberpunk')) ||
+            promptMentionsUpdateVariable;
+          const needsMvuStateTag =
+            mvuEligibilityForStream.eligible && !needsUpdateVariableTag;
 
           const targetMaxTokens = resolveChatCompletionsMaxTokens(
             state.config,
@@ -4332,8 +4390,8 @@ export async function executeModelTurn(options: {
             prematureStreamErr: unknown;
           }> => {
             const reader = streamBody.getReader();
-            const decoder = new TextDecoder();
-            let buffer = '';
+            const decoder = new TextDecoder('utf-8');
+            let lineBuffer = '';
             let rawEntireStream = '';
             let reasoningAcc = '';
             let contentAcc = '';
@@ -4343,28 +4401,47 @@ export async function executeModelTurn(options: {
             let chunkHadContentDelta = false;
 
             const emitMerged = () => {
+              if (isSessionCancelled()) return;
               const mergedRaw = prefixRaw
                 ? mergeRawStreamContinuation(prefixRaw, contentAcc)
                 : contentAcc;
               onChunk(sanitizeStreamingContentForRender(mergedRaw));
             };
 
-            const processSseLine = (rawLine: string) => {
-              const trimmed = rawLine.trim();
-              if (!trimmed) return;
-              if (trimmed === 'data: [DONE]' || trimmed === '[DONE]') {
-                receivedDoneMarker = true;
-                return;
+            // Parse ONE complete SSE line cleanly:
+            // - NEVER exit on empty lines, SSE comments (`: ping`, `: keep-alive`), metadata (`event:`, `id:`, `retry:`),
+            //   or valid JSON chunks without `delta.content` (e.g., role-only chunk or `finish_reason: null`).
+            // - Strictly wrap `JSON.parse` in try/catch so split/malformed packets NEVER throw or abort the stream.
+            // - Signal termination ONLY on genuine `data: [DONE]` / `data:[DONE]`.
+            const processSseLine = (rawLine: string): boolean => {
+              const trimmed = rawLine.replace(/\r$/, '').trim();
+              if (!trimmed) return false;
+              if (trimmed.startsWith(':')) return false; // SSE comment / keep-alive ping
+              if (
+                trimmed.startsWith('event:') ||
+                trimmed.startsWith('id:') ||
+                trimmed.startsWith('retry:')
+              ) {
+                return false;
               }
-              if (trimmed.startsWith(':')) return; // SSE comment / keepalive
-              const payloadStr = trimmed.startsWith('data:')
-                ? trimmed.slice(5).trim()
-                : trimmed;
-              if (!payloadStr) return;
-              if (payloadStr === '[DONE]') {
+              if (trimmed === '[DONE]') {
                 receivedDoneMarker = true;
-                return;
+                return true;
               }
+
+              let payloadStr = trimmed;
+              if (trimmed.startsWith('data:')) {
+                payloadStr = trimmed.slice(5).trim();
+                if (!payloadStr) return false;
+                if (payloadStr === '[DONE]') {
+                  receivedDoneMarker = true;
+                  return true;
+                }
+              } else if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+                // Non-JSON / non-data SSE control line: ignore safely without aborting or polluting prose
+                return false;
+              }
+
               try {
                 const json = JSON.parse(payloadStr) as Record<string, unknown>;
                 const { contentPiece, reasoningPiece, finishReason } =
@@ -4380,51 +4457,68 @@ export async function executeModelTurn(options: {
                   chunkHadContentDelta = true;
                 }
               } catch {
-                // Ignore incomplete JSON fragments; non-JSON plain text lines only if not starting with '{' or '['
-                if (
-                  !payloadStr.startsWith('{') &&
-                  !payloadStr.startsWith('[') &&
-                  !trimmed.startsWith('event:') &&
-                  !trimmed.startsWith('id:') &&
-                  !trimmed.startsWith('retry:')
-                ) {
-                  contentAcc += payloadStr;
-                  chunkHadContentDelta = true;
-                }
+                // Incomplete or malformed JSON line — safely ignored without crashing the stream loop
               }
+              return false;
             };
 
             let prematureStreamErr: unknown = null;
 
             try {
+              // Strictly locked SSE loop: ONLY terminates on user abort, `done === true` (EOF),
+              // or genuine `data: [DONE]` signal.
               while (true) {
+                if (isSessionCancelled()) {
+                  await reader.cancel().catch(() => {});
+                  throw createManualAbortError();
+                }
                 const { done, value } = await readChunkUntilUserAbort(
                   reader,
                   signal,
                 );
+                if (isSessionCancelled()) {
+                  await reader.cancel().catch(() => {});
+                  throw createManualAbortError();
+                }
                 if (done) break;
+                if (!value || value.byteLength === 0) {
+                  continue;
+                }
                 const decoded = decoder.decode(value, { stream: true });
+                if (!decoded) continue;
                 rawEntireStream += decoded;
-                buffer += decoded;
-                const lines = buffer.split('\n');
-                buffer = lines.pop() || '';
+                lineBuffer += decoded;
+
+                const lines = lineBuffer.split(/\r?\n/);
+                // Keep the trailing incomplete line buffered for the next network packet
+                lineBuffer = lines.pop() ?? '';
+
                 for (const line of lines) {
-                  processSseLine(line);
+                  const isDoneSignal = processSseLine(line);
+                  if (isDoneSignal) {
+                    break;
+                  }
                 }
                 if (chunkHadContentDelta) {
                   chunkHadContentDelta = false;
                   emitMerged();
                 }
+                if (receivedDoneMarker) {
+                  await reader.cancel().catch(() => {});
+                  break;
+                }
               }
-              // Flush any final UTF-8 bytes & remaining tail line without trailing newline
+              // Flush any remaining UTF-8 bytes & final tail line without trailing newline
               const finalDecoded = decoder.decode();
               if (finalDecoded) {
                 rawEntireStream += finalDecoded;
-                buffer += finalDecoded;
+                lineBuffer += finalDecoded;
               }
-              if (buffer.trim()) {
-                for (const tailLine of buffer.split('\n')) {
-                  processSseLine(tailLine);
+              if (lineBuffer.trim()) {
+                for (const tailLine of lineBuffer.split(/\r?\n/)) {
+                  if (processSseLine(tailLine)) {
+                    break;
+                  }
                 }
                 if (chunkHadContentDelta) {
                   chunkHadContentDelta = false;
@@ -4433,7 +4527,7 @@ export async function executeModelTurn(options: {
               }
             } catch (streamErr) {
               await reader.cancel().catch(() => {});
-              if (signal.aborted) {
+              if (isSessionCancelled()) {
                 throw streamErr;
               }
               prematureStreamErr = streamErr;
@@ -4475,6 +4569,43 @@ export async function executeModelTurn(options: {
             };
           };
 
+          const isLikelyCutOffMidSentence = (raw: string): boolean => {
+            const trimmed = (raw || '').trim();
+            if (!trimmed) return false;
+            if (/<\/lk_choices>\s*$/i.test(trimmed)) return false;
+            if (needsUpdateVariableTag && /<\/UpdateVariable>\s*$/i.test(trimmed)) {
+              return false;
+            }
+            if (needsMvuStateTag && /<\/mvu_state>\s*$/i.test(trimmed)) {
+              return false;
+            }
+            // Cut off inside an incomplete XML/HTML tag (e.g. `<UpdateVar` or `</lk_ch`)
+            if (/<\/?[A-Za-z0-9_:-]*$/.test(trimmed)) return true;
+            // Check the visible prose tail after stripping completed hidden blocks
+            const cleanTail = stripStoryPlanningAndMeta(trimmed).trim();
+            if (!cleanTail) return false;
+            // Ends mid-word or mid-clause without natural sentence-ending punctuation
+            const lastChar = cleanTail.slice(-1);
+            const hasTerminalPunctuation =
+              /[.!?…"”»')\]}>~—–\n]/.test(lastChar) ||
+              /\*\*$/.test(cleanTail);
+            if (!hasTerminalPunctuation && !/<\/lk_choices>/i.test(trimmed)) {
+              return true;
+            }
+            // Also detect unclosed quotation mark at the very end when </lk_choices> is missing
+            const lastPara = cleanTail.split(/\n+/).pop() || '';
+            const doubleQuoteCount = (lastPara.match(/"/g) || []).length;
+            const openCurlyCount = (lastPara.match(/“/g) || []).length;
+            const closeCurlyCount = (lastPara.match(/”/g) || []).length;
+            if (
+              !/<\/lk_choices>/i.test(trimmed) &&
+              (doubleQuoteCount % 2 === 1 || openCurlyCount > closeCurlyCount)
+            ) {
+              return true;
+            }
+            return false;
+          };
+
           const evaluateStreamCompletion = (
             accumulatedRaw: string,
             info: {
@@ -4497,17 +4628,22 @@ export async function executeModelTurn(options: {
             const missingUpdateVariable =
               needsUpdateVariableTag &&
               !/<\/UpdateVariable>/i.test(accumulatedRaw);
+            const missingMvuState =
+              needsMvuStateTag && !/<\/mvu_state>/i.test(accumulatedRaw);
             const hasUnclosedTag =
               hasUnclosedUpdateVariable ||
+              hasOpenUnclosedTag(accumulatedRaw, 'JSONPatch') ||
               hasOpenUnclosedTag(accumulatedRaw, 'mvu_state') ||
               hasOpenUnclosedTag(accumulatedRaw, 'lk_choices') ||
-              hasOpenUnclosedTag(accumulatedRaw, 'wave_mind');
+              hasOpenUnclosedTag(accumulatedRaw, 'wave_mind') ||
+              hasOpenUnclosedTag(accumulatedRaw, 'story_image_prompts');
             const hitLengthCap = isLengthFinishReason(info.lastFinishReason);
             const hasAnyFinishReason = Boolean(info.lastFinishReason);
             const closedWithoutDone =
               !isGemini &&
               !info.receivedDoneMarker &&
               !info.fellBackToWholeJson;
+            const midSentenceCutoff = isLikelyCutOffMidSentence(accumulatedRaw);
 
             if (info.prematureStreamErr) {
               const errMsg =
@@ -4553,6 +4689,24 @@ export async function executeModelTurn(options: {
               return {
                 needsResume: true,
                 reason: 'thiếu thẻ đóng </UpdateVariable>',
+                missingUpdateVariable,
+                hasUnclosedUpdateVariable,
+                hitLengthCap,
+              };
+            }
+            if (missingMvuState) {
+              return {
+                needsResume: true,
+                reason: 'thiếu thẻ đóng </mvu_state>',
+                missingUpdateVariable,
+                hasUnclosedUpdateVariable,
+                hitLengthCap,
+              };
+            }
+            if (midSentenceCutoff) {
+              return {
+                needsResume: true,
+                reason: 'câu văn bị cắt ngang giữa chừng khi chưa đóng lượt',
                 missingUpdateVariable,
                 hasUnclosedUpdateVariable,
                 hitLengthCap,
@@ -4655,14 +4809,13 @@ export async function executeModelTurn(options: {
             // HTTP 2xx headers received — switch status from connecting to receiving
             onPhaseChange?.('receiving');
 
-            const respContentType = (
-              res.headers.get('content-type') || ''
-            ).toLowerCase();
-          const canReadAsStream =
-            mode.useStream &&
-            res.body &&
-            typeof res.body.getReader === 'function' &&
-            !respContentType.includes('application/json');
+            // Read SSE incrementally whenever stream mode is active and ReadableStream is available
+            // (even if a proxy mislabels Content-Type as application/json or text/plain; readSseStreamBody
+            // still falls back seamlessly to whole-JSON parsing when a non-SSE JSON object is returned).
+            const canReadAsStream =
+              mode.useStream &&
+              res.body &&
+              typeof res.body.getReader === 'function';
 
           if (canReadAsStream && res.body) {
             const firstPass = await readSseStreamBody(res.body, '');
@@ -4709,14 +4862,14 @@ export async function executeModelTurn(options: {
               continue;
             }
 
-            // SEAMLESS AUTO-RESUME STREAM (up to 3 silent retries, 600ms delay)
+            // SEAMLESS AUTO-RESUME STREAM (up to 2 silent retries, 600ms delay)
             // Keep 100% of already-streamed prose visible on screen, never trigger red errors,
             // and seamlessly resume from the exact last character until [DONE] & </UpdateVariable> complete.
             let resumeAttempt = 0;
             while (
               completion.needsResume &&
               resumeAttempt < STREAM_AUTO_RESUME_MAX_RETRIES &&
-              !signal.aborted
+              !isSessionCancelled()
             ) {
               resumeAttempt += 1;
               onLog(
@@ -4727,7 +4880,7 @@ export async function executeModelTurn(options: {
                 STREAM_AUTO_RESUME_DELAY_MS,
                 signal,
               );
-              if (!waitedOk || signal.aborted) {
+              if (!waitedOk || isSessionCancelled()) {
                 return {
                   ok: false,
                   text: '',
@@ -4792,14 +4945,9 @@ export async function executeModelTurn(options: {
                   }
                   onPhaseChange?.('receiving');
 
-                  const resumeCT = (
-                    resumeFetch.res.headers.get('content-type') || ''
-                  ).toLowerCase();
-
                   if (
                     resumeFetch.res.body &&
-                    typeof resumeFetch.res.body.getReader === 'function' &&
-                    !resumeCT.includes('application/json')
+                    typeof resumeFetch.res.body.getReader === 'function'
                   ) {
                     const pass = await readSseStreamBody(
                       resumeFetch.res.body,
@@ -4878,6 +5026,15 @@ export async function executeModelTurn(options: {
             const cleanedStory =
               sanitizeCompletedStoryResponse(accRawText) || accRawText.trim();
 
+            if (isSessionCancelled()) {
+              return {
+                ok: false,
+                text: '',
+                statusLabel: 'Đã dừng',
+                aborted: true,
+              };
+            }
+
             if (completion.needsResume) {
               const isLen = completion.hitLengthCap && !lastPrematureErr;
               onLog(
@@ -4892,7 +5049,7 @@ export async function executeModelTurn(options: {
                 incompleteReason: isLen ? 'length' : 'interrupted',
                 statusLabel: isLen
                   ? 'Đã chạm giới hạn độ dài — bấm Nối tiếp để viết phần còn lại'
-                  : 'Luồng bị ngắt sau 3 lần nối tiếp tự động — đã giữ nguyên phần đã viết, bấm "Nối tiếp đoạn dở" để viết tiếp',
+                  : `Luồng bị ngắt sau ${STREAM_AUTO_RESUME_MAX_RETRIES} lần nối tiếp tự động — đã giữ nguyên phần đã viết, bấm "Nối tiếp đoạn dở" để viết tiếp`,
               };
             }
 

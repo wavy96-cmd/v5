@@ -509,6 +509,8 @@ async function handleApiProxy(req: Request, res: Response): Promise<void> {
       res.setHeader('Cache-Control', 'no-store');
     }
 
+    req.socket?.setNoDelay?.(true);
+    res.socket?.setNoDelay?.(true);
     res.flushHeaders();
 
     if (!upstreamRes.body || method === 'HEAD') {
