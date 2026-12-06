@@ -72,6 +72,65 @@ export const DRAMA_LEVEL_OPTIONS: Array<{
 
 export const WORLD_GENRE_PRESETS: WorldGenrePreset[] = [
   {
+    id: 'different_life',
+    label: 'Đời Sống · Cuộc Đời Khác Biệt',
+    shortDesc:
+      'Mô phỏng hành trình trưởng thành đa tuyến từ Cấp ba, Đại học, Thạc sĩ đến Công sở và Giới giải trí (Nội địa / Hàn Quốc) — tự do chọn niên đại, lập hồ sơ nhập học, quản lý học tịch, tài chính, nhân mạch và sự nghiệp.',
+    usesEraLabel: true,
+    timeHint:
+      'Tự do chọn niên đại từ 2004–2030 (mặc định 01/09/2024 · Học kỳ mùa thu), mọi ứng dụng, giá cả và bối cảnh sẽ khớp chuẩn năm đã chọn',
+    defaultClock: {
+      year: 2024,
+      month: 9,
+      day: 1,
+      hour: 8,
+      minute: 30,
+      eraLabel: 'Năm học 2024–2025 · Học kỳ 1',
+    },
+    defaultDramaLevel: 'balanced',
+    placeholders: {
+      worldName: 'VD: Cuộc Đời Khác Biệt · Niên Đại 2024',
+      setting:
+        'VD: Hành trình trưởng thành đa tuyến chân thực theo đúng niên đại đã chọn — từ phòng ký túc xá, giảng đường đại học, kỳ thi cuối kỳ đến công sở hoặc sân khấu giới giải trí nội địa / Hàn Quốc...',
+      rules:
+        'VD: Tôn trọng tuyệt đối niên đại (ứng dụng nhắn tin, kênh chuyển tiền, giá cả, tin tức khớp năm); quy mô số liệu thực tế theo thân phận; đồng bộ đầy đủ Cổng Thông Tin Học Đường & Cuộc Đời qua JSONPatch cuối mỗi lượt và hiển thị thẻ giao diện <fate_ui> khi có tin nhắn, bảng điểm hay thông báo.',
+      atmosphere:
+        'VD: Tả thực đời sống, gần gũi, nhịp trưởng thành sâu sắc với nhiều ngã rẽ học tập, tài chính, nhân mạch và sự nghiệp',
+      eraLabel: 'VD: Học kỳ 1 · Tháng 9 năm 2024',
+      mcRole: 'VD: Tân sinh viên Đại học / Học sinh lớp 10 / Nghiên cứu sinh / Chuyên viên công sở',
+      mcDesc:
+        'VD: Sinh viên năm nhất 18 tuổi, dáng gọn gàng, ánh mắt sáng, mang theo hành lý nhập học và thẻ sinh viên mới cấp.',
+      openingScenario:
+        'VD: Sáng ngày 1 tháng 9 năm 2024, nắng đầu thu trải dài trên cổng trường đại học đông nghịt tân sinh viên kéo vali đi làm thủ tục nhập học...',
+    },
+    quickIdeas: [
+      'Tân sinh viên năm nhất nhập học mùa thu 2024 với 5.000 tệ khởi đầu',
+      'Học sinh lớp 10 trường trọng điểm năm 2012 chinh phục kỳ thi đại học',
+      'Thực tập sinh giải trí Hàn Quốc năm 2016 tại Seoul',
+    ],
+    starterTemplate: {
+      worldName: 'Cuộc Đời Khác Biệt · Hành Trình Trưởng Thành',
+      setting:
+        'Bối cảnh đời sống đô thị và học đường tả thực chuẩn niên đại. Từ những ngày đầu cầm thẻ sinh viên bước vào giảng đường, chia sẻ phòng ký túc xá, cân đối tiền sinh hoạt hàng tháng, xây dựng nhân mạch cho đến bước ngoặt tốt nghiệp, công sở hay ánh đèn giới giải trí Nội địa / Hàn Quốc.',
+      rules:
+        'Mọi thiết bị, mạng xã hội, kênh chuyển tiền và giá cả đều tuân thủ chặt chẽ niên đại hiện tại. Điểm học lực, GPA/tín chỉ, tài sản, điểm quan hệ (-100~100), lý lịch và công việc thay đổi có nhân quả rõ ràng và được đồng bộ qua Cổng Thông Tin Học Đường & Cuộc Đời (MVU).',
+      atmosphere:
+        'Đời thường tả thực, ấm áp xen lẫn áp lực trưởng thành, giàu chi tiết thời đại và chiều sâu tâm lý.',
+      dramaLevel: 'balanced',
+      mc: {
+        name: 'Lâm Hạo',
+        pronoun: 'Tôi',
+        role: 'Tân sinh viên · Kinh tế & Quản trị',
+        description:
+          '18 tuổi, cao 1m78, dáng gọn gàng, ánh mắt sáng, ăn mặc giản dị sạch sẽ, mang theo thẻ sinh viên mới cấp và kỳ vọng về một chương mới.',
+        absentAtStart: false,
+      },
+      npcs: [],
+      openingScenario:
+        '08:30 sáng ngày 1 tháng 9 năm 2024, nắng đầu thu dịu nhẹ rọi xuống đại lộ rợp bóng cây trong khuôn viên trường đại học. Tiếng loa hướng dẫn tân sinh viên vang lên từ khu vực báo danh phía trước.',
+    },
+  },
+  {
     id: 'hong_kong',
     label: 'Giang Hồ Hồng Kông',
     shortDesc:
@@ -1074,82 +1133,61 @@ export const WORLD_GENRE_PRESETS: WorldGenrePreset[] = [
   },
   {
     id: 'apocalypse',
-    label: 'Mạt Thế',
-    shortDesc: 'Sinh tồn hậu tận thế, căn cứ, tài nguyên & biến dị',
+    label: 'Mạt Thế · Băng Phong Toàn Cầu',
+    shortDesc: 'Kỷ băng hà -40°C~-80°C, 4 tầng gia cảnh, 5 Bàn Tay Vàng & 7 tab MVU v3.1.3',
     usesEraLabel: true,
     timeHint:
-      'Gợi ý Ngày thứ mấy sau tận thế kèm ngày giờ cụ thể để đồng hồ theo dõi nhịp ngày đêm sinh tồn',
+      'Mặc định bắt đầu 01/03/2026 08:00 — Thời Kỳ Cảnh Báo (Còn Lại 30 Ngày trước khi Băng Phong Toàn Cầu bùng phát)',
     defaultClock: {
-      year: 2031,
-      month: 11,
-      day: 3,
-      hour: 17,
-      minute: 20,
-      eraLabel: 'Ngày thứ 142 sau Đại Biến · Trước giờ giới nghiêm',
+      year: 2026,
+      month: 3,
+      day: 1,
+      hour: 8,
+      minute: 0,
+      eraLabel: 'Thời Kỳ Cảnh Báo · Còn Lại 30 Ngày',
     },
     defaultDramaLevel: 'intense',
     placeholders: {
-      worldName: 'VD: Khu Trú Ẩn Ga Ngầm Số 4',
+      worldName: 'VD: Thành Phố Tân Hải · Băng Phong Toàn Cầu',
       setting:
-        'VD: Thành phố đổ nát sau đợt dịch biến dị và bão bụi, nơi những người sống sót co cụm trong các căn cứ tự quản, ngày đi tìm vật tư còn đêm khóa chặt cửa hầm...',
+        'VD: Tháng 3 năm 2026, đợt lạnh dị thường báo hiệu kỷ băng hà toàn cầu (-40°C đến -80°C) chỉ còn 30 ngày nữa sẽ giáng xuống. Bộ máy nhà nước và Kế Hoạch Hỏa Chủng vẫn đang vận hành, người dân bắt đầu tích trữ vật tư trong cơn lo âu ngầm...',
       rules:
-        'VD: Nước sạch, lương thực, thuốc kháng sinh và nhiên liệu cực kỳ khan hiếm; sinh vật biến dị nhạy âm thanh và hung hãn hơn sau hoàng hôn; mọi vết thương hay xung đột giữa các phe phái đều có thể trả giá bằng mạng sống.',
+        'VD: Nhiệt độ cực đoan -40°C~-80°C gây hạ thân nhiệt 4 giai đoạn, bão tuyết sử thi 7 ngày vùi lấp kiến trúc, nguy cơ ngộ độc CO khi đốt than kín. 5 Bàn Tay Vàng cấp S (tối đa Lv.10) bị loại trừ khi chọn Gia Cảnh Tầng Đỉnh. Bộ máy nhà nước, quân đội và các khu tị nạn vẫn hoạt động.',
       atmosphere:
-        'VD: Ngột ngạt, hoang tàn, ánh hoàng hôn xám tro đầy căng thẳng sinh tồn',
-      eraLabel: 'VD: Ngày thứ 142 sau Đại Biến · Mùa Đông Tro Bụi',
+        'VD: Tả thực u lạnh, căng thẳng sinh tồn, đan xen giữa trật tự sụp đổ chậm rãi và dục vọng nhân tính',
+      eraLabel: 'VD: Thời Kỳ Cảnh Báo · Còn Lại 30 Ngày',
       mcRole:
-        'VD: Trinh sát tìm vật tư / Kỹ sư sửa điện căn cứ / Người sống sót đơn độc mới tới',
+        'VD: Kỹ sư điện lực / Nhân viên văn phòng / Chủ doanh nghiệp / Con cháu thế hệ thứ ba',
       mcDesc:
-        'VD: Áo khoác chống gió sờn rách, balo dã chiến gọn nhẹ, luôn giữ bình tĩnh và kiểm tra lối thoát trước khi bước vào phòng kín.',
+        'VD: 25 tuổi, điềm tĩnh, nhạy bén trước những bản tin thời tiết bất thường, bắt đầu lên kế hoạch tích trữ vật tư và gia cố nơi ẩn náu trước khi tuyết phủ kín thành phố.',
       openingScenario:
-        'VD: 17:20 chiều, còi báo sắp đến giờ giới nghiêm vang lên rè rè trên tường rào khu trú ẩn khi đội tiếp tế ngoài phố vẫn chưa quay về...',
+        'VD: 08:00 sáng ngày 1 tháng 3 năm 2026, bản tin khí tượng quốc tế liên tục cảnh báo xoáy cực bất thường. Còn đúng 30 ngày trước khi Băng Phong Toàn Cầu chính thức ập xuống...',
     },
     quickIdeas: [
-      'Khu trú ẩn cũ trước giờ giới nghiêm đêm sương đỏ',
-      'Chuyến thu gom vật tư trong trung tâm thương mại bỏ hoang',
-      'Căn cứ sinh tồn tranh giành nguồn nước sạch năm thứ 3 tận thế',
+      '30 ngày đếm ngược tích trữ vật tư với Không Gian Chứa Đồ',
+      'Gia cảnh Tầng Đỉnh vận hành khu tị nạn ngầm trước kỷ băng hà',
+      'Khởi đầu Toa Cuối trên Chuyến Tàu Tuyết Quốc (Snowpiercer DLC)',
     ],
     starterTemplate: {
-      worldName: 'Trạm Trú Ẩn Vành Đai 4',
+      worldName: 'Băng Phong Toàn Cầu · 2026',
       setting:
-        'Một nhà kho công nghiệp kiên cố cải tạo thành khu trú ẩn cho khoảng hai trăm người sống sót ở rìa thành phố đổ nát. Bên ngoài bức tường thép là những con phố phủ bụi, xe cộ bỏ hoang và các khu vực bị sinh vật biến dị chiếm giữ.',
+        'Ngày 1 tháng 3 năm 2026, bầu khí quyển Trái Đất xuất hiện dị biến xoáy cực không thể đảo ngược. Dự báo trong đúng 30 ngày tới, kỷ băng hà toàn cầu với nhiệt độ -40°C đến -80°C và những trận bão tuyết kéo dài nhiều ngày sẽ giáng xuống. Bộ máy nhà nước vẫn đang vận hành, Kế Hoạch Hỏa Chủng âm thầm kích hoạt, và chỉ duy nhất nhân vật chính nắm giữ cơ hội định đoạt số phận.',
       rules:
-        'Tài nguyên sống (nước lọc, đồ hộp, thuốc men, đạn dược và pin) vô cùng khan hiếm, dùng làm đơn vị trao đổi chính. Sau 18:30 tối tuyệt đối giới nghiêm vì thể biến dị hoạt động cực mạnh trong bóng tối; không ai được tự ý mở cổng khi chưa kiểm dịch.',
+        'Sinh tồn thực tế khắc nghiệt: hạ thân nhiệt 4 cấp độ, bão tuyết sử thi 7 ngày, sụp đổ mái nhà do áp lực tuyết, ngộ độc khí CO, cướp đoạt và biến chất nhân tính. Các địa điểm lớn cần đánh dấu Ghi Chép Khám Phá. Gia cảnh 4 tầng loại trừ với Bàn Tay Vàng cấp S (Tầng Đỉnh bắt buộc Không có Bàn Tay Vàng).',
       atmosphere:
-        'Hoang tàn, thực tế, căng thẳng nhưng vẫn le lói tình người giữa tận thế',
+        'U lạnh, tả thực, giàu áp lực sinh tồn nhưng có chiều sâu nhân tâm và chiến lược xây dựng khu tị nạn',
       dramaLevel: 'intense',
       mc: {
-        name: 'Trần Kiên',
+        name: 'Lâm Thần',
         pronoun: 'tôi',
-        role: 'Trinh sát thu gom vật tư kiêm thợ sửa máy phát điện',
+        role: 'Nhân viên văn phòng',
         description:
-          '27 tuổi, áo khoác kaki sẫm nhiều túi, mang găng tay cụt ngón và đèn pin gài vai, ít nói nhưng phản xạ nhanh và giữ lời hứa.',
+          '25 tuổi, bình tĩnh và quyết đoán, nhận ra dấu hiệu tận thế sớm hơn phần lớn cư dân thành phố.',
         absentAtStart: false,
       },
-      npcs: [
-        {
-          name: 'Bác sĩ Minh Thư',
-          role: 'Bác sĩ phụ trách phòng y tế & kiểm dịch căn cứ',
-          personality:
-            'Kiên quyết, mệt mỏi nhưng không bỏ mặc bệnh nhân, luôn cảnh giác với các dấu hiệu lây nhiễm.',
-          appearance:
-            'Áo khoác xanh rêu khoác ngoài áo thun cũ, tóc buộc đuôi ngựa vội, đeo túi cứu thương bên hông.',
-          initialLocation: 'Trạm kiểm dịch cổng chính',
-          initialMood: 'Lo lắng',
-        },
-        {
-          name: 'Hoàng Vũ',
-          role: 'Phó đội trưởng đội tuần tra vũ trang',
-          personality:
-            'Thực dụng, cứng rắn, đặt an toàn căn cứ lên trên cảm tính nhưng tôn trọng người làm được việc.',
-          appearance:
-            'Áo giáp tự chế ghép mảnh bảo hộ, vết sẹo mảnh bên thái dương, luôn đeo bộ đàm trên vai.',
-          initialLocation: 'Chòi canh cổng thép phía Đông',
-          initialMood: 'Căng thẳng',
-        },
-      ],
+      npcs: [],
       openingScenario:
-        '17:20 chiều Ngày thứ 142 sau Đại Biến, mặt trời đỏ đục sắp khuất sau những tòa chung cư đổ nghiêng. Bộ đàm trên chòi canh bất ngờ rè lên tín hiệu cầu cứu ngắt quãng từ đội tìm thuốc cách căn cứ chưa đầy hai cây số.',
+        '08:00 sáng ngày 1 tháng 3 năm 2026 — Thời Kỳ Cảnh Báo (Còn lại 30 ngày trước khi Băng Phong Toàn Cầu bùng phát). Ngoài cửa sổ, những cơn gió lạnh dị thường quét qua bầu trời xám chì, trong khi bản tin sáng nhắc đến hiện tượng giảm nhiệt đột ngột trên toàn cầu.',
     },
   },
   {
@@ -1298,74 +1336,83 @@ export const WORLD_GENRE_PRESETS: WorldGenrePreset[] = [
   },
   {
     id: 'scifi',
-    label: 'Khoa học viễn tưởng',
-    shortDesc: 'Không gian, trạm quỹ đạo, AI & tương lai',
+    label: 'Khoa Học Viễn Tưởng · Cyberpunk 2099',
+    shortDesc:
+      'Siêu đô thị thẳng đứng Tân Cửu Long năm 2099 — cấy ghép cơ thể Cyberware, hack mạng thần kinh, nhận hợp đồng Fixer, sinh tồn giữa 5 Đại Tập Đoàn và ranh giới Loạn Thần Cyber.',
     usesEraLabel: true,
-    timeHint: 'Gợi ý năm tương lai & chu kỳ trạm đồng bộ với đồng hồ 24h',
+    timeHint:
+      'Mốc năm 2099 tại Siêu đô thị thẳng đứng Tân Cửu Long (mặc định 23:15 · Đêm mưa axit, đồng bộ 24h)',
     defaultClock: {
-      year: 2184,
+      year: 2099,
       month: 11,
-      day: 7,
-      hour: 22,
+      day: 17,
+      hour: 23,
       minute: 15,
-      eraLabel: 'Chu kỳ Quỹ Đạo 2184 · Ca Đêm Trạm Helios-9',
+      eraLabel: 'Tân Cửu Long 2099 · Đêm Mưa Axit',
     },
     defaultDramaLevel: 'intense',
     placeholders: {
-      worldName: 'VD: Trạm Quỹ Đạo Helios-9',
+      worldName: 'VD: Tân Cửu Long 2099 · Đêm Mưa Axit',
       setting:
-        'VD: Trạm trung chuyển ngoài quỹ đạo sao Hỏa nơi các phi hành đoàn, kỹ sư mạng và đại diện tập đoàn hành tinh dừng chân...',
+        'VD: Siêu đô thị thẳng đứng Tân Cửu Long năm 2099 chia 3 tầng rõ rệt — Tầng Mây xa hoa của 5 Đại Tập Đoàn, Tầng Phố Neon ngập biển quảng cáo 3D & hợp đồng Fixer, và Tầng Cống Ngầm nơi chợ đen Ripperdoc cùng băng đảng sinh tồn dưới mưa axit...',
       rules:
-        'VD: Tài nguyên oxy, năng lượng và tín hiệu liên lạc về Trái Đất có độ trễ thực tế; AI quản trị trạm tuân thủ giao thức an toàn nghiêm ngặt.',
-      atmosphere: 'VD: Lạnh sắc nét, tĩnh lặng ngoài không gian, ánh đèn bảng điều khiển dịu',
-      eraLabel: 'VD: Năm Thuộc Địa 2184 · Ca trực 03',
-      mcRole: 'VD: Kỹ sư bảo trì hệ thống / Điều phối viên phi hành đoàn',
+        'VD: Cấy ghép Cyberware tăng sức mạnh nhưng tiêu hao Nhân Tính (0–100%); khi Nhân Tính tụt dưới 30% sẽ xuất hiện triệu chứng Loạn Thần Cyber (ảo giác, mất kiểm soát, cần thuốc ức chế). Giao dịch bằng Credits (CR), uy tín đường phố quyết định tầm hợp đồng Fixer; đồng bộ Thiết Bị Đầu Cuối Neural-Link qua <UpdateVariable><JSONPatch> cuối mỗi lượt.',
+      atmosphere:
+        'VD: Sci-Fi Noir lạnh lùng, ướt đẫm mưa axit, tương phản ánh neon xanh-hồng, mùi ozone và áp lực sinh tồn giữa 5 Đại Tập Đoàn',
+      eraLabel: 'VD: Tân Cửu Long 2099 · Đêm Mưa Axit Khu 4',
+      mcRole:
+        'VD: Lính Đánh Thuê Phố Đèn Đỏ / Hacker Mũ Đen / Cựu Đặc Vụ Tập Đoàn / Bác Sĩ Chợ Đen',
       mcDesc:
-        'VD: Bộ đồ bay kỹ thuật xám đậm, đeo vòng cảm biến cổ tay, quen xử lý sự cố trong im lặng.',
+        'VD: Khoác áo trenchcoat chống axit cổ dựng, ánh sáng xanh nhạt hắt ra từ giao diện thần kinh sau gáy, mang 1 thiết bị cấy ghép khởi đầu và khoản nợ nhỏ với chợ đen.',
       openingScenario:
-        'VD: 22:15 giờ chuẩn trạm, đèn hành lang chuyển sang chế độ ca đêm thì cảm biến khoang cập bến C báo một tàu không đăng ký đang tiếp cận...',
+        'VD: 23:15 dưới cơn mưa axit dày đặc ở Tầng Phố Neon Tân Cửu Long, ánh đèn quảng cáo 3D phản chiếu trên vũng nước dầu thì kênh Neural-Link mã hóa đột ngột đổ chuông — Fixer Lão Quạ gửi tới một hợp đồng trả 6.000 Credits ngay trong đêm...',
     },
     quickIdeas: [
-      'Trạm quỹ đạo cận sao Hỏa trong ca trực đêm',
-      'Thành phố ngầm dưới lớp băng năm 2190',
-      'Con tàu thám hiểm thức giấc giữa tinh vân lạ',
+      'Lính đánh thuê Phố Đèn Đỏ nhận hợp đồng đánh cắp dữ liệu từ xe áp tải Kurosawa Heavy',
+      'Hacker Mũ Đen lần theo dấu vết tường lửa Đen của Nexus Net dưới Tầng Cống Ngầm',
+      'Cựu đặc vụ Aether Corp đào tẩu với con chip bí mật và bị truy sát giữa đêm mưa axit',
     ],
     starterTemplate: {
-      worldName: 'Trạm Quỹ Đạo Helios-9',
+      worldName: 'Tân Cửu Long 2099 · Biên Giới Thần Kinh',
       setting:
-        'Trạm trung chuyển quỹ đạo xoay quanh sao Hỏa, gồm khu dân cư vòng ngoài, bến tàu hàng hóa và phòng thí nghiệm tín hiệu sâu vũ trụ.',
+        'Siêu đô thị thẳng đứng Tân Cửu Long năm 2099 cao hơn hai cây số, bị chia cắt thành ba tầng riêng biệt: Tầng Mây của 5 Đại Tập Đoàn (Aether Corp, BioSyn, Kurosawa Heavy, Nexus Net, OmniBank), Tầng Phố Neon sầm uất của lính đánh thuê, Fixer và quán mì tổng hợp, và Tầng Cống Ngầm ẩm ướt ngập mưa axit với chợ đen Ripperdoc cùng các băng đảng đường phố.',
       rules:
-        'Công nghệ gần-tương lai hợp lý: liên lạc về Trái Đất có độ trễ hàng chục phút, mọi khoang đều phụ thuộc hệ thống lọc khí và kiểm soát áp suất.',
-      atmosphere: 'Tĩnh lặng, điện ảnh khoa học viễn tưởng, ánh sáng xanh lạnh tương phản cửa sổ sao',
+        'Mọi cấy ghép Cyberware đều làm tăng Tổng tải cấy ghép và bào mòn Nhân Tính (0–100%); tụt dưới 30% sẽ kích phát triệu chứng Loạn Thần Cyber (ảo giác âm thanh/hình ảnh, cơn bốc đồng cơ khí). Tiền Tín Dụng (Credits), Uy tín Đường phố, 4 khe Cyberware (Thị giác · Thần kinh · Vũ khí · Hệ điều hành Deck), Hợp đồng Fixer và Danh vọng 5 Tập Đoàn được theo dõi chặt chẽ trên Thiết Bị Đầu Cuối Neural-Link.',
+      atmosphere:
+        'Sci-Fi Noir lạnh lùng, giàu chi tiết công nghệ phần cứng, ánh đèn neon xuyên qua làn mưa axit và hơi khói cống ngầm.',
       dramaLevel: 'intense',
       mc: {
-        name: 'Linh Vũ',
-        pronoun: 'tôi',
-        role: 'Kỹ sư điều phối khoang cập bến',
+        name: 'V (Kaito)',
+        pronoun: 'Tôi',
+        role: 'Lính Đánh Thuê Phố Đèn Đỏ · Tầng Phố Neon',
         description:
-          '28 tuổi, mặc áo khoác kỹ thuật xanh đen có phù hiệu trạm, đầu óc tỉnh táo và phản xạ nhanh.',
+          '25 tuổi, khoác áo jacket tổng hợp chống axit cổ cao, cổng cắm Neural-Link ánh lên tia sáng lạnh sau gáy, sống bằng những hợp đồng mật của Fixer giữa lằn ranh máu thép và nhân tính.',
         absentAtStart: false,
       },
       npcs: [
         {
-          name: 'Marcus Vance',
-          role: 'Cơ trưởng tàu vận tải đường dài',
-          personality: 'Lão luyện, nói thẳng, ít tin các tập đoàn trung tâm nhưng rất bảo vệ thủy thủ đoàn.',
-          appearance: 'Râu quai nón cắt gọn, áo phi hành sờn vai, ánh mắt điềm tĩnh.',
-          initialLocation: 'Khoang cập bến C',
-          initialMood: 'Cảnh giác',
+          name: 'Lão Quạ (Fixer Khu 4)',
+          role: 'Fixer môi giới hợp đồng ngầm · Tầng Phố Neon',
+          personality:
+            'Thực dụng, giữ chữ tín tuyệt đối trong giao dịch Credits, không bao giờ hỏi chuyện riêng nhưng luôn nắm trước tin mật của 5 Đại Tập Đoàn.',
+          appearance:
+            'Trung niên tóc muối tiêu, mắt trái thay bằng thấu kính đồng thau cũ kỹ, luôn ngồi trong buồng kính cách âm quán bar Quạ Đen.',
+          initialLocation: 'Quán Bar Quạ Đen · Tầng Phố Neon',
+          initialMood: 'Điềm tĩnh',
         },
         {
-          name: 'Dr. Elena Sato',
-          role: 'Chuyên gia giải mã tín hiệu ngoài quỹ đạo',
-          personality: 'Tỉ mỉ, đam mê khoa học, đôi khi quên cả giờ giấc khi thấy dữ liệu bất thường.',
-          appearance: 'Kính hiển thị dữ liệu trong suốt, tóc đen buộc cao, áo blouse xám nhạt.',
-          initialLocation: 'Phòng quan sát tầng 4',
-          initialMood: 'Căng thẳng',
+          name: 'Bác Sĩ Tĩnh (Dr. Lin)',
+          role: 'Ripperdoc chợ đen · Chuyên chỉnh cấy ghép & bán thuốc ức chế',
+          personality:
+            'Cộc cằn ngoài miệng nhưng tay nghề phẫu thuật cực chuẩn, kiên quyết cảnh báo khách hàng mỗi khi chỉ số Nhân Tính xuống thấp.',
+          appearance:
+            'Áo choàng phẫu thuật dính vết dầu máy, cặp kính hiển vi điện tử gập trên trán, bàn tay cơ khí 6 ngón độ chính xác cao.',
+          initialLocation: 'Phòng khám ngầm Tầng Cống Ngầm · Hẻm 9',
+          initialMood: 'Tập trung',
         },
       ],
       openingScenario:
-        '22:15 giờ chuẩn trạm Helios-9. Khi ánh đèn hành lang vừa hạ xuống tông xanh đêm, màn hình radar khoang C bỗng phát tín hiệu yêu cầu hạ cánh khẩn từ một con tàu không có trong lịch bay.',
+        '23:15 ngày 17/11/2099 tại Tầng Phố Neon Tân Cửu Long. Mưa axit rơi rào rào lên mái che nhựa đục của quán mì tổng hợp bên cầu vượt số 4, nhuộm loang ánh biển hiệu 3D của Aether Corp và Kurosawa Heavy trên mặt đường ngập nước dầu. Ngay lúc tiếng còi phi thuyền tuần tra quét qua phía trên, giao diện Neural-Link trong tầm nhìn của bạn lóe sáng một đường truyền mã hóa cấp độ 3 — giọng khàn lạnh của Fixer Lão Quạ vang trực tiếp trong ốc tai: "Còn thức không? Có một gói hàng BioSyn bị rớt khỏi tuyến vận chuyển ở ga hàng hóa Tầng Cống Ngầm. Sáu nghìn Credits tươi, nhưng đám đội dọn dẹp tập đoàn chỉ mất hai mươi phút nữa để khóa hiện trường."',
     },
   },
 ];

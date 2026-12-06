@@ -103,6 +103,8 @@ import { CourtIntrigueMvu } from './CourtIntrigueMvu';
 import { DongKinhMvu } from './DongKinhMvu';
 import { ApocalypseMvu } from './ApocalypseMvu';
 import { DouluoMvu } from './DouluoMvu';
+import { DifferentLifeMvu } from './DifferentLifeMvu';
+import { CyberpunkMvu } from './CyberpunkMvu';
 import { ResolvedAvatarImage } from './ResolvedAvatarImage';
 import { MvuPortraitPickerModal } from './MvuPortraitPickerModal';
 import {
@@ -1808,6 +1810,38 @@ export function MvuPanelModal({
         mcName={displayName}
         onClose={onClose}
         onInjectAction={onInjectAction}
+      />,
+      document.body,
+    );
+  }
+
+  if (flavor === 'different_life') {
+    const dlPageLabel =
+      sourcePageIndex !== null && sourcePageIndex !== undefined && sourcePageIndex >= 0
+        ? `Trang ${sourcePageIndex + 1}`
+        : `Trang ${currentPageIndex + 1}`;
+    return createPortal(
+      <DifferentLifeMvu
+        snapshot={snapshot}
+        mcName={displayName}
+        pageLabel={dlPageLabel}
+        onClose={onClose}
+      />,
+      document.body,
+    );
+  }
+
+  if (flavor === 'cyberpunk') {
+    const cpPageLabel =
+      sourcePageIndex !== null && sourcePageIndex !== undefined && sourcePageIndex >= 0
+        ? `Trang ${sourcePageIndex + 1}`
+        : `Trang ${currentPageIndex + 1}`;
+    return createPortal(
+      <CyberpunkMvu
+        snapshot={snapshot}
+        mcName={displayName}
+        pageLabel={cpPageLabel}
+        onClose={onClose}
       />,
       document.body,
     );

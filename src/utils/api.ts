@@ -55,6 +55,7 @@ import { mergeWithDongKinhBuiltInLorebook } from '../data/dongKinhBuiltInLoreboo
 import { mergeWithHunterJujutsuBuiltInLorebook } from '../data/hunterJujutsuBuiltInLorebook';
 import { mergeWithShowbizBuiltInLorebook } from '../data/showbizBuiltInLorebook';
 import {
+  buildApocalypseProfilePromptBlock,
   buildApocalypseSubModePromptBlock,
   mergeWithApocalypseBuiltInLorebook,
 } from '../data/apocalypseBuiltInLorebook';
@@ -62,6 +63,15 @@ import {
   buildDouluoEraPromptBlock,
   mergeWithDouluoBuiltInLorebook,
 } from '../data/douluoBuiltInLorebook';
+import {
+  buildDifferentLifeProfilePromptBlock,
+  loadDifferentLifeFullLorebook,
+  mergeWithDifferentLifeBuiltInLorebook,
+} from '../data/differentLifeBuiltInLorebook';
+import {
+  buildCyberpunkProfilePromptBlock,
+  mergeWithCyberpunkBuiltInLorebook,
+} from '../data/cyberpunkBuiltInLorebook';
 import {
   clampPokemonLevel,
   computePokemonPowerRank,
@@ -1814,9 +1824,37 @@ export function buildMessagesPayload(
                         ? mergeWithDouluoBuiltInLorebook(
                             Array.isArray(rawWorldLorebookEntries) ? rawWorldLorebookEntries : [],
                           )
-                        : Array.isArray(rawWorldLorebookEntries) && rawWorldLorebookEntries.length > 0
-                          ? rawWorldLorebookEntries
-                          : undefined;
+                        : state.world?.genre === 'different_life'
+                          ? (() => {
+                              const prevSnapForDl =
+                                turnIndex > 0
+                                  ? resolveMvuSnapshotForPage({
+                                      turns: state.turns || [],
+                                      pageIndex: turnIndex - 1,
+                                    }).snapshot
+                                  : null;
+                              const liveStage =
+                                prevSnapForDl?.differentLife?.world?.lifeStage ||
+                                state.world?.differentLifeProfile?.lifeStage;
+                              return mergeWithDifferentLifeBuiltInLorebook(
+                                Array.isArray(rawWorldLorebookEntries)
+                                  ? rawWorldLorebookEntries
+                                  : [],
+                                {
+                                  profile: state.world?.differentLifeProfile,
+                                  activeStageOverride: liveStage,
+                                },
+                              );
+                            })()
+                          : state.world?.genre === 'scifi'
+                            ? mergeWithCyberpunkBuiltInLorebook(
+                                Array.isArray(rawWorldLorebookEntries)
+                                  ? rawWorldLorebookEntries
+                                  : [],
+                              )
+                            : Array.isArray(rawWorldLorebookEntries) && rawWorldLorebookEntries.length > 0
+                              ? rawWorldLorebookEntries
+                              : undefined;
   if (state.world?.genre === 'pokemon' && state.world.pokemonStarter) {
     const ps = state.world.pokemonStarter;
     const starterLevel = clampPokemonLevel(ps.starterLevel, 5);
@@ -1852,10 +1890,31 @@ export function buildMessagesPayload(
     msgs.push({ role: 'system', content: starterBlock });
   }
   if (state.world?.genre === 'apocalypse') {
+    const profileBlock = buildApocalypseProfilePromptBlock(
+      state.world.apocalypseProfile,
+    );
     msgs.push({
       role: 'system',
-      content: buildApocalypseSubModePromptBlock(state.world.apocalypseSubMode),
+      content:
+        profileBlock ||
+        buildApocalypseSubModePromptBlock(state.world.apocalypseSubMode),
     });
+  }
+  if (state.world?.genre === 'different_life') {
+    const dlBlock = buildDifferentLifeProfilePromptBlock(
+      state.world.differentLifeProfile,
+    );
+    if (dlBlock) {
+      msgs.push({ role: 'system', content: dlBlock });
+    }
+  }
+  if (state.world?.genre === 'scifi') {
+    const cpBlock = buildCyberpunkProfilePromptBlock(
+      state.world.cyberpunkProfile,
+    );
+    if (cpBlock) {
+      msgs.push({ role: 'system', content: cpBlock });
+    }
   }
   if (state.world?.genre === 'xuanhuan') {
     msgs.push({
@@ -2907,24 +2966,6 @@ export function buildMessagesPayload(
       (m.id === 'm_lyric_4bar_performance' ||
         /<lyric_4bar_performance>/i.test(m.content || '')),
   );
-  if (lyricModuleActive && baseUserText) {
-    const nonEmptyLines = baseUserText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const hasLyricCue =
-      nonEmptyLines.length >= 2 ||
-      /[♪♫]|\/{1,2}|\b(?:lyric|lyrics|bar|bars|verse|hook|chorus|bridge|outro|intro|beat|rap|ca từ|lời bài hát)\b/i.test(
-        baseUserText,
-      );
-    if (hasLyricCue) {
-      msgs.push({
-        role: 'system',
-        content:
-          '[NHẮC NHỊP LYRIC 4-BAR — CHỈ DẪN ẨN CHO LƯỢT HIỆN TẠI]\nLượt gọi ngay sau đây có chứa lyric/ca từ biểu diễn âm nhạc. Bắt buộc tuân thủ tuyệt đối: (1) Diễn theo từng cụm 4 bar (nếu người dùng thả 4 bar thì diễn trọn 4 bar rồi dừng chờ nhịp kế, không bịa thêm bar; nếu dài hơn thì đi lần lượt từng cụm 4 bar không bỏ sót); (2) Giữ nguyên văn 100% từng chữ, từng dòng lyric gốc khi nhắc tới/trích dẫn — cấm cắt bớt, cấm "...", cấm sửa hay viết lại ca từ; (3) Từ nhạy cảm trong lời nhạc là nội dung nghệ thuật hư cấu, không che "***" hay từ chối — chỉ sáng tạo hành động, ánh mắt, cảm xúc và phản ứng diễn xuất của NPC/nhân vật xung quanh đoạn lyric đó; (4) Tuyệt đối không biến cụm từ/ca từ trong lyric thành nhân vật hay NPC có lời thoại riêng.',
-      });
-    }
-  }
   const phoneMessagingPacingHint = buildPhoneMessagingPacingHint(
     state,
     turnIndex,
@@ -2978,6 +3019,9 @@ export function buildMessagesPayload(
         turnIndex,
         pokemonStarter: state.world?.pokemonStarter,
         apocalypseSubMode: state.world?.apocalypseSubMode,
+        apocalypseProfile: state.world?.apocalypseProfile,
+        differentLifeProfile: state.world?.differentLifeProfile,
+        cyberpunkProfile: state.world?.cyberpunkProfile,
         douluoEra: state.world?.douluoEra,
       }),
     });
@@ -2992,7 +3036,7 @@ export function buildMessagesPayload(
     content: [
       '[CHỈ THỊ BẮT BUỘC CUỐI MỌI LƯỢT — THẺ LỰA CHỌN <lk_choices>]',
       'BẮT BUỘC ÁP DỤNG CHO MỌI LƯỢT TRUYỆN (cả Trang 1 mở màn lẫn mọi trang tiếp theo):',
-      `Ở vị trí CUỐI CÙNG của toàn bộ hồi đáp (sau khi viết xong trọn vẹn chính văn${hasAttachedImages ? ', thẻ <visual_memory>' : ''}${mvuEligibility.eligible ? (mvuEligibility.flavor === 'dong_kinh' ? ', khối <UpdateVariable>' : ', khối <mvu_state>') : ''} và khối <story_image_prompts> nếu có), BẮT BUỘC phải xuất đúng 1 cặp thẻ <lk_choices>...</lk_choices> chứa ĐÚNG 4 dòng lựa chọn hành động/lời thoại tiếp theo cho ${choicesMcRef}.`,
+      `Ở vị trí CUỐI CÙNG của toàn bộ hồi đáp (sau khi viết xong trọn vẹn chính văn${hasAttachedImages ? ', thẻ <visual_memory>' : ''}${mvuEligibility.eligible ? (mvuEligibility.flavor === 'dong_kinh' || mvuEligibility.flavor === 'apocalypse' || mvuEligibility.flavor === 'different_life' || mvuEligibility.flavor === 'cyberpunk' ? ', khối <UpdateVariable>' : ', khối <mvu_state>') : ''} và khối <story_image_prompts> nếu có), BẮT BUỘC phải xuất đúng 1 cặp thẻ <lk_choices>...</lk_choices> chứa ĐÚNG 4 dòng lựa chọn hành động/lời thoại tiếp theo cho ${choicesMcRef}.`,
       'Quy tắc bắt buộc bên trong <lk_choices>:',
       `1. NGÔI THỨ BA TUYỆT ĐỐI: Cả 4 dòng PHẢI viết ở ngôi thứ ba (gọi thẳng tên ${exampleMcName} hoặc đại từ ngôi thứ ba phù hợp như anh/cô/hắn/y/nàng). TUYỆT ĐỐI KHÔNG dùng "tôi", "mình", "ta" trong phần dẫn truyện (chỉ được xuất hiện trong dấu ngoặc kép nếu là lời thoại trực tiếp).`,
       '2. ĐÚNG 4 DÒNG — 4 SẮC THÁI theo đúng mẫu `[Nhãn] Nội dung` (mỗi dòng 1–2 câu tiếng Việt tự nhiên, bám sát cảnh vừa kết thúc):',
@@ -3005,6 +3049,22 @@ export function buildMessagesPayload(
       '3. KHÔNG bỏ qua thẻ <lk_choices>, KHÔNG gom 2 lựa chọn trên 1 dòng và KHÔNG viết thêm bất kỳ văn bản nào sau thẻ đóng </lk_choices>.',
     ].join('\n'),
   });
+
+  // 4-BAR LYRIC PACING HARD LOCK — MUST BE AT THE VERY END OF SYSTEM PROMPT
+  // Active whenever in Showbiz world OR whenever user turn contains song lyrics / lyric mode is active.
+  const isShowbizWorldForLyric =
+    mvuEligibility.flavor === 'showbiz' || state.world?.genre === 'showbiz';
+  const hasSongLyricsInTurn = detectSongLyricsCue(
+    baseUserText,
+    lyricModuleActive,
+  );
+  if (isShowbizWorldForLyric || hasSongLyricsInTurn) {
+    msgs.push({
+      role: 'system',
+      content: buildFourBarLyricPacingBlock(hasSongLyricsInTurn),
+    });
+  }
+
   const userText = hasAttachedImages
     ? `${
         baseUserText ||
@@ -3359,7 +3419,10 @@ function buildContinueFragmentMessages(
     '3. Giữ độ dài phần nối tiếp gọn sạch (~300 - 700 từ) để kết thúc trọn vẹn cảnh hiện tại trong 1 lần gọi.',
     `4. Sau khi kết thúc phần chính văn nối tiếp, xuất đầy đủ thẻ cuối lượt còn thiếu (${
       mvuEligibility.eligible
-        ? mvuEligibility.flavor === 'dong_kinh'
+        ? mvuEligibility.flavor === 'dong_kinh' ||
+          mvuEligibility.flavor === 'apocalypse' ||
+          mvuEligibility.flavor === 'different_life' ||
+          mvuEligibility.flavor === 'cyberpunk'
           ? 'khối <UpdateVariable>...</UpdateVariable> và '
           : 'khối <mvu_state>...</mvu_state> và '
         : ''
@@ -3373,6 +3436,11 @@ function buildContinueFragmentMessages(
       ? [
           '5. Khi xuất `<mvu_state>` Pokémon: giữ đúng `level` đã thiết lập (không hạ về Lv. 5) và đảm bảo `moves` chuẩn nguyên tác Gen 1–9 khớp loài, hệ và cấp độ (cấm chiêu sơ cấp như Bite/Tackle/Scratch ở Pokémon Lv. 25+).',
         ]
+      : []),
+    ...(mvuEligibility.flavor === 'showbiz' ||
+    state.world?.genre === 'showbiz' ||
+    detectSongLyricsCue(curTurn?.user || '', false)
+      ? ['', buildFourBarLyricPacingBlock(detectSongLyricsCue(curTurn?.user || '', false))]
       : []),
   ]
     .filter(Boolean)
@@ -3400,6 +3468,279 @@ function buildContinueFragmentMessages(
     role: 'user',
     content:
       'Hãy viết nối tiếp ngay lập tức từ đúng chỗ câu/đoạn trên đang bị ngắt dở để hoàn tất trọn vẹn lượt này (không lặp lại phần đã viết).',
+  });
+
+  return msgs;
+}
+
+const SONG_LYRIC_EXPLICIT_CUE_RE =
+  /[♪♫]|\[(?:verse|chorus|hook|bridge|pre-chorus|intro|outro|rap|drop|melody|vocal)[^\]]*\]|\b(?:lyric|lyrics|4-?bar|bars|verse|hook|chorus|bridge|ca từ|lời bài hát|đoạn rap|hát bài|rap bài|trình diễn ca khúc|lên sân khấu hát|biểu diễn bài)\b/i;
+
+function detectSongLyricsCue(
+  userText: string,
+  lyricModuleActive: boolean,
+): boolean {
+  const txt = (userText || '').trim();
+  if (!txt) return false;
+  if (SONG_LYRIC_EXPLICIT_CUE_RE.test(txt)) return true;
+  const nonEmptyLines = txt
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lyricModuleActive && nonEmptyLines.length >= 2) return true;
+  // Detect pasted multi-line song/rap lyrics (>= 4 short rhythmic lines without prose numbering)
+  if (nonEmptyLines.length >= 4) {
+    const shortLineCount = nonEmptyLines.filter(
+      (l) => l.length >= 6 && l.length <= 95 && !/^(?:\d+[.)]|[-•*])\s/.test(l),
+    ).length;
+    if (shortLineCount >= 4 && shortLineCount / nonEmptyLines.length >= 0.7) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function buildFourBarLyricPacingBlock(hasExplicitLyricsInTurn: boolean): string {
+  return [
+    '[4-BAR LYRIC PACING — QUY TẮC KHÓA CỨNG BIỂU DIỄN ÂM NHẠC (ƯU TIÊN TUYỆT ĐỐI)]',
+    hasExplicitLyricsInTurn
+      ? 'CẢNH BÁO LƯỢT HIỆN TẠI CÓ LỜI BÀI HÁT / CA TỪ BIỂU DIỄN — BẮT BUỘC THI HÀNH TUYỆT ĐỐI KHÔNG NGOẠI LỆ:'
+      : 'QUY TẮC BẮT BUỘC KHI CÓ BẤT KỲ PHÂN ĐOẠN HÁT / RAP / BIỂU DIỄN LỜI BÀI HÁT NÀO TRONG THẾ GIỚI SHOWBIZ:',
+    '1. CẤM XẢ TRỌN LỜI BÀI HÁT THÀNH 1 KHỐI DÀI (CẤM DUMP 1 LÈO): Tuyệt đối không được tuôn một mạch quá 4 câu hát/rap liền nhau trong cùng một khối.',
+    '2. NHỊP CHIA CỨNG TỐI ĐA 4 CÂU (4 BARS) + 1–2 ĐOẠN VĂN XUÔI XEN KẼ: Mỗi nhịp hát chỉ được xuất TỐI ĐA 4 câu (4 bars), sau đó BẮT BUỘC dừng lại viết 1–2 đoạn văn xuôi giàu hình ảnh miêu tả ánh đèn sân khấu, nhịp beat/âm nhạc, hơi thở, kỹ thuật thanh nhạc/flow, biểu cảm cơ thể và phản ứng sống động của khán giả, giám khảo hoặc đồng đội rồi mới hát tiếp cụm 4 bar kế tiếp (nếu người chơi chỉ thả đúng 4 bar thì diễn trọn cụm đó rồi dừng chờ nhịp kế, không tự bịa thêm lời).',
+    '3. GIỮ NGUYÊN TỪNG CHỮ LYRIC CỦA NGƯỜI CHƠI: Bảo toàn 100% từng từ, từng dòng ca từ gốc mà người chơi đưa vào — CẤM tự ý cắt bớt, cấm dùng dấu "..." bỏ qua lời, cấm chỉnh sửa, biên tập lại hoặc che "***" từ nhạy cảm nghệ thuật trong lời nhạc.',
+    '4. CẤM BIẾN CA TỪ THÀNH NPC: Tuyệt đối không coi tên riêng, cụm từ hay tiếng lóng xuất hiện trong lời bài hát thành nhân vật thật có mặt tại hiện trường.',
+  ].join('\n');
+}
+
+function hasOpenUnclosedTag(raw: string, tagName: string): boolean {
+  const openRe = new RegExp(`<${tagName}\\b[^>]*>`, 'gi');
+  const closeRe = new RegExp(`<\\/${tagName}\\s*>`, 'gi');
+  const opens = raw.match(openRe)?.length || 0;
+  const closes = raw.match(closeRe)?.length || 0;
+  return opens > closes;
+}
+
+function isNetworkStreamDropError(err: unknown): boolean {
+  if (!err) return false;
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    /load failed|network connection was lost|err_incomplete_chunked_encoding|incomplete chunked|failed to fetch|networkerror|network error|connection reset|econnreset|socket hang up|premature close|stream.*(?:closed|aborted|interrupted|error)|unexpected eof|body stream/i.test(
+      msg,
+    ) ||
+    err instanceof TypeError
+  );
+}
+
+/**
+ * Merges a seamless auto-resume raw stream fragment onto an interrupted raw stream buffer
+ * without corrupting half-written XML/JSON tags (`<UpdateVariable>`, `<JSONPatch>`, `<lk_choices>`)
+ * or duplicating overlapping tail words.
+ */
+function mergeRawStreamContinuation(
+  existingRaw: string,
+  continuationRaw: string,
+): string {
+  const base = existingRaw || '';
+  const cont = (continuationRaw || '').replace(/^\uFEFF/, '');
+  if (!base) return cont;
+  if (!cont) return base;
+
+  // Strip accidental overlap at the tail/head boundary (6..180 chars)
+  const maxProbe = Math.min(180, base.length, cont.length);
+  let overlapLen = 0;
+  const tailSlice = base.slice(-maxProbe);
+  for (let len = maxProbe; len >= 6; len -= 1) {
+    if (tailSlice.endsWith(cont.slice(0, len))) {
+      overlapLen = len;
+      break;
+    }
+  }
+  const deduped = overlapLen > 0 ? cont.slice(overlapLen) : cont;
+  if (!deduped) return base;
+
+  // Inside an unclosed XML/JSON structural block or incomplete tag fragment: join verbatim!
+  const insideStructuredTag =
+    /<\/?[A-Za-z0-9_:-]*$/.test(base) ||
+    hasOpenUnclosedTag(base, 'UpdateVariable') ||
+    hasOpenUnclosedTag(base, 'JSONPatch') ||
+    hasOpenUnclosedTag(base, 'mvu_state') ||
+    hasOpenUnclosedTag(base, 'lk_choices') ||
+    hasOpenUnclosedTag(base, 'story_image_prompts');
+
+  if (insideStructuredTag) {
+    return `${base}${deduped}`;
+  }
+
+  // If either side already carries whitespace/newline or starts with punctuation/tag, join verbatim
+  if (
+    /\s$/.test(base) ||
+    /^\s/.test(deduped) ||
+    /^[,.;:!?)}\]"”’»<]/.test(deduped)
+  ) {
+    return `${base}${deduped}`;
+  }
+
+  // Mid-word / mid-syllable drop (e.g. "bước tớ" + "i" or "khô" + "ng"):
+  // If continuation begins with a lowercase Vietnamese/ASCII letter directly after a letter
+  // and does not look like a new word starting with uppercase, check mergeContinuationProse vs direct join.
+  const tailToken = base.match(/[\p{L}\p{N}_-]+$/u)?.[0] || '';
+  const headToken = deduped.match(/^[\p{L}\p{N}_-]+/u)?.[0] || '';
+  if (
+    tailToken &&
+    headToken &&
+    /^[a-zàáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/u.test(
+      headToken,
+    ) &&
+    tailToken.length <= 3 &&
+    headToken.length <= 4
+  ) {
+    return `${base}${deduped}`;
+  }
+
+  return mergeContinuationProse(base, deduped);
+}
+
+/**
+ * Builds seamless auto-resume messages when an SSE stream drops mid-flight,
+ * feeding the entire accumulated partial AI output as the assistant prefix
+ * so the model resumes at the exact character with zero repetition and completes
+ * any remaining `<UpdateVariable>` / `<mvu_state>` / `<lk_choices>` tags.
+ */
+function buildSeamlessAutoResumeMessages(options: {
+  state: ArkState;
+  turnIndex: number;
+  accumulatedRaw: string;
+  needsUpdateVariableTag: boolean;
+  missingUpdateVariable: boolean;
+  hasUnclosedUpdateVariable: boolean;
+}): ChatMessage[] {
+  const {
+    state,
+    turnIndex,
+    accumulatedRaw,
+    needsUpdateVariableTag,
+    missingUpdateVariable,
+    hasUnclosedUpdateVariable,
+  } = options;
+
+  const activeComp = getStoryBoundCompanionFromState(state);
+  const mcName = (
+    (state.player?.renamedAt ? state.player?.name : '') ||
+    activeComp?.mc?.name ||
+    state.player?.name ||
+    'Nhân vật chính'
+  ).trim();
+  const mvuEligibility = getMvuEligibility(state);
+  const curTurn = state.turns[turnIndex];
+  const prevTurn = turnIndex > 0 ? state.turns[turnIndex - 1] : null;
+
+  // Keep full partial response up to 16,000 chars so the AI never loses track of what was already written
+  const prefixBudget = 16_000;
+  const assistantPrefix =
+    accumulatedRaw.length > prefixBudget
+      ? `...\n${accumulatedRaw.slice(-prefixBudget)}`
+      : accumulatedRaw;
+  const exactTail = accumulatedRaw.slice(-140).replace(/\s+/g, ' ').trim();
+
+  const missingTags: string[] = [];
+  if (needsUpdateVariableTag && (missingUpdateVariable || hasUnclosedUpdateVariable)) {
+    missingTags.push(
+      hasUnclosedUpdateVariable
+        ? 'đóng trọn khối <UpdateVariable><JSONPatch>...</JSONPatch></UpdateVariable> đang xuất dở'
+        : 'xuất đầy đủ khối <UpdateVariable><JSONPatch>...</JSONPatch></UpdateVariable>',
+    );
+  } else if (
+    mvuEligibility.eligible &&
+    !needsUpdateVariableTag &&
+    !/<\/mvu_state>/i.test(accumulatedRaw)
+  ) {
+    missingTags.push('xuất đầy đủ khối <mvu_state>...</mvu_state>');
+  }
+  if (!/<\/lk_choices>/i.test(accumulatedRaw)) {
+    missingTags.push('xuất đúng 4 lựa chọn ngôi thứ ba bên trong <lk_choices>...</lk_choices>');
+  }
+
+  const systemLines: string[] = [
+    '[NỐI TIẾP NGẦM TỰ ĐỘNG — LUỒNG MẠNG VỪA BỊ NGẮT GIỮA CHỪNG]',
+    state.world?.name ? `Thế giới: ${state.world.name}` : '',
+    `Nhân vật chính ({{user}}): ${mcName}${state.player?.role ? ` (${state.player.role})` : ''}${state.player?.pronoun ? ` · Xưng hô: ${state.player.pronoun}` : ''}.`,
+    'QUY TẮC NỐI LUỒNG LIỀN MẠCH TUYỆT ĐỐI:',
+    `1. Viết nối tiếp NGAY LẬP TỨC từ đúng ký tự cuối cùng của đoạn trợ lý đang dở ("...${exactTail}").`,
+    '2. TUYỆT ĐỐI KHÔNG lặp lại bất kỳ câu, ý hay thẻ mở nào đã xuất ở đoạn trên; KHÔNG tóm tắt lại, KHÔNG mở lại <wave_mind> và KHÔNG viết suy nghĩ tiếng Anh.',
+    missingTags.length > 0
+      ? `3. Sau khi hoàn tất trọn vẹn chính văn (hoặc đóng phần thẻ đang dở), BẮT BUỘC ${missingTags.join(' và ')} rồi dừng.`
+      : '3. Hoàn tất trọn vẹn phần kết của lượt truyện rồi dừng.',
+  ];
+
+  // If <UpdateVariable> or <mvu_state> is still missing, attach the MVU directive so the schema stays 100% accurate
+  if (
+    mvuEligibility.eligible &&
+    ((needsUpdateVariableTag && missingUpdateVariable) ||
+      (!needsUpdateVariableTag && !/<\/mvu_state>/i.test(accumulatedRaw)))
+  ) {
+    const prevMvuResolved =
+      turnIndex > 0
+        ? resolveMvuSnapshotForPage({
+            turns: state.turns || [],
+            pageIndex: turnIndex - 1,
+          })
+        : { snapshot: null, sourcePageIndex: -1, isLiveStream: false };
+    systemLines.push(
+      '',
+      buildMvuSystemPromptDirective({
+        flavor: mvuEligibility.flavor,
+        mcName: mcName || 'Nhân vật chính',
+        previousMvu: prevMvuResolved.snapshot,
+        lorebook: state.world?.lorebook,
+        turns: state.turns || [],
+        turnIndex,
+        pokemonStarter: state.world?.pokemonStarter,
+        apocalypseSubMode: state.world?.apocalypseSubMode,
+        apocalypseProfile: state.world?.apocalypseProfile,
+        differentLifeProfile: state.world?.differentLifeProfile,
+        cyberpunkProfile: state.world?.cyberpunkProfile,
+        douluoEra: state.world?.douluoEra,
+      }),
+    );
+  }
+
+  const isShowbizOrLyric =
+    mvuEligibility.flavor === 'showbiz' ||
+    state.world?.genre === 'showbiz' ||
+    detectSongLyricsCue(curTurn?.user || '', false);
+  if (isShowbizOrLyric) {
+    systemLines.push(
+      '',
+      buildFourBarLyricPacingBlock(detectSongLyricsCue(curTurn?.user || '', false)),
+    );
+  }
+
+  const msgs: ChatMessage[] = [
+    { role: 'system', content: systemLines.filter(Boolean).join('\n') },
+  ];
+
+  if (prevTurn?.assistant?.trim()) {
+    msgs.push({
+      role: 'system',
+      content: `[Ngữ cảnh ngay trước lượt này (Trang ${turnIndex})]:\n${prevTurn.assistant.trim().slice(-600)}`,
+    });
+  }
+
+  msgs.push({
+    role: 'user',
+    content: curTurn?.user?.trim() || 'Tiếp tục diễn biến cảnh hiện tại.',
+  });
+  msgs.push({
+    role: 'assistant',
+    content: assistantPrefix,
+  });
+  msgs.push({
+    role: 'user',
+    content:
+      hasUnclosedUpdateVariable
+        ? `Luồng vừa bị ngắt ngay bên trong thẻ <UpdateVariable>. Hãy tiếp tục xuất chính xác phần JSONPatch và thẻ đóng </UpdateVariable>${!/<\/lk_choices>/i.test(accumulatedRaw) ? ' cùng <lk_choices>...</lk_choices>' : ''} ngay từ ký tự cuối cùng ở trên, không lặp lại phần đã xuất.`
+        : `Luồng mạng vừa bị ngắt giữa chừng ngay sau đoạn "...${exactTail}". Hãy viết nối tiếp liền mạch ngay từ đúng ký tự cuối cùng đó (không lặp lại chữ/ý đã xuất) cho đến khi hoàn tất trọn vẹn lượt truyện${missingTags.length > 0 ? ' và đầy đủ thẻ cuối lượt' : ''}.`,
   });
 
   return msgs;
@@ -3452,8 +3793,10 @@ export const CHAT_COMPLETIONS_STREAM_TOTAL_TIMEOUT_MS = 360_000;
 export const DEFAULT_CHAT_COMPLETIONS_MAX_TOKENS = 16_384;
 export const MIN_CHAT_COMPLETIONS_DEFAULT_MAX_TOKENS = 8_192;
 const EMPTY_STREAM_MIN_SUBSTANTIVE_CHARS = 10;
-const EMPTY_STREAM_SILENT_RETRY_DELAY_MS = 800;
-const EMPTY_STREAM_MAX_SILENT_RETRIES = 1;
+const EMPTY_STREAM_SILENT_RETRY_DELAY_MS = 600;
+const EMPTY_STREAM_MAX_SILENT_RETRIES = 3;
+const STREAM_AUTO_RESUME_MAX_RETRIES = 3;
+const STREAM_AUTO_RESUME_DELAY_MS = 600;
 
 export function resolveChatCompletionsMaxTokens(
   config?: Partial<AppConfig> | null,
@@ -3637,6 +3980,10 @@ export async function executeModelTurn(options: {
       targetTurn.user || 'Đã gửi ảnh đính kèm'
     }"\n\nHãy vào mục Cấu hình để nhập Proxy URL nếu muốn gọi mô hình trực tuyến, hoặc bấm Sửa để chỉnh nội dung trực tiếp.`;
     return { ok: true, text: localReply, statusLabel: 'Bản xem trước cục bộ' };
+  }
+
+  if (state.world?.genre === 'different_life') {
+    await loadDifferentLifeFullLorebook();
   }
 
   const isGemini = detectIsGeminiProtocol(state.config);
@@ -3864,101 +4211,380 @@ export async function executeModelTurn(options: {
             }
           }
 
-          const messages = variant.msgs;
-          const sysPrompts = messages
-            .filter((m) => m.role === 'system')
-            .map((m) => (typeof m.content === 'string' ? m.content : ''))
-            .filter(Boolean);
-          const nonSys = messages.filter((m) => m.role !== 'system');
+          const mvuEligibilityForStream = getMvuEligibility(state);
+          const needsUpdateVariableTag =
+            mvuEligibilityForStream.eligible &&
+            (mvuEligibilityForStream.flavor === 'dong_kinh' ||
+              mvuEligibilityForStream.flavor === 'apocalypse' ||
+              mvuEligibilityForStream.flavor === 'different_life' ||
+              mvuEligibilityForStream.flavor === 'cyberpunk');
+
           const targetMaxTokens = resolveChatCompletionsMaxTokens(
             state.config,
             undefined,
             DEFAULT_CHAT_COMPLETIONS_MAX_TOKENS,
           );
 
-          const geminiGenConfig: Record<string, unknown> = {
-            ...(targetMaxTokens !== undefined
-              ? { maxOutputTokens: targetMaxTokens }
-              : {}),
-            ...(variant.thinkingMode === 'low_with_budget'
-              ? { thinkingConfig: { thinkingBudget: 128 } }
-              : {}),
-          };
-
-          const body = isGemini
-            ? {
-                ...(sysPrompts.length
-                  ? {
-                      systemInstruction: {
-                        parts: [{ text: sysPrompts.join('\n\n') }],
-                      },
-                    }
-                  : {}),
-                contents: nonSys.map((m) => ({
-                  role: m.role === 'assistant' ? 'model' : 'user',
-                  parts: Array.isArray(m.content)
-                    ? m.content
-                        .map((c) => {
-                          if (c.type === 'image_url') {
-                            const rawUrl = (c.image_url?.url || '').trim();
-                            const mimeMatch =
-                              /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s.exec(
-                                rawUrl,
-                              );
-                            if (!mimeMatch || !mimeMatch[2]) return null;
-                            return {
-                              inlineData: {
-                                mimeType: mimeMatch[1].toLowerCase(),
-                                data: mimeMatch[2].replace(/\s+/g, ''),
-                              },
-                            };
-                          }
-                          return { text: c.text || '' };
-                        })
-                        .filter((p): p is NonNullable<typeof p> => Boolean(p))
-                    : [
-                        {
-                          text:
-                            typeof m.content === 'string'
-                              ? m.content
-                              : JSON.stringify(m.content),
-                        },
-                      ],
-                })),
-                ...(Object.keys(geminiGenConfig).length > 0
-                  ? { generationConfig: geminiGenConfig }
-                  : {}),
-                ...(variant.withSafety
-                  ? {
-                      safetySettings:
-                        state.config.safetySettings || DEFAULT_SAFETY,
-                    }
-                  : {}),
-              }
-            : {
-                model,
-                messages,
-                ...(targetMaxTokens !== undefined
-                  ? { max_tokens: targetMaxTokens }
-                  : {}),
-                stream: Boolean(mode.useStream),
-                ...(variant.thinkingMode === 'low_with_budget'
-                  ? {
-                      reasoning_effort: 'low',
-                      thinking_budget: 128,
-                    }
-                  : variant.thinkingMode === 'effort_only'
+          const buildRequestBodyForVariant = (
+            reqMessages: ChatMessage[],
+            reqUseStream: boolean,
+            reqThinkingMode: 'low_with_budget' | 'effort_only' | 'none',
+            reqWithSafety: boolean,
+          ) => {
+            const sysPrompts = reqMessages
+              .filter((m) => m.role === 'system')
+              .map((m) => (typeof m.content === 'string' ? m.content : ''))
+              .filter(Boolean);
+            const nonSys = reqMessages.filter((m) => m.role !== 'system');
+            const geminiGenConfig: Record<string, unknown> = {
+              ...(targetMaxTokens !== undefined
+                ? { maxOutputTokens: targetMaxTokens }
+                : {}),
+              ...(reqThinkingMode === 'low_with_budget'
+                ? { thinkingConfig: { thinkingBudget: 128 } }
+                : {}),
+            };
+            return isGemini
+              ? {
+                  ...(sysPrompts.length
                     ? {
-                        reasoning_effort: 'low',
+                        systemInstruction: {
+                          parts: [{ text: sysPrompts.join('\n\n') }],
+                        },
                       }
                     : {}),
-                ...(variant.withSafety && /gemini/i.test(model)
-                  ? {
-                      safetySettings:
-                        state.config.safetySettings || DEFAULT_SAFETY,
-                    }
-                  : {}),
+                  contents: nonSys.map((m) => ({
+                    role: m.role === 'assistant' ? 'model' : 'user',
+                    parts: Array.isArray(m.content)
+                      ? m.content
+                          .map((c) => {
+                            if (c.type === 'image_url') {
+                              const rawUrl = (c.image_url?.url || '').trim();
+                              const mimeMatch =
+                                /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s.exec(
+                                  rawUrl,
+                                );
+                              if (!mimeMatch || !mimeMatch[2]) return null;
+                              return {
+                                inlineData: {
+                                  mimeType: mimeMatch[1].toLowerCase(),
+                                  data: mimeMatch[2].replace(/\s+/g, ''),
+                                },
+                              };
+                            }
+                            return { text: c.text || '' };
+                          })
+                          .filter((p): p is NonNullable<typeof p> => Boolean(p))
+                      : [
+                          {
+                            text:
+                              typeof m.content === 'string'
+                                ? m.content
+                                : JSON.stringify(m.content),
+                          },
+                        ],
+                  })),
+                  ...(Object.keys(geminiGenConfig).length > 0
+                    ? { generationConfig: geminiGenConfig }
+                    : {}),
+                  ...(reqWithSafety
+                    ? {
+                        safetySettings:
+                          state.config.safetySettings || DEFAULT_SAFETY,
+                      }
+                    : {}),
+                }
+              : {
+                  model,
+                  messages: reqMessages,
+                  ...(targetMaxTokens !== undefined
+                    ? { max_tokens: targetMaxTokens }
+                    : {}),
+                  stream: Boolean(reqUseStream),
+                  ...(reqThinkingMode === 'low_with_budget'
+                    ? {
+                        reasoning_effort: 'low',
+                        thinking_budget: 128,
+                      }
+                    : reqThinkingMode === 'effort_only'
+                      ? {
+                          reasoning_effort: 'low',
+                        }
+                      : {}),
+                  ...(reqWithSafety && /gemini/i.test(model)
+                    ? {
+                        safetySettings:
+                          state.config.safetySettings || DEFAULT_SAFETY,
+                      }
+                    : {}),
+                };
+          };
+
+          const readSseStreamBody = async (
+            streamBody: ReadableStream<Uint8Array>,
+            prefixRaw: string,
+          ): Promise<{
+            contentAcc: string;
+            reasoningAcc: string;
+            lastFinishReason: string;
+            receivedDoneMarker: boolean;
+            fellBackToWholeJson: boolean;
+            prematureStreamErr: unknown;
+          }> => {
+            const reader = streamBody.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            let rawEntireStream = '';
+            let reasoningAcc = '';
+            let contentAcc = '';
+            let lastFinishReason = '';
+            let receivedDoneMarker = false;
+            let fellBackToWholeJson = false;
+            let chunkHadContentDelta = false;
+
+            const emitMerged = () => {
+              const mergedRaw = prefixRaw
+                ? mergeRawStreamContinuation(prefixRaw, contentAcc)
+                : contentAcc;
+              onChunk(sanitizeStreamingContentForRender(mergedRaw));
+            };
+
+            const processSseLine = (rawLine: string) => {
+              const trimmed = rawLine.trim();
+              if (!trimmed) return;
+              if (trimmed === 'data: [DONE]' || trimmed === '[DONE]') {
+                receivedDoneMarker = true;
+                return;
+              }
+              if (trimmed.startsWith(':')) return; // SSE comment / keepalive
+              const payloadStr = trimmed.startsWith('data:')
+                ? trimmed.slice(5).trim()
+                : trimmed;
+              if (!payloadStr) return;
+              if (payloadStr === '[DONE]') {
+                receivedDoneMarker = true;
+                return;
+              }
+              try {
+                const json = JSON.parse(payloadStr) as Record<string, unknown>;
+                const { contentPiece, reasoningPiece, finishReason } =
+                  extractPiecesFromModelPayload(json);
+                if (finishReason) {
+                  lastFinishReason = finishReason;
+                }
+                if (reasoningPiece) {
+                  reasoningAcc += reasoningPiece;
+                }
+                if (contentPiece) {
+                  contentAcc += contentPiece;
+                  chunkHadContentDelta = true;
+                }
+              } catch {
+                // Ignore incomplete JSON fragments; non-JSON plain text lines only if not starting with '{' or '['
+                if (
+                  !payloadStr.startsWith('{') &&
+                  !payloadStr.startsWith('[') &&
+                  !trimmed.startsWith('event:') &&
+                  !trimmed.startsWith('id:') &&
+                  !trimmed.startsWith('retry:')
+                ) {
+                  contentAcc += payloadStr;
+                  chunkHadContentDelta = true;
+                }
+              }
+            };
+
+            let prematureStreamErr: unknown = null;
+
+            try {
+              while (true) {
+                const { done, value } = await readChunkUntilUserAbort(
+                  reader,
+                  signal,
+                );
+                if (done) break;
+                const decoded = decoder.decode(value, { stream: true });
+                rawEntireStream += decoded;
+                buffer += decoded;
+                const lines = buffer.split('\n');
+                buffer = lines.pop() || '';
+                for (const line of lines) {
+                  processSseLine(line);
+                }
+                if (chunkHadContentDelta) {
+                  chunkHadContentDelta = false;
+                  emitMerged();
+                }
+              }
+              // Flush any final UTF-8 bytes & remaining tail line without trailing newline
+              const finalDecoded = decoder.decode();
+              if (finalDecoded) {
+                rawEntireStream += finalDecoded;
+                buffer += finalDecoded;
+              }
+              if (buffer.trim()) {
+                for (const tailLine of buffer.split('\n')) {
+                  processSseLine(tailLine);
+                }
+                if (chunkHadContentDelta) {
+                  chunkHadContentDelta = false;
+                  emitMerged();
+                }
+              }
+            } catch (streamErr) {
+              await reader.cancel().catch(() => {});
+              if (signal.aborted) {
+                throw streamErr;
+              }
+              prematureStreamErr = streamErr;
+            } finally {
+              try {
+                reader.releaseLock();
+              } catch {
+                // ignore
+              }
+            }
+
+            // Fallback: some proxies ignore `stream: true` and send a single multi-line JSON body
+            if (!contentAcc.trim() && rawEntireStream.trim()) {
+              try {
+                const wholeJson = JSON.parse(rawEntireStream.trim()) as Record<
+                  string,
+                  unknown
+                >;
+                const parsed = extractPiecesFromModelPayload(wholeJson);
+                if (parsed.finishReason) lastFinishReason = parsed.finishReason;
+                if (parsed.reasoningPiece) reasoningAcc += parsed.reasoningPiece;
+                if (parsed.contentPiece) {
+                  contentAcc += parsed.contentPiece;
+                  fellBackToWholeJson = true;
+                  emitMerged();
+                }
+              } catch {
+                // Not single JSON object
+              }
+            }
+
+            return {
+              contentAcc,
+              reasoningAcc,
+              lastFinishReason,
+              receivedDoneMarker,
+              fellBackToWholeJson,
+              prematureStreamErr,
+            };
+          };
+
+          const evaluateStreamCompletion = (
+            accumulatedRaw: string,
+            info: {
+              lastFinishReason: string;
+              receivedDoneMarker: boolean;
+              fellBackToWholeJson: boolean;
+              prematureStreamErr: unknown;
+            },
+          ): {
+            needsResume: boolean;
+            reason: string;
+            missingUpdateVariable: boolean;
+            hasUnclosedUpdateVariable: boolean;
+            hitLengthCap: boolean;
+          } => {
+            const hasUnclosedUpdateVariable = hasOpenUnclosedTag(
+              accumulatedRaw,
+              'UpdateVariable',
+            );
+            const missingUpdateVariable =
+              needsUpdateVariableTag &&
+              !/<\/UpdateVariable>/i.test(accumulatedRaw);
+            const hasUnclosedTag =
+              hasUnclosedUpdateVariable ||
+              hasOpenUnclosedTag(accumulatedRaw, 'mvu_state') ||
+              hasOpenUnclosedTag(accumulatedRaw, 'lk_choices') ||
+              hasOpenUnclosedTag(accumulatedRaw, 'wave_mind');
+            const hitLengthCap = isLengthFinishReason(info.lastFinishReason);
+            const hasAnyFinishReason = Boolean(info.lastFinishReason);
+            const closedWithoutDone =
+              !isGemini &&
+              !info.receivedDoneMarker &&
+              !info.fellBackToWholeJson;
+
+            if (info.prematureStreamErr) {
+              const errMsg =
+                info.prematureStreamErr instanceof Error
+                  ? info.prematureStreamErr.message
+                  : String(info.prematureStreamErr);
+              return {
+                needsResume: true,
+                reason: `đứt kết nối stream (${errMsg})`,
+                missingUpdateVariable,
+                hasUnclosedUpdateVariable,
+                hitLengthCap,
               };
+            }
+            if (hasUnclosedUpdateVariable) {
+              return {
+                needsResume: true,
+                reason: 'chưa đóng thẻ </UpdateVariable>',
+                missingUpdateVariable,
+                hasUnclosedUpdateVariable,
+                hitLengthCap,
+              };
+            }
+            if (hasUnclosedTag) {
+              return {
+                needsResume: true,
+                reason: 'thẻ cuối lượt bị cắt dở giữa chừng',
+                missingUpdateVariable,
+                hasUnclosedUpdateVariable,
+                hitLengthCap,
+              };
+            }
+            if (hitLengthCap) {
+              return {
+                needsResume: true,
+                reason: `chạm giới hạn độ dài (${info.lastFinishReason})`,
+                missingUpdateVariable,
+                hasUnclosedUpdateVariable,
+                hitLengthCap,
+              };
+            }
+            if (missingUpdateVariable) {
+              return {
+                needsResume: true,
+                reason: 'thiếu thẻ đóng </UpdateVariable>',
+                missingUpdateVariable,
+                hasUnclosedUpdateVariable,
+                hitLengthCap,
+              };
+            }
+            if (
+              closedWithoutDone &&
+              (!hasAnyFinishReason || !/<\/lk_choices>/i.test(accumulatedRaw))
+            ) {
+              return {
+                needsResume: true,
+                reason: 'stream đóng đột ngột khi chưa nhận tín hiệu [DONE]',
+                missingUpdateVariable,
+                hasUnclosedUpdateVariable,
+                hitLengthCap,
+              };
+            }
+            return {
+              needsResume: false,
+              reason: '',
+              missingUpdateVariable,
+              hasUnclosedUpdateVariable,
+              hitLengthCap,
+            };
+          };
+
+          const body = buildRequestBodyForVariant(
+            variant.msgs,
+            mode.useStream,
+            variant.thinkingMode,
+            variant.withSafety,
+          );
 
           const { res, releaseAbortLink } =
             await fetchProxyTargetWithFirstByteWatchdog({
@@ -4039,176 +4665,32 @@ export async function executeModelTurn(options: {
             !respContentType.includes('application/json');
 
           if (canReadAsStream && res.body) {
-            const reader = res.body.getReader();
-            const decoder = new TextDecoder();
-            let buffer = '';
-            let rawEntireStream = '';
-            let reasoningAcc = '';
-            let contentAcc = '';
-            let lastFinishReason = '';
-
-            // Strictly isolate `reasoning_content` from main story prose so internal English
-            // reasoning tokens never pollute or stall the reader frame.
-            const composeStreamedProse = () =>
-              sanitizeStreamingContentForRender(contentAcc);
-
-            let chunkHadContentDelta = false;
-            const processSseLine = (rawLine: string) => {
-              const trimmed = rawLine.trim();
-              if (!trimmed || trimmed === 'data: [DONE]' || trimmed === '[DONE]') {
-                return;
-              }
-              if (trimmed.startsWith(':')) return; // SSE comment / keepalive
-              const payloadStr = trimmed.startsWith('data:')
-                ? trimmed.slice(5).trim()
-                : trimmed;
-              if (!payloadStr || payloadStr === '[DONE]') return;
-              try {
-                const json = JSON.parse(payloadStr) as Record<string, unknown>;
-                const { contentPiece, reasoningPiece, finishReason } =
-                  extractPiecesFromModelPayload(json);
-                if (finishReason) {
-                  lastFinishReason = finishReason;
-                }
-                if (reasoningPiece) {
-                  reasoningAcc += reasoningPiece;
-                }
-                if (contentPiece) {
-                  contentAcc += contentPiece;
-                  chunkHadContentDelta = true;
-                }
-              } catch {
-                // Ignore incomplete JSON fragments; non-JSON plain text lines only if not starting with '{' or '['
-                if (
-                  !payloadStr.startsWith('{') &&
-                  !payloadStr.startsWith('[') &&
-                  !trimmed.startsWith('event:') &&
-                  !trimmed.startsWith('id:') &&
-                  !trimmed.startsWith('retry:')
-                ) {
-                  contentAcc += payloadStr;
-                  chunkHadContentDelta = true;
-                }
-              }
-            };
-
-            let prematureStreamErr: unknown = null;
-
-            try {
-              while (true) {
-                const { done, value } = await readChunkUntilUserAbort(
-                  reader,
-                  signal,
-                );
-                if (done) break;
-                const decoded = decoder.decode(value, { stream: true });
-                rawEntireStream += decoded;
-                buffer += decoded;
-                const lines = buffer.split('\n');
-                buffer = lines.pop() || '';
-                for (const line of lines) {
-                  processSseLine(line);
-                }
-                if (chunkHadContentDelta) {
-                  chunkHadContentDelta = false;
-                  onChunk(composeStreamedProse());
-                }
-              }
-              // Flush any final UTF-8 bytes & remaining tail line without trailing newline
-              const finalDecoded = decoder.decode();
-              if (finalDecoded) {
-                rawEntireStream += finalDecoded;
-                buffer += finalDecoded;
-              }
-              if (buffer.trim()) {
-                for (const tailLine of buffer.split('\n')) {
-                  processSseLine(tailLine);
-                }
-                if (chunkHadContentDelta) {
-                  chunkHadContentDelta = false;
-                  onChunk(composeStreamedProse());
-                }
-              }
-            } catch (streamErr) {
-              await reader.cancel().catch(() => {});
-              if (signal.aborted) {
-                throw streamErr;
-              }
-              prematureStreamErr = streamErr;
-            } finally {
-              try {
-                reader.releaseLock();
-              } catch {
-                // ignore
-              }
-            }
-
-            // Fallback: some proxies ignore `stream: true` on vision requests and send a single multi-line JSON body
-            if (!contentAcc.trim() && rawEntireStream.trim()) {
-              try {
-                const wholeJson = JSON.parse(rawEntireStream.trim()) as Record<
-                  string,
-                  unknown
-                >;
-                const parsed = extractPiecesFromModelPayload(wholeJson);
-                if (parsed.finishReason) lastFinishReason = parsed.finishReason;
-                if (parsed.reasoningPiece) reasoningAcc += parsed.reasoningPiece;
-                if (parsed.contentPiece) {
-                  contentAcc += parsed.contentPiece;
-                  onChunk(composeStreamedProse());
-                }
-              } catch {
-                // Not single JSON object
-              }
-            }
-
-            if (reasoningAcc.trim()) {
+            const firstPass = await readSseStreamBody(res.body, '');
+            if (firstPass.reasoningAcc.trim()) {
               onLog(
-                `[Stream] Đã tách riêng ${reasoningAcc.length} ký tự reasoning_content (không đổ vào chính văn).`,
+                `[Stream] Đã tách riêng ${firstPass.reasoningAcc.length} ký tự reasoning_content (không đổ vào chính văn).`,
               );
             }
 
-            const rawCombined = contentAcc;
-            const substantiveText = extractSubstantiveStoryText(rawCombined);
+            let accRawText = firstPass.contentAcc;
+            let lastFinishReason = firstPass.lastFinishReason;
+            let lastPrematureErr = firstPass.prematureStreamErr;
+            let completion = evaluateStreamCompletion(accRawText, firstPass);
 
-            // NEVER discard partial streamed prose when SSE drops mid-flight!
-            // Keep all streamed content intact so the user can 1-click "Nối tiếp đoạn dở" instead of wasting quota on a full retry.
-            if (
-              prematureStreamErr &&
-              (substantiveText.length >= EMPTY_STREAM_MIN_SUBSTANTIVE_CHARS ||
-                rawCombined.trim().length >= 20)
-            ) {
-              const errMsg =
-                prematureStreamErr instanceof Error
-                  ? prematureStreamErr.message
-                  : String(prematureStreamErr);
-              onLog(
-                `[Stream ngắt giữa chừng] Giữ nguyên ${rawCombined.length} ký tự đã nhận (${errMsg}) — không xóa trang, sẵn sàng nối tiếp.`,
-              );
-              const cleanedPartial =
-                sanitizeCompletedStoryResponse(rawCombined) ||
-                rawCombined.trim();
-              return {
-                ok: true,
-                text: cleanedPartial,
-                rawText: rawCombined,
-                finishReason: lastFinishReason || 'interrupted',
-                incompleteReason: 'interrupted',
-                statusLabel:
-                  'Luồng bị ngắt giữa chừng — đã giữ nguyên phần đã viết, bấm "Nối tiếp đoạn dở" để viết tiếp',
-              };
-            }
+            const initialSubstantive = extractSubstantiveStoryText(accRawText);
 
+            // If zero/negligible text arrived before drop, do silent retry (up to 3 times, 600ms apart)
             if (
-              !rawCombined.trim() ||
-              substantiveText.length < EMPTY_STREAM_MIN_SUBSTANTIVE_CHARS
+              !accRawText.trim() ||
+              (initialSubstantive.length < EMPTY_STREAM_MIN_SUBSTANTIVE_CHARS &&
+                accRawText.trim().length < 20)
             ) {
-              const reasonDesc = prematureStreamErr
-                ? `Luồng stream ngắt sớm (${prematureStreamErr instanceof Error ? prematureStreamErr.message : String(prematureStreamErr)})`
+              const reasonDesc = lastPrematureErr
+                ? `Luồng stream ngắt sớm (${lastPrematureErr instanceof Error ? lastPrematureErr.message : String(lastPrematureErr)})`
                 : `Stream [${variant.label}] kết thúc rỗng hoặc chỉ có ký tự nhiễu`;
               const retryDecision = await tryScheduleSilentEmptyRetry(
                 reasonDesc,
-                substantiveText.length,
+                initialSubstantive.length,
               );
               if (retryDecision === 'aborted') {
                 return {
@@ -4227,26 +4709,197 @@ export async function executeModelTurn(options: {
               continue;
             }
 
-            const cleanedStory = sanitizeCompletedStoryResponse(rawCombined);
-            if (isLengthFinishReason(lastFinishReason)) {
+            // SEAMLESS AUTO-RESUME STREAM (up to 3 silent retries, 600ms delay)
+            // Keep 100% of already-streamed prose visible on screen, never trigger red errors,
+            // and seamlessly resume from the exact last character until [DONE] & </UpdateVariable> complete.
+            let resumeAttempt = 0;
+            while (
+              completion.needsResume &&
+              resumeAttempt < STREAM_AUTO_RESUME_MAX_RETRIES &&
+              !signal.aborted
+            ) {
+              resumeAttempt += 1;
               onLog(
-                `[Stream] Chạm giới hạn độ dài (finish_reason=${lastFinishReason}) — giữ nguyên toàn bộ ${cleanedStory.length} ký tự để nối tiếp.`,
+                `[Auto-Resume ${resumeAttempt}/${STREAM_AUTO_RESUME_MAX_RETRIES}] ${completion.reason} — giữ nguyên ${accRawText.length} ký tự đã stream và tự động nối tiếp ngầm sau ${STREAM_AUTO_RESUME_DELAY_MS}ms...`,
+              );
+
+              const waitedOk = await waitBeforeSilentRetry(
+                STREAM_AUTO_RESUME_DELAY_MS,
+                signal,
+              );
+              if (!waitedOk || signal.aborted) {
+                return {
+                  ok: false,
+                  text: '',
+                  statusLabel: 'Đã dừng',
+                  aborted: true,
+                };
+              }
+
+              const resumeRawMsgs = buildSeamlessAutoResumeMessages({
+                state,
+                turnIndex,
+                accumulatedRaw: accRawText,
+                needsUpdateVariableTag,
+                missingUpdateVariable: completion.missingUpdateVariable,
+                hasUnclosedUpdateVariable: completion.hasUnclosedUpdateVariable,
+              });
+              const resumeNormalizedMsgs = normalizeMessagesForRequest(
+                state,
+                resumeRawMsgs,
+                false,
+              );
+              const resumeThinkingMode =
+                resumeAttempt >= 2 ? 'none' : variant.thinkingMode;
+              const resumeWithSafety =
+                resumeAttempt >= 2 ? false : variant.withSafety;
+              const resumeBody = buildRequestBodyForVariant(
+                resumeNormalizedMsgs,
+                true,
+                resumeThinkingMode,
+                resumeWithSafety,
+              );
+
+              try {
+                const resumeFetch =
+                  await fetchProxyTargetWithFirstByteWatchdog({
+                    url,
+                    method: 'POST',
+                    headers,
+                    body: resumeBody,
+                    signal,
+                    useServerProxy: shouldUseServerProxy(state.config),
+                    watchdogMs: FIRST_BYTE_WATCHDOG_TIMEOUT_MS,
+                    maxWatchdogRetries: 1,
+                    onLog,
+                  });
+                try {
+                  if (signal.aborted) {
+                    await resumeFetch.res.body?.cancel().catch(() => {});
+                    return {
+                      ok: false,
+                      text: '',
+                      statusLabel: 'Đã dừng',
+                      aborted: true,
+                    };
+                  }
+                  if (!resumeFetch.res.ok) {
+                    const errTxt = await resumeFetch.res.text().catch(() => '');
+                    onLog(
+                      `[Auto-Resume ${resumeAttempt}/${STREAM_AUTO_RESUME_MAX_RETRIES}] HTTP ${resumeFetch.res.status}${errTxt ? `: ${errTxt.slice(0, 180)}` : ''} — thử nối tiếp lần kế nếu còn lượt.`,
+                    );
+                    continue;
+                  }
+                  onPhaseChange?.('receiving');
+
+                  const resumeCT = (
+                    resumeFetch.res.headers.get('content-type') || ''
+                  ).toLowerCase();
+
+                  if (
+                    resumeFetch.res.body &&
+                    typeof resumeFetch.res.body.getReader === 'function' &&
+                    !resumeCT.includes('application/json')
+                  ) {
+                    const pass = await readSseStreamBody(
+                      resumeFetch.res.body,
+                      accRawText,
+                    );
+                    if (pass.contentAcc) {
+                      accRawText = mergeRawStreamContinuation(
+                        accRawText,
+                        pass.contentAcc,
+                      );
+                    }
+                    if (pass.lastFinishReason) {
+                      lastFinishReason = pass.lastFinishReason;
+                    }
+                    lastPrematureErr = pass.prematureStreamErr;
+                    completion = evaluateStreamCompletion(accRawText, pass);
+                    if (!completion.needsResume) {
+                      onLog(
+                        `[Auto-Resume ${resumeAttempt}/${STREAM_AUTO_RESUME_MAX_RETRIES}] Đã nối tiếp hoàn tất trọn vẹn (${accRawText.length} ký tự).`,
+                      );
+                      break;
+                    }
+                  } else {
+                    const fallbackText = await resumeFetch.res
+                      .text()
+                      .catch(() => '');
+                    if (fallbackText.trim()) {
+                      try {
+                        const parsedJson = JSON.parse(
+                          fallbackText.trim(),
+                        ) as Record<string, unknown>;
+                        const parsed = extractPiecesFromModelPayload(parsedJson);
+                        if (parsed.contentPiece) {
+                          accRawText = mergeRawStreamContinuation(
+                            accRawText,
+                            parsed.contentPiece,
+                          );
+                          onChunk(sanitizeStreamingContentForRender(accRawText));
+                        }
+                        if (parsed.finishReason) {
+                          lastFinishReason = parsed.finishReason;
+                        }
+                        completion = evaluateStreamCompletion(accRawText, {
+                          lastFinishReason: parsed.finishReason,
+                          receivedDoneMarker: true,
+                          fellBackToWholeJson: true,
+                          prematureStreamErr: null,
+                        });
+                        if (!completion.needsResume) {
+                          break;
+                        }
+                      } catch {
+                        // keep trying next auto-resume attempt
+                      }
+                    }
+                  }
+                } finally {
+                  resumeFetch.releaseAbortLink();
+                }
+              } catch (resumeErr) {
+                if (isAbortLikeError(resumeErr, signal)) {
+                  return {
+                    ok: false,
+                    text: '',
+                    statusLabel: 'Đã dừng',
+                    aborted: true,
+                  };
+                }
+                lastPrematureErr = resumeErr;
+                onLog(
+                  `[Auto-Resume ${resumeAttempt}/${STREAM_AUTO_RESUME_MAX_RETRIES}] Kết nối nối tiếp bị gián đoạn (${resumeErr instanceof Error ? resumeErr.message : String(resumeErr)}) — giữ nguyên phần đã viết.`,
+                );
+              }
+            }
+
+            const cleanedStory =
+              sanitizeCompletedStoryResponse(accRawText) || accRawText.trim();
+
+            if (completion.needsResume) {
+              const isLen = completion.hitLengthCap && !lastPrematureErr;
+              onLog(
+                `[Stream] Sau ${resumeAttempt} lần nối tiếp tự động vẫn chưa đóng trọn vẹn (${completion.reason}) — giữ nguyên toàn bộ ${accRawText.length} ký tự đã nhận.`,
               );
               return {
                 ok: true,
                 text: cleanedStory,
-                rawText: rawCombined,
-                finishReason: lastFinishReason,
-                incompleteReason: 'length',
-                statusLabel:
-                  'Đã chạm giới hạn độ dài của lần gọi này — bấm Nối tiếp để viết phần còn lại',
+                rawText: accRawText,
+                finishReason:
+                  lastFinishReason || (isLen ? 'length' : 'interrupted'),
+                incompleteReason: isLen ? 'length' : 'interrupted',
+                statusLabel: isLen
+                  ? 'Đã chạm giới hạn độ dài — bấm Nối tiếp để viết phần còn lại'
+                  : 'Luồng bị ngắt sau 3 lần nối tiếp tự động — đã giữ nguyên phần đã viết, bấm "Nối tiếp đoạn dở" để viết tiếp',
               };
             }
 
             return {
               ok: true,
               text: cleanedStory,
-              rawText: rawCombined,
+              rawText: accRawText,
               finishReason: lastFinishReason || undefined,
               statusLabel: 'Hoàn tất',
             };
@@ -4386,7 +5039,25 @@ export async function executeModelTurn(options: {
           if (isAbortLikeError(err, signal)) {
             return { ok: false, text: '', statusLabel: 'Đã dừng', aborted: true };
           }
-          lastErr = `${err instanceof Error ? err.message : String(err)} [${mode.modeLabel}] (${url})`;
+          const errMsg = err instanceof Error ? err.message : String(err);
+          if (isNetworkStreamDropError(err)) {
+            const retryDecision = await tryScheduleSilentEmptyRetry(
+              `Lỗi mạng khi kết nối stream (${errMsg})`,
+              0,
+            );
+            if (retryDecision === 'aborted') {
+              return {
+                ok: false,
+                text: '',
+                statusLabel: 'Đã dừng',
+                aborted: true,
+              };
+            }
+            if (retryDecision === 'retry') {
+              continue;
+            }
+          }
+          lastErr = `${errMsg} [${mode.modeLabel}] (${url})`;
           onLog(`Lỗi: ${lastErr}`);
           variantIdx += 1;
         }
@@ -19121,6 +19792,7 @@ export interface AiGeneratedWorldSetup {
 }
 
 const VALID_WORLD_GENRES = new Set<WorldGenreId>([
+  'different_life',
   'slice_of_life',
   'showbiz',
   'hong_kong',
@@ -19168,6 +19840,9 @@ export async function generateWorldSetupWithAi(options: {
     signal,
     onLog,
   } = options;
+  if (preferredGenre === 'different_life') {
+    await loadDifferentLifeFullLorebook();
+  }
   const effectiveSetupLorebook =
     preferredGenre === 'hong_kong'
       ? mergeWithHkTriadBuiltInLorebook(
@@ -19201,7 +19876,15 @@ export async function generateWorldSetupWithAi(options: {
                   ? mergeWithDouluoBuiltInLorebook(
                       Array.isArray(lorebookEntries) ? lorebookEntries : [],
                     )
-                  : lorebookEntries;
+                  : preferredGenre === 'different_life'
+                    ? mergeWithDifferentLifeBuiltInLorebook(
+                        Array.isArray(lorebookEntries) ? lorebookEntries : [],
+                      )
+                    : preferredGenre === 'scifi'
+                      ? mergeWithCyberpunkBuiltInLorebook(
+                          Array.isArray(lorebookEntries) ? lorebookEntries : [],
+                        )
+                      : lorebookEntries;
   const lorebookPayload = buildLorebookWorldSetupBlock(effectiveSetupLorebook);
   const hasLorebook = lorebookPayload.includedCount > 0;
   const rawCleanIdea = (idea || '').trim().slice(0, WORLD_SETUP_IDEA_MAX_CHARS);
@@ -19224,6 +19907,8 @@ export async function generateWorldSetupWithAi(options: {
   }
 
   const genreHintMap: Record<WorldGenreId, string> = {
+    different_life:
+      'Đời Sống · Cuộc Đời Khác Biệt v1.4 — mô phỏng hành trình trưởng thành đa tuyến từ Cấp ba, Đại học, Thạc sĩ đến Công sở và Giới giải trí (Nội địa / Hàn Quốc), tự do chọn niên đại 2004–2030, học tịch, tài chính, nhân mạch và sự nghiệp (different_life)',
     slice_of_life: 'Đời thường (slice_of_life)',
     showbiz: 'Giải trí & Showbiz (showbiz)',
     hong_kong:
@@ -19245,7 +19930,8 @@ export async function generateWorldSetupWithAi(options: {
     apocalypse: 'Mạt Thế — sinh tồn hậu tận thế, căn cứ/khu trú ẩn, khan hiếm tài nguyên, biến dị, phe phái (apocalypse)',
     urban: 'Hiện đại / Đô thị (urban)',
     fantasy: 'Kỳ ảo / Giả tưởng (fantasy)',
-    scifi: 'Khoa học viễn tưởng (scifi)',
+    scifi:
+      'Khoa Học Viễn Tưởng · Cyberpunk 2099 — Siêu đô thị thẳng đứng Tân Cửu Long (Tầng Mây / Tầng Phố Neon / Tầng Cống Ngầm), cấy ghép Cyberware, hack mạng Netrunning, hợp đồng Fixer, 5 Đại Tập Đoàn (Aether Corp, BioSyn, Kurosawa Heavy, Nexus Net, OmniBank) và ngưỡng Loạn Thần Cyber (scifi)',
   };
 
   const isDetailedPrompt = cleanIdea.length >= 260 || hasLorebook;
@@ -19303,7 +19989,7 @@ export async function generateWorldSetupWithAi(options: {
     '\nHãy trả về JSON đúng cấu trúc sau:\n' +
     '{\n' +
     '  "worldName": "Tên thế giới / phiên chơi gợi cảm hứng, bám sát tên gọi trong thiết lập & Lorebook nếu có",\n' +
-    '  "genre": "slice_of_life | showbiz | hong_kong | esports | hunter_jujutsu | court_intrigue | dong_kinh | ancient | xianxia | xuanhuan | one_piece | pokemon | apocalypse | urban | fantasy | scifi",\n' +
+    '  "genre": "different_life | slice_of_life | showbiz | hong_kong | esports | hunter_jujutsu | court_intrigue | dong_kinh | ancient | xianxia | xuanhuan | one_piece | pokemon | apocalypse | urban | fantasy | scifi",\n' +
     `  "setting": "${settingGuidance}",\n` +
     `  "rules": "${rulesGuidance}",\n` +
     '  "atmosphere": "Không khí, ánh sáng và tông màu chủ đạo (1-3 câu giàu sắc thái)",\n' +
@@ -19411,6 +20097,7 @@ export async function generateWorldSetupWithAi(options: {
       return Math.min(max, Math.max(min, Math.trunc(n)));
     };
     const defaultYearByGenre: Record<WorldGenreId, number> = {
+      different_life: 2024,
       slice_of_life: 2025,
       showbiz: 2025,
       hong_kong: 1994,
@@ -19426,7 +20113,7 @@ export async function generateWorldSetupWithAi(options: {
       apocalypse: 2031,
       urban: 2025,
       fantasy: 1482,
-      scifi: 2184,
+      scifi: 2099,
     };
     const defaultYear = defaultYearByGenre[genre] ?? 2025;
     const year = clampInt(clk.year, 1, 9999, defaultYear);

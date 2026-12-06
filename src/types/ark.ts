@@ -10,6 +10,7 @@ export type ViewName =
 
 export type WorldGenreId =
   | 'slice_of_life'
+  | 'different_life'
   | 'showbiz'
   | 'hong_kong'
   | 'esports'
@@ -3378,9 +3379,251 @@ export interface MvuApocalypseMember {
   note?: string;
 }
 
+export type ApocalypseFamilyTierId = 'top' | 'wealthy' | 'middle' | 'bottom';
+
+export type ApocalypseEntryId = 0 | 1 | 2 | 3 | 4;
+
+export type ApocalypseGoldenFingerId =
+  | 'Không gian chứa đồ'
+  | 'Cửa hàng hệ thống'
+  | 'Quay ngược thời gian'
+  | 'Tiến hóa vô hạn'
+  | 'Lò luyện vạn vật'
+  | 'Không';
+
+export interface ApocalypseCharacterProfile {
+  name: string;
+  gender: 'Nam' | 'Nữ';
+  age: number;
+  occupation: string;
+  familyTier: ApocalypseFamilyTierId;
+  familyLabel: string;
+  shelterCustom?: string;
+  shelterDefault: string;
+  startingSuppliesNote: string;
+  startingManpowerNote: string;
+  entryId: ApocalypseEntryId;
+  entryName: string;
+  goldenFinger: ApocalypseGoldenFingerId;
+  gapNote?: string;
+  snowpiercerDlc?: boolean;
+}
+
+export interface MvuFrozenWorldInfo {
+  year?: number | null;
+  month?: number | null;
+  day?: number | null;
+  timeText: string;
+  location: string;
+  weather: string;
+  temperature: string;
+  feelsLike: string;
+  disasterStage: string;
+  disasterCountdown: string;
+  latestNews?: string;
+  newsList: string[];
+  snowDepthMeters: number;
+  blizzardCount: number;
+  worldEvents: Record<string, string>;
+}
+
+export interface MvuFrozenPlayerProfile {
+  name: string;
+  gender: string;
+  age: string;
+  occupation: string;
+  height?: string;
+  weight?: string;
+  background?: string;
+  familyBackground: string;
+  entryMode?: string;
+}
+
+export interface MvuFrozenGoldenFinger {
+  name: string;
+  level: number;
+  exp: number;
+  nextLevelExp: number;
+  details: string;
+}
+
+export interface MvuFrozenPlayerState {
+  profile: MvuFrozenPlayerProfile;
+  goldenFinger: MvuFrozenGoldenFinger;
+  stamina: number;
+  dominance: number;
+}
+
+export interface MvuFrozenShelterTechItem {
+  level: number;
+  status: string;
+}
+
+export interface MvuFrozenShelterDemographics {
+  professions: {
+    'Công Nhân Kỹ Thuật': number;
+    'Nhân Viên Hành Chính': number;
+    'Trí Thức Cấp Cao': number;
+    'An Ninh': number;
+    'Lao Động Phổ Thông': number;
+    'Già Yếu Bệnh Tật': number;
+  };
+  gender: {
+    'Nam Giới': number;
+    'Nữ Giới': number;
+  };
+  ageMale: {
+    'Dưới 20 Tuổi': number;
+    '21-40 Tuổi': number;
+    '41-60 Tuổi': number;
+    'Trên 60 Tuổi': number;
+  };
+  ageFemale: {
+    'Dưới 20 Tuổi': number;
+    '21-40 Tuổi': number;
+    '41-60 Tuổi': number;
+    'Trên 60 Tuổi': number;
+  };
+  femaleStatus: {
+    'Còn Trinh': number;
+    'Mất Trinh': number;
+    'Kỳ Kinh Nguyệt': number;
+    'Mang Thai': number;
+  };
+  prisoners: {
+    'Nam Giới': number;
+    'Nữ Giới': number;
+  };
+  specialStats: {
+    'Còn Trinh Dưới 20 Tuổi': number;
+    'Còn Trinh 21-40 Tuổi': number;
+  };
+}
+
+export interface MvuFrozenShelter {
+  name: string;
+  location: string;
+  level: string;
+  affiliation: string;
+  established: boolean;
+  indoorTemp: string;
+  securityLevel: number;
+  defense: number;
+  capacity: number;
+  population: number;
+  resources: Record<string, string | number>;
+  members: Record<string, string>;
+  tech: {
+    'Hệ Thống Sưởi Ấm': MvuFrozenShelterTechItem;
+    'Trồng Trọt Nhà Kính': MvuFrozenShelterTechItem;
+    'Hệ Thống Lọc Nước': MvuFrozenShelterTechItem;
+    'Dây Chuyền Sản Xuất': MvuFrozenShelterTechItem;
+    'Trạm Y Tế': MvuFrozenShelterTechItem;
+  };
+  rules: string[];
+  punishments: string[];
+  demographics: MvuFrozenShelterDemographics;
+}
+
+export type MvuFrozenSupplyCategoryKey =
+  | 'Thức Ăn Và Nước'
+  | 'Thuốc Y Tế'
+  | 'Nhiên Liệu Năng Lượng'
+  | 'Vật Liệu Xây Dựng'
+  | 'Vũ Khí Đạn Dược'
+  | 'Công Cụ Linh Kiện'
+  | 'Giáp Và Quần Áo'
+  | 'Tạp Vật Khác';
+
+export interface MvuFrozenSupplyItem {
+  name: string;
+  count: number;
+  unit?: string;
+  note?: string;
+}
+
+export interface MvuFrozenSupplies {
+  inShelter: Record<MvuFrozenSupplyCategoryKey, Record<string, MvuFrozenSupplyItem>>;
+  externalStorage: string[];
+  scavengeableOutside: string[];
+}
+
+export interface MvuFrozenForce {
+  name: string;
+  type: string;
+  level: string;
+  memberCount: number;
+  strength: string;
+  location?: string;
+  relation: string;
+  leader?: string;
+  activity?: string;
+  note?: string;
+}
+
+export interface MvuFrozenCharacter {
+  name: string;
+  gender?: string;
+  age?: string;
+  identity?: string;
+  status: string;
+  affinity: string;
+  loyalty: number;
+  residence?: string;
+  accompanying: boolean;
+  currentThought?: string;
+  note?: string;
+}
+
+export interface MvuFrozenHaremMember {
+  name: string;
+  identity?: string;
+  relation?: string;
+  status: string;
+  affinity: number;
+  loyalty: number;
+  inHeat?: boolean;
+  pregnant?: boolean;
+  virgin?: boolean;
+  menstruating?: boolean;
+  nsfwStatus?: string;
+  currentThought?: string;
+  note?: string;
+}
+
+export interface MvuFrozenExplorationRecord {
+  location: string;
+  status?: string;
+  day?: string;
+  survivors?: string;
+  note?: string;
+}
+
+export interface MvuFrozenEvents {
+  worldEvents: Record<string, string>;
+  storyLog: string[];
+  currentActivities: string[];
+  explorationLog: MvuFrozenExplorationRecord[];
+}
+
+export interface MvuFrozenGlobalState {
+  version: '3.1.3';
+  world: MvuFrozenWorldInfo;
+  player: MvuFrozenPlayerState;
+  shelters: Record<string, MvuFrozenShelter>;
+  supplies: MvuFrozenSupplies;
+  forces: Record<string, MvuFrozenForce>;
+  characters: Record<string, MvuFrozenCharacter>;
+  harem: Record<string, MvuFrozenHaremMember>;
+  events: MvuFrozenEvents;
+  lastPatchAnalysis?: string;
+}
+
 export interface MvuApocalypseMeta {
-  /** Chế độ chơi Mạt Thế đang kích hoạt */
+  /** Chế độ chơi Mạt Thế đang kích hoạt (tương thích bản lưu cũ) */
   subMode?: ApocalypseSubMode;
+  /** Dữ liệu Băng Phong Toàn Cầu v3.1.3 chuẩn 7 tab & 5-op JSONPatch */
+  frozenGlobal?: MvuFrozenGlobalState;
   /** Cấp tiến hóa (Cấp 1–7 hoặc Người thường ở Chế độ 2) */
   evolutionTier: MvuApocalypseEvolutionTier;
   /** Tiến độ đột phá / trạng thái dị năng */
@@ -3591,11 +3834,330 @@ export interface MvuSnapshot {
   douluo?: MvuDouluoMeta;
   /** Dữ liệu mở rộng dành riêng cho Sổ Hành Tung — Đông Kinh Mộng Hoa Lục (Bắc Tống 1124 MVU) */
   dongKinh?: MvuDongKinhMeta;
+  /** Dữ liệu mở rộng dành riêng cho Cổng Thông Tin Học Đường & Cuộc Đời — Cuộc Đời Khác Biệt v1.4 MVU */
+  differentLife?: MvuDifferentLifeMeta;
+  /** Dữ liệu mở rộng dành riêng cho Thiết Bị Đầu Cuối Neural-Link — Cyberpunk 2099 MVU */
+  cyberpunk?: MvuCyberpunkMeta;
   /** Ảnh chân dung hồ sơ nhân vật chính (DataURL đã nén gọn ~320x380px, URL trực tiếp, hoặc mã ảnh phiên chơi) */
   portraitImage?: string;
   /** Internal tombstones of normalized keys manually deleted by the player so history merge never resurrects them. */
   deletedInventoryKeys?: string[];
   deletedRelationKeys?: string[];
+}
+
+export type CyberpunkOriginId =
+  | 'mercenary'
+  | 'netrunner'
+  | 'ex_corpo'
+  | 'ripperdoc';
+
+export type CyberpunkDistrictTier =
+  | 'Tầng Mây'
+  | 'Tầng Phố Neon'
+  | 'Tầng Cống Ngầm';
+
+export type CyberpunkStarterCyberwareId =
+  | 'military_optics'
+  | 'sandevistan'
+  | 'cyberdeck'
+  | 'cyberarm';
+
+export interface CyberpunkProfile {
+  alias: string;
+  realName?: string;
+  gender: 'Nam' | 'Nữ';
+  originId: CyberpunkOriginId;
+  originLabel: string;
+  districtTier: CyberpunkDistrictTier;
+  starterCyberwareId: CyberpunkStarterCyberwareId;
+  starterCyberwareName: string;
+  appearance: string;
+  startingCredits: number;
+  startingStreetCred: number;
+  startingHumanity: number;
+  customNote?: string;
+}
+
+export interface CyberpunkImplantSlot {
+  name: string;
+  tier: string;
+  effect: string;
+  load: number;
+}
+
+export interface CyberpunkContractItem {
+  id: string;
+  title: string;
+  fixer: string;
+  rewardCredits: number;
+  dangerLevel: 'Thấp' | 'Trung Bình' | 'Cao' | 'Tuyệt Mật' | string;
+  status: 'Đang thực hiện' | 'Hoàn thành' | 'Thất bại' | 'Chờ xác nhận' | string;
+  objective: string;
+}
+
+export interface CyberpunkFactionStanding {
+  rep: number;
+  stance: string;
+  note?: string;
+}
+
+export interface CyberpunkContactItem {
+  name: string;
+  role: string;
+  faction: string;
+  trust: number;
+  note: string;
+}
+
+export interface MvuCyberpunkMeta {
+  version: '2099';
+  environment: {
+    dateTime: string;
+    districtTier: CyberpunkDistrictTier;
+    location: string;
+    weather: string;
+    alertLevel: string;
+  };
+  protagonist: {
+    alias: string;
+    origin: string;
+    credits: number;
+    streetCred: number;
+    humanity: number;
+    health: number;
+    neuralHeat: number;
+    statusEffect: string;
+  };
+  cyberware: {
+    optics: CyberpunkImplantSlot | null;
+    nervous: CyberpunkImplantSlot | null;
+    weapon: CyberpunkImplantSlot | null;
+    deck: CyberpunkImplantSlot | null;
+    totalLoad: number;
+    maxSafeLoad: number;
+    reserveChrome: Record<string, string>;
+  };
+  contracts: {
+    active: CyberpunkContractItem[];
+    completed: string[];
+  };
+  factions: {
+    corporations: Record<string, CyberpunkFactionStanding>;
+    gangs: Record<string, CyberpunkFactionStanding>;
+    contacts: CyberpunkContactItem[];
+  };
+  gear: Record<string, string>;
+  lastPatchAnalysis?: string;
+}
+
+export type DifferentLifeStartMode =
+  | 'high_school'
+  | 'university'
+  | 'masters'
+  | 'custom';
+
+export type DifferentLifeStage =
+  | 'Cấp ba'
+  | 'Đại học'
+  | 'Thạc sĩ'
+  | 'Công sở'
+  | 'Giải trí nội địa'
+  | 'Giải trí Hàn';
+
+export type DifferentLifeAcademicTierId = 'hoc_ba' | 'uu_tu' | 'trung_binh' | 'hoc_kem';
+
+export interface DifferentLifeProfile {
+  startMode: DifferentLifeStartMode;
+  lifeStage: DifferentLifeStage;
+  startYear: number;
+  startMonth: number;
+  startDay: number;
+  fullName: string;
+  gender: 'Nam' | 'Nữ';
+  birthDate: string;
+  hometown: string;
+  nationality: string;
+  appearance: string;
+  schoolOrCompany: string;
+  majorOrRole: string;
+  gradeOrRank: string;
+  academicTier: DifferentLifeAcademicTierId;
+  academicScore: number;
+  familyEconomy: string;
+  monthlyAllowance: number;
+  startingCash: number;
+  transferChannel: string;
+  physiqueStatus: string;
+  mentalStatus: string;
+  studentOrSocialId: string;
+  cardKind: 'student' | 'bhxh';
+  enableObservationZoneG?: boolean;
+  koreanHighSchoolMode?: 'none' | 'seoul' | 'art_school';
+  enabledIndustryDlcs?: string[];
+  enabledSchoolDlcs?: string[];
+  customNote?: string;
+}
+
+export interface MvuDifferentLifeMeta {
+  version: '1.4';
+  narrative: {
+    title: string;
+    lead: string;
+  };
+  world: {
+    lifeStage: DifferentLifeStage;
+    currentTime: string;
+    currentLocation: string;
+    termProgress: string;
+    eraNews: string[];
+    socialFocus: string[];
+    campusDynamics: string[];
+    industryNews: string[];
+  };
+  plot: {
+    notebook: Record<string, string>;
+    locks: string[];
+  };
+  direction: {
+    library: string[];
+    ban: string[];
+  };
+  protagonist: {
+    fullName: string;
+    gender: string;
+    hometown: string;
+    birthDate: string;
+    age: number;
+    studentStatus: string;
+    nationality: string;
+    occupation: string;
+    appearance: string;
+    bodyStatus: string;
+    mentalStatus: string;
+    outfit: string;
+    position: string;
+    monthlySalary: number;
+    assets: number;
+    debt: number;
+  };
+  academics: {
+    trainingProgram: string;
+    currentCourses: Record<string, string>;
+    failedCourses: Record<string, string>;
+    earnedCredits: number;
+    cumulativeGpa: number;
+    failedCredits: number;
+    academicStatus: string;
+    disciplinaryRecords: Record<string, string>;
+    highSchool: {
+      school: string;
+      gradeLevel: string;
+      track: string;
+      subjectCombo: string;
+      subjectScores: Record<string, string | number>;
+      classRank: string;
+      gradeRank: string;
+      rankTrend: string;
+      academicTest: string;
+      homeroomTeacher: string;
+      academicPoints: number;
+      dailyAcademicDelta: number;
+    };
+    postgrad: {
+      degreeType: string;
+      advisor: string;
+      researchDirection: string;
+      groupMeeting: string;
+      proposalDefense: string;
+      midtermCheck: string;
+      thesisProgress: string;
+      publicationReq: string;
+      researchStipend: string;
+    };
+  };
+  finance: {
+    cash: number;
+    familyAllowance: string;
+    partTimeJobs: Record<string, string>;
+    ledger: Record<string, string | number>;
+    fixedAssets: Record<string, string>;
+    importantItems: Record<string, string>;
+    realEstate: Record<string, string>;
+    fxRate: string;
+    locks: string[];
+  };
+  network: {
+    relationsBook: Record<string, string>;
+    relationScores: Record<string, number>;
+    lovers: Record<string, string>;
+    paramours: Record<string, string>;
+    team: Record<string, string>;
+    recentInteractions: string[];
+    socialMap: string[];
+    aiTakeover: Record<string, string>;
+    locks: string[];
+    ambiguityHeat: number;
+    dailyAmbiguityGrowth: number;
+    starProfiles: Record<string, string>;
+  };
+  professionalEval: {
+    currentStanding: string;
+    professionalSkill: string;
+    mediaTrend: string;
+    socialEvaluation: string;
+    fanbase: string;
+  };
+  valueAnalysis: {
+    agency: string;
+    contractStatus: string[];
+    investmentProjects: Record<string, string>;
+    endorsements: Record<string, string>;
+  };
+  representativeWorks: {
+    filmTv: Record<string, string>;
+    music: Record<string, string>;
+    variety: Record<string, string>;
+    awards: Record<string, string>;
+  };
+  butterflyEffect: {
+    erasedList: Record<string, string>;
+    swappedPositions: Record<string, string>;
+  };
+  resume: {
+    politicalStatus: string;
+    studentWork: Record<string, string>;
+    awardHistory: Record<string, string>;
+    certificates: Record<string, string>;
+    internships: Record<string, string>;
+  };
+  outcome: {
+    direction: string;
+    progress: Record<string, string>;
+    finalDestination: string;
+  };
+  company: {
+    name: string;
+    mainBusiness: string;
+    companyType: string;
+    leadership: string;
+  };
+  work: {
+    currentTask: string;
+    promotionProgress: string;
+    contractStatus: string;
+    tenureYears: number;
+    equity: string;
+    rankBasis: string;
+    rankSystem: Record<string, string>;
+    shiftSchedule: Record<string, string>;
+  };
+  workEvaluation: {
+    internalEval: string;
+    professionalSkill: string;
+    industryInfluence: string;
+    socialEval: string;
+  };
+  lastPatchAnalysis?: string;
 }
 
 export interface MvuDongKinhTime {
@@ -3866,6 +4428,9 @@ export interface WorldInfo {
   lorebook?: WorldLorebookEntry[];
   pokemonStarter?: PokemonStarterProfile;
   apocalypseSubMode?: ApocalypseSubMode;
+  apocalypseProfile?: ApocalypseCharacterProfile;
+  differentLifeProfile?: DifferentLifeProfile;
+  cyberpunkProfile?: CyberpunkProfile;
   douluoEra?: DouluoEraId;
 }
 
@@ -3920,6 +4485,9 @@ export interface WorldSetupPayload {
   lorebook?: WorldLorebookEntry[];
   pokemonStarter?: PokemonStarterProfile;
   apocalypseSubMode?: ApocalypseSubMode;
+  apocalypseProfile?: ApocalypseCharacterProfile;
+  differentLifeProfile?: DifferentLifeProfile;
+  cyberpunkProfile?: CyberpunkProfile;
   douluoEra?: DouluoEraId;
 }
 

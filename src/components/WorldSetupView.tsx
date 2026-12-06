@@ -26,10 +26,13 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  ApocalypseCharacterProfile,
   ApocalypseSubMode,
   ArkState,
   CharacterPersonalAssets,
   CharacterStartingStats,
+  CyberpunkProfile,
+  DifferentLifeProfile,
   DouluoEraId,
   DramaLevel,
   ShowbizRegionId,
@@ -78,6 +81,16 @@ import { CharacterPersonalAssetsEditor } from './CharacterPersonalAssetsEditor';
 import { CharacterRegionAndStatsEditor } from './CharacterRegionAndStatsEditor';
 import { LorebookManagerSection } from './LorebookManagerSection';
 import { ResolvedAvatarImage } from './ResolvedAvatarImage';
+import { ApocalypseCharacterForm } from './ApocalypseCharacterForm';
+import { DifferentLifeSetupForm } from './DifferentLifeSetupForm';
+import { CyberpunkSetupForm } from './CyberpunkSetupForm';
+import {
+  buildCyberpunkNoirOpeningScenario,
+  DEFAULT_CYBERPUNK_PROFILE,
+  getCyberpunkBuiltInLorebookEntries,
+  mergeWithCyberpunkBuiltInLorebook,
+  stripCyberpunkBuiltInLorebook,
+} from '../data/cyberpunkBuiltInLorebook';
 import {
   getOnePieceBuiltInLorebookEntries,
   mergeWithOnePieceBuiltInLorebook,
@@ -132,8 +145,7 @@ import {
   stripShowbizBuiltInLorebook,
 } from '../data/showbizBuiltInLorebook';
 import {
-  APOCALYPSE_BUILTIN_LOREBOOK_META,
-  APOCALYPSE_SUB_MODES,
+  DEFAULT_APOCALYPSE_PROFILE,
   DEFAULT_APOCALYPSE_SUB_MODE,
   getApocalypseBuiltInLorebookEntries,
   mergeWithApocalypseBuiltInLorebook,
@@ -147,6 +159,13 @@ import {
   mergeWithDouluoBuiltInLorebook,
   stripDouluoBuiltInLorebook,
 } from '../data/douluoBuiltInLorebook';
+import {
+  DEFAULT_DIFFERENT_LIFE_PROFILE,
+  getDifferentLifeBuiltInLorebookEntries,
+  getDifferentLifeBuiltInLorebookEntriesAsync,
+  mergeWithDifferentLifeBuiltInLorebook,
+  stripDifferentLifeBuiltInLorebook,
+} from '../data/differentLifeBuiltInLorebook';
 import {
   createDefaultPokemonStarterProfile,
   PokemonLobbyCreatorPanel,
@@ -303,14 +322,42 @@ export function WorldSetupView({
     () => state.world?.pokemonStarter || createDefaultPokemonStarterProfile(),
   );
 
-  // Dedicated Apocalypse 3-Mode Sub-Mode Selector (defaults to Mode 3: Tổng Hợp · Xây Dựng Căn Cứ)
-  const [apocalypseSubMode, setApocalypseSubMode] = useState<ApocalypseSubMode>(
+  // Dedicated Apocalypse v3.1.3 Character Creation Profile (Băng Phong Toàn Cầu)
+  const [apocalypseSubMode] = useState<ApocalypseSubMode>(
     () => state.world?.apocalypseSubMode || DEFAULT_APOCALYPSE_SUB_MODE,
   );
+  const [apocalypseProfile, setApocalypseProfile] =
+    useState<ApocalypseCharacterProfile>(() =>
+      state.world?.apocalypseProfile
+        ? { ...DEFAULT_APOCALYPSE_PROFILE, ...state.world.apocalypseProfile }
+        : { ...DEFAULT_APOCALYPSE_PROFILE },
+    );
 
   // Dedicated Douluo Dalu 3-Era Selector (defaults to Đấu 1 · Đấu La Đại Lục)
   const [douluoEra, setDouluoEra] = useState<DouluoEraId>(
     () => state.world?.douluoEra || DEFAULT_DOULUO_ERA,
+  );
+
+  // Dedicated Cuộc Đời Khác Biệt v1.4 Enrollment Profile
+  const [differentLifeProfile, setDifferentLifeProfile] =
+    useState<DifferentLifeProfile>(() =>
+      state.world?.differentLifeProfile
+        ? {
+            ...DEFAULT_DIFFERENT_LIFE_PROFILE,
+            ...state.world.differentLifeProfile,
+          }
+        : { ...DEFAULT_DIFFERENT_LIFE_PROFILE },
+    );
+
+  // Dedicated Cyberpunk 2099 Cyber-ID Profile
+  const [cyberpunkProfile, setCyberpunkProfile] = useState<CyberpunkProfile>(
+    () =>
+      state.world?.cyberpunkProfile
+        ? {
+            ...DEFAULT_CYBERPUNK_PROFILE,
+            ...state.world.cyberpunkProfile,
+          }
+        : { ...DEFAULT_CYBERPUNK_PROFILE },
   );
 
   // World Lorebook entries (keyword-activated / SillyTavern compatible)
@@ -338,8 +385,40 @@ export function WorldSetupView({
                           ? getApocalypseBuiltInLorebookEntries()
                           : initialGenre === 'xuanhuan'
                             ? getDouluoBuiltInLorebookEntries()
-                            : [],
+                            : initialGenre === 'different_life'
+                              ? getDifferentLifeBuiltInLorebookEntries(
+                                  state.world?.differentLifeProfile ||
+                                    DEFAULT_DIFFERENT_LIFE_PROFILE,
+                                )
+                              : initialGenre === 'scifi'
+                                ? getCyberpunkBuiltInLorebookEntries()
+                                : [],
   );
+
+  // Load full 216-entry multi-zone Lorebook from /data/differentLifeLorebook.json whenever different_life or its zone toggles change
+  useEffect(() => {
+    if (genre !== 'different_life') return;
+    let cancelled = false;
+    void getDifferentLifeBuiltInLorebookEntriesAsync(differentLifeProfile).then(
+      (builtInEntries) => {
+        if (cancelled) return;
+        setLorebookEntries((prev) => {
+          const userCustom = stripDifferentLifeBuiltInLorebook(prev);
+          return [...builtInEntries, ...userCustom];
+        });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    genre,
+    differentLifeProfile.lifeStage,
+    differentLifeProfile.koreanHighSchoolMode,
+    differentLifeProfile.enableObservationZoneG,
+    differentLifeProfile.enabledIndustryDlcs,
+    differentLifeProfile.enabledSchoolDlcs,
+  ]);
 
   // Opening scenario & launch mode
   const [openingScenario, setOpeningScenario] = useState('');
@@ -462,17 +541,21 @@ export function WorldSetupView({
       enableMartialSystem: nextMartial,
     });
     const stripOtherBuiltIns = (entries: WorldLorebookEntry[]) =>
-      stripDongKinhBuiltInLorebook(
-        stripDouluoBuiltInLorebook(
-          stripApocalypseBuiltInLorebook(
-            stripShowbizBuiltInLorebook(
-              stripHunterJujutsuBuiltInLorebook(
-                stripCourtIntrigueBuiltInLorebook(
-                  stripEsportsBuiltInLorebook(
-                    stripHkTriadBuiltInLorebook(
-                      stripPokemonBuiltInLorebook(
-                        stripTuTienBuiltInLorebook(
-                          stripOnePieceBuiltInLorebook(entries),
+      stripCyberpunkBuiltInLorebook(
+        stripDifferentLifeBuiltInLorebook(
+          stripDongKinhBuiltInLorebook(
+            stripDouluoBuiltInLorebook(
+              stripApocalypseBuiltInLorebook(
+                stripShowbizBuiltInLorebook(
+                  stripHunterJujutsuBuiltInLorebook(
+                    stripCourtIntrigueBuiltInLorebook(
+                      stripEsportsBuiltInLorebook(
+                        stripHkTriadBuiltInLorebook(
+                          stripPokemonBuiltInLorebook(
+                            stripTuTienBuiltInLorebook(
+                              stripOnePieceBuiltInLorebook(entries),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -526,6 +609,16 @@ export function WorldSetupView({
     } else if (nextGenre === 'xuanhuan') {
       setLorebookEntries((prev) =>
         mergeWithDouluoBuiltInLorebook(stripOtherBuiltIns(prev)),
+      );
+    } else if (nextGenre === 'different_life') {
+      setLorebookEntries((prev) =>
+        mergeWithDifferentLifeBuiltInLorebook(stripOtherBuiltIns(prev), {
+          profile: differentLifeProfile,
+        }),
+      );
+    } else if (nextGenre === 'scifi') {
+      setLorebookEntries((prev) =>
+        mergeWithCyberpunkBuiltInLorebook(stripOtherBuiltIns(prev)),
       );
     } else {
       setLorebookEntries((prev) => stripOtherBuiltIns(prev));
@@ -818,7 +911,7 @@ export function WorldSetupView({
     resetNpcDraft();
     setNpcComposerOpen(false);
     setLorebookEntries([]);
-    setApocalypseSubMode(DEFAULT_APOCALYPSE_SUB_MODE);
+    setApocalypseProfile({ ...DEFAULT_APOCALYPSE_PROFILE });
     setDouluoEra(DEFAULT_DOULUO_ERA);
     setOpeningScenario('');
     setAiStatusNote(null);
@@ -1030,6 +1123,107 @@ export function WorldSetupView({
         ? `Buổi sáng nắng trong tại ${pokemonStarter.startingCity} (${pokemonStarter.regionName}). ${mcName.trim() || 'Bạn'} (${pokemonStarter.ageStage}, xuất thân ${pokemonStarter.familyBackground}, định hướng ${pokemonStarter.careerPath}) kiểm tra chiếc Máy Pokédex Rotom vừa đồng bộ Thẻ Liên Đoàn, bên cạnh là cộng sự ${pokemonStarter.starterNickname ? `${pokemonStarter.starterNickname} (${pokemonStarter.starterSpecies})` : pokemonStarter.starterSpecies} ở cấp độ Lv. ${starterLv} ${starterLv >= 30 ? 'dày dạn kinh nghiệm chiến đấu, phong thái tự tin sẵn sàng cho các thử thách lớn' : starterLv >= 16 ? 'đã qua rèn luyện thực chiến vững vàng' : 'đang hào hứng chờ bước vào hành trình mới'}.`
         : openingScenario.trim();
 
+    const normalizedApocalypseProfile: ApocalypseCharacterProfile | undefined =
+      genre === 'apocalypse'
+        ? {
+            ...apocalypseProfile,
+            name:
+              apocalypseProfile.name.trim() ||
+              mcName.trim() ||
+              DEFAULT_APOCALYPSE_PROFILE.name,
+            occupation:
+              apocalypseProfile.occupation.trim() ||
+              mcRole.trim() ||
+              DEFAULT_APOCALYPSE_PROFILE.occupation,
+            goldenFinger:
+              apocalypseProfile.familyTier === 'top'
+                ? 'Không'
+                : apocalypseProfile.goldenFinger,
+            snowpiercerDlc:
+              apocalypseProfile.entryId === 3 || apocalypseProfile.entryId === 4,
+          }
+        : undefined;
+
+    const normalizedDifferentLifeProfile: DifferentLifeProfile | undefined =
+      genre === 'different_life'
+        ? {
+            ...differentLifeProfile,
+            fullName:
+              differentLifeProfile.fullName.trim() ||
+              mcName.trim() ||
+              DEFAULT_DIFFERENT_LIFE_PROFILE.fullName,
+            schoolOrCompany:
+              differentLifeProfile.schoolOrCompany.trim() ||
+              DEFAULT_DIFFERENT_LIFE_PROFILE.schoolOrCompany,
+            majorOrRole:
+              differentLifeProfile.majorOrRole.trim() ||
+              mcRole.trim() ||
+              DEFAULT_DIFFERENT_LIFE_PROFILE.majorOrRole,
+          }
+        : undefined;
+
+    const normalizedCyberpunkProfile: CyberpunkProfile | undefined =
+      genre === 'scifi'
+        ? {
+            ...cyberpunkProfile,
+            alias:
+              cyberpunkProfile.alias.trim() ||
+              mcName.trim() ||
+              DEFAULT_CYBERPUNK_PROFILE.alias,
+          }
+        : undefined;
+
+    const effectiveMcName =
+      genre === 'different_life' && normalizedDifferentLifeProfile
+        ? normalizedDifferentLifeProfile.fullName
+        : genre === 'scifi' && normalizedCyberpunkProfile
+          ? normalizedCyberpunkProfile.alias
+          : genre === 'apocalypse' && normalizedApocalypseProfile
+            ? normalizedApocalypseProfile.name
+            : mcName.trim();
+    const effectiveMcRole =
+      genre === 'different_life' && normalizedDifferentLifeProfile
+        ? `${normalizedDifferentLifeProfile.lifeStage} · ${normalizedDifferentLifeProfile.majorOrRole}`
+        : genre === 'scifi' && normalizedCyberpunkProfile
+          ? `${normalizedCyberpunkProfile.originLabel} · ${normalizedCyberpunkProfile.districtTier}`
+          : genre === 'apocalypse' && normalizedApocalypseProfile
+            ? normalizedApocalypseProfile.occupation
+            : pokemonAutoRole;
+    const effectiveMcDesc =
+      genre === 'different_life' &&
+      normalizedDifferentLifeProfile &&
+      !mcDescription.trim()
+        ? `${normalizedDifferentLifeProfile.gender}, sinh ${normalizedDifferentLifeProfile.birthDate} (${normalizedDifferentLifeProfile.hometown}) · ${normalizedDifferentLifeProfile.schoolOrCompany} (${normalizedDifferentLifeProfile.gradeOrRank}) · Ngoại hình: ${normalizedDifferentLifeProfile.appearance} · Kinh tế: ${normalizedDifferentLifeProfile.familyEconomy}`
+        : genre === 'scifi' &&
+            normalizedCyberpunkProfile &&
+            !mcDescription.trim()
+          ? `${normalizedCyberpunkProfile.gender} · Xuất thân: ${normalizedCyberpunkProfile.originLabel} · Tầng: ${normalizedCyberpunkProfile.districtTier} · Cấy ghép khởi đầu: ${normalizedCyberpunkProfile.starterCyberwareName} · ${normalizedCyberpunkProfile.appearance}`
+          : genre === 'apocalypse' &&
+              normalizedApocalypseProfile &&
+              !mcDescription.trim()
+            ? `${normalizedApocalypseProfile.gender}, ${normalizedApocalypseProfile.age} tuổi · Gia cảnh: ${normalizedApocalypseProfile.familyLabel} · Lối vào: ${normalizedApocalypseProfile.entryName} · Bàn Tay Vàng: ${normalizedApocalypseProfile.goldenFinger}`
+            : mcDescription.trim();
+
+    const effectiveOpeningScenario =
+      genre === 'scifi' &&
+      normalizedCyberpunkProfile &&
+      !openingScenario.trim()
+        ? buildCyberpunkNoirOpeningScenario(normalizedCyberpunkProfile)
+        : pokemonAutoOpening;
+
+    const effectiveClockYear =
+      genre === 'different_life' && normalizedDifferentLifeProfile
+        ? normalizedDifferentLifeProfile.startYear
+        : clockYear;
+    const effectiveClockMonth =
+      genre === 'different_life' && normalizedDifferentLifeProfile
+        ? normalizedDifferentLifeProfile.startMonth
+        : clockMonth;
+    const effectiveClockDay =
+      genre === 'different_life' && normalizedDifferentLifeProfile
+        ? normalizedDifferentLifeProfile.startDay
+        : clockDay;
+
     const payload: WorldSetupPayload = {
       worldName: cleanWorldName,
       genre,
@@ -1040,20 +1234,20 @@ export function WorldSetupView({
       atmosphere: atmosphere.trim(),
       dramaLevel,
       startClock: {
-        year: clockYear,
-        month: clockMonth,
-        day: clockDay,
+        year: effectiveClockYear,
+        month: effectiveClockMonth,
+        day: effectiveClockDay,
         hour: clockHour,
         minute: clockMinute,
         eraLabel: eraLabel.trim(),
         autoAdvance: clockAutoAdvance,
       },
       mc: {
-        name: mcName.trim(),
+        name: effectiveMcName,
         pronoun: mcPronoun.trim(),
         ...(cleanHandle ? { handle: cleanHandle } : {}),
-        role: pokemonAutoRole,
-        description: mcDescription.trim(),
+        role: effectiveMcRole,
+        description: effectiveMcDesc,
         ...(mcPersonalRules.trim()
           ? { personalRules: mcPersonalRules.trim() }
           : {}),
@@ -1068,7 +1262,7 @@ export function WorldSetupView({
       },
       npcs,
       syncPortraitsAndStates,
-      openingScenario: pokemonAutoOpening,
+      openingScenario: effectiveOpeningScenario,
       launchMode,
       ...(genre === 'ancient' && enableMartialSystem
         ? { enableMartialSystem: true }
@@ -1076,6 +1270,15 @@ export function WorldSetupView({
       ...(lorebookEntries.length > 0 ? { lorebook: lorebookEntries } : {}),
       ...(normalizedPokemonStarter ? { pokemonStarter: normalizedPokemonStarter } : {}),
       ...(genre === 'apocalypse' ? { apocalypseSubMode } : {}),
+      ...(normalizedApocalypseProfile
+        ? { apocalypseProfile: normalizedApocalypseProfile }
+        : {}),
+      ...(normalizedDifferentLifeProfile
+        ? { differentLifeProfile: normalizedDifferentLifeProfile }
+        : {}),
+      ...(normalizedCyberpunkProfile
+        ? { cyberpunkProfile: normalizedCyberpunkProfile }
+        : {}),
       ...(genre === 'xuanhuan' ? { douluoEra } : {}),
     };
 
@@ -1619,89 +1822,63 @@ export function WorldSetupView({
             </div>
           )}
 
-          {/* Built-in Apocalypse V2 Lorebook notice + 3-Mode Selector */}
-          {genre === 'apocalypse' && (
-            <div className="mt-3 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#1f1512]/92 px-3.5 py-2.5 text-xs ring-1 ring-inset ring-amber-400/35">
-                <div className="min-w-0">
-                  <div className="font-semibold text-amber-200">
-                    Đã nhúng sẵn Lorebook Mạt Thế V2 ({APOCALYPSE_BUILTIN_LOREBOOK_META.entryCount} mục) &amp; MVU Sinh Tồn – Căn Cứ
-                  </div>
-                  <div className="mt-0.5 text-[11px] leading-relaxed text-slate-300/90">
-                    Tự kích hoạt Dị năng đa hệ (Không Gian/Thời Gian, Cơ Giới, Tử Linh, Tâm Linh, Khái Niệm), thang tiến hóa Tinh Hạch Cấp 1–7, Xây dựng Căn cứ 4 hạng mục, Xe Bọc Thép, Chu kỳ Thiên tai &amp; 5 nhu yếu phẩm thiết yếu. Bạn vẫn có thể nhập thêm file JSON Lorebook riêng bên dưới.
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenSections((prev) => ({ ...prev, lorebook: true }))
-                  }
-                  className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg bg-amber-500/18 px-2.5 text-[11px] font-semibold text-amber-100 ring-1 ring-inset ring-amber-400/40 transition-colors hover:bg-amber-500/28 whitespace-nowrap"
-                >
-                  <BookMarked className="h-3.5 w-3.5" />
-                  <span>Xem Lorebook</span>
-                </button>
-              </div>
+          {/* Built-in Cuộc Đời Khác Biệt v1.4 Interactive 4-Step Enrollment Form */}
+          {genre === 'different_life' && (
+            <DifferentLifeSetupForm
+              profile={differentLifeProfile}
+              activeLoreCount={
+                lorebookEntries.filter((e) =>
+                  e.id.startsWith('builtin_difflife_'),
+                ).length
+              }
+              onChange={(next) => {
+                setDifferentLifeProfile(next);
+                if (next.fullName.trim()) setMcName(next.fullName);
+                if (next.majorOrRole.trim()) {
+                  setMcRole(`${next.lifeStage} · ${next.majorOrRole}`);
+                }
+                setClockYear(next.startYear);
+                setClockMonth(next.startMonth);
+                setClockDay(next.startDay);
+              }}
+              onOpenLorebook={() =>
+                setOpenSections((prev) => ({ ...prev, lorebook: true }))
+              }
+            />
+          )}
 
-              <div className="rounded-xl bg-[#141110]/90 p-3 ring-1 ring-inset ring-white/[0.08]">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-200/90">
-                    Chọn Chế Độ Mạt Thế (3 Chế Độ Tự Chọn)
-                  </div>
-                  <span className="text-[11px] text-slate-400">
-                    Tự động đồng bộ vào Prompt AI &amp; Bảng MVU
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {APOCALYPSE_SUB_MODES.map((mode) => {
-                    const isActive = apocalypseSubMode === mode.id;
-                    const accentClass =
-                      mode.id === 'ability_evolution'
-                        ? isActive
-                          ? 'bg-violet-500/18 ring-violet-400/65 text-violet-100 shadow-[0_0_18px_-6px_rgba(167,139,250,0.45)]'
-                          : 'bg-white/[0.025] ring-white/[0.08] text-slate-200 hover:bg-white/[0.05] hover:ring-violet-400/35'
-                        : mode.id === 'hardcore_survival'
-                          ? isActive
-                            ? 'bg-rose-500/18 ring-rose-400/65 text-rose-100 shadow-[0_0_18px_-6px_rgba(251,113,133,0.45)]'
-                            : 'bg-white/[0.025] ring-white/[0.08] text-slate-200 hover:bg-white/[0.05] hover:ring-rose-400/35'
-                          : isActive
-                            ? 'bg-amber-500/18 ring-amber-400/65 text-amber-100 shadow-[0_0_18px_-6px_rgba(251,191,36,0.45)]'
-                            : 'bg-white/[0.025] ring-white/[0.08] text-slate-200 hover:bg-white/[0.05] hover:ring-amber-400/35';
-                    const badgeClass =
-                      mode.id === 'ability_evolution'
-                        ? 'bg-violet-500/20 text-violet-200 ring-violet-400/35'
-                        : mode.id === 'hardcore_survival'
-                          ? 'bg-rose-500/20 text-rose-200 ring-rose-400/35'
-                          : 'bg-amber-500/20 text-amber-200 ring-amber-400/35';
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        onClick={() => setApocalypseSubMode(mode.id)}
-                        className={`flex flex-col items-start rounded-xl p-2.5 text-left ring-1 ring-inset transition-all ${accentClass}`}
-                      >
-                        <div className="flex w-full items-center justify-between gap-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wider opacity-85">
-                            {mode.shortLabel}
-                          </span>
-                          <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${badgeClass}`}
-                          >
-                            {isActive ? 'Đang chọn' : mode.badge}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 text-xs font-bold leading-snug">
-                          {mode.title}
-                        </div>
-                        <div className="mt-1 text-[11px] leading-relaxed text-slate-300/85">
-                          {mode.subtitle}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+          {/* Built-in Cyberpunk 2099 Cyber-ID Setup Form */}
+          {genre === 'scifi' && (
+            <CyberpunkSetupForm
+              profile={cyberpunkProfile}
+              onChange={(next) => {
+                setCyberpunkProfile(next);
+                if (next.alias.trim()) setMcName(next.alias);
+                setMcRole(`${next.originLabel} · ${next.districtTier}`);
+              }}
+              onApplyNoirOpening={(openingText) => {
+                setOpeningScenario(openingText);
+                setOpenSections((prev) => ({ ...prev, opening: true }));
+              }}
+              onOpenLorebook={() =>
+                setOpenSections((prev) => ({ ...prev, lorebook: true }))
+              }
+            />
+          )}
+
+          {/* Built-in Apocalypse v3.1.3 Băng Phong Toàn Cầu Character Creation Form */}
+          {genre === 'apocalypse' && (
+            <ApocalypseCharacterForm
+              profile={apocalypseProfile}
+              onChange={(next) => {
+                setApocalypseProfile(next);
+                if (next.name.trim()) setMcName(next.name);
+                if (next.occupation.trim()) setMcRole(next.occupation);
+              }}
+              onOpenLorebook={() =>
+                setOpenSections((prev) => ({ ...prev, lorebook: true }))
+              }
+            />
           )}
 
           {/* Built-in Douluo Dalu 3-Era Lorebook notice + 3-Era Quick Selector */}

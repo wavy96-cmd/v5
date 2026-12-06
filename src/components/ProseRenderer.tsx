@@ -6,6 +6,7 @@ import {
 } from '../utils/characterUtils';
 import { findMatchRanges } from '../utils/search';
 import { CharacterNameBadge } from './CharacterNameBadge';
+import { FateUiBlock } from './FateUiBlock';
 
 interface ProseRendererProps {
   text: string;
@@ -234,6 +235,11 @@ type ProseBlock =
       kind: 'wave_parallel';
       text: string;
       unclosed?: boolean;
+    }
+  | {
+      kind: 'fate_ui';
+      text: string;
+      unclosed?: boolean;
     };
 
 const STRAY_PARALLEL_OR_MIND_TAG_RE =
@@ -280,7 +286,7 @@ function parseProseBlocks(rawText: string): ProseBlock[] {
   };
 
   const specialTagRe =
-    /<(wave_mind|wave_parallel|parallel_world|parallel-world)\b[^>]*>([\s\S]*?)(?:<\/\1\s*>|$)/gi;
+    /<(wave_mind|wave_parallel|parallel_world|parallel-world|fate_ui)\b[^>]*>([\s\S]*?)(?:<\/\1\s*>|$)/gi;
   let cursor = 0;
   let match: RegExpExecArray | null;
 
@@ -289,8 +295,12 @@ function parseProseBlocks(rawText: string): ProseBlock[] {
       pushProseChunk(normalizedInput.slice(cursor, match.index));
     }
     const rawTag = match[1].toLowerCase();
-    const blockKind: 'wave_mind' | 'wave_parallel' =
-      rawTag === 'wave_mind' ? 'wave_mind' : 'wave_parallel';
+    const blockKind: 'wave_mind' | 'wave_parallel' | 'fate_ui' =
+      rawTag === 'wave_mind'
+        ? 'wave_mind'
+        : rawTag === 'fate_ui'
+          ? 'fate_ui'
+          : 'wave_parallel';
     const fullMatch = match[0];
     const closeRe = new RegExp(`</${rawTag}\\s*>$`, 'i');
     const unclosed = !closeRe.test(fullMatch);
@@ -811,6 +821,8 @@ export const ProseRenderer = memo(function ProseRenderer({
               highlightQuery={highlightQuery}
               isActiveStreaming={isStreaming && idx === blocks.length - 1}
             />
+          ) : block.kind === 'fate_ui' ? (
+            <FateUiBlock content={block.text} unclosed={block.unclosed} />
           ) : (
             <MemoParagraph
               part={block.text}

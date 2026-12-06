@@ -1,4 +1,5 @@
 import type {
+  ApocalypseCharacterProfile,
   ArkState,
   CharacterPortrait,
   CharacterStateSnapshot,
@@ -79,9 +80,13 @@ import {
 
 import type {
   ApocalypseSubMode,
+  CyberpunkProfile,
+  DifferentLifeProfile,
   DouluoEraId,
   MvuApocalypseMeta,
   MvuCourtMeta,
+  MvuCyberpunkMeta,
+  MvuDifferentLifeMeta,
   MvuDongKinhMeta,
   MvuDouluoMeta,
   MvuEsportsMeta,
@@ -113,8 +118,14 @@ import {
   sanitizeMvuCourtMeta,
 } from './courtMvuHelper';
 import {
+  applyApocalypseJsonPatch,
+  buildApocalypseV3PromptDirective,
+  createDefaultFrozenGlobalState,
+  extractApocalypseJsonPatchFromText,
+  isApocalypseJsonPatchOps,
   mergeMvuApocalypseMeta,
   sanitizeMvuApocalypseMeta,
+  syncApocalypseSnapshotFromFrozenState,
 } from './apocalypseMvuHelper';
 import {
   mergeMvuDouluoMeta,
@@ -129,6 +140,26 @@ import {
   sanitizeMvuDongKinhMeta,
   syncDongKinhSnapshotFromMeta,
 } from './dongKinhMvuHelper';
+import {
+  applyDifferentLifeJsonPatch,
+  buildDifferentLifeMvuPromptDirective,
+  createDefaultDifferentLifeMeta,
+  extractDifferentLifeJsonPatchFromText,
+  isDifferentLifeJsonPatchOps,
+  mergeMvuDifferentLifeMeta,
+  sanitizeMvuDifferentLifeMeta,
+  syncDifferentLifeSnapshotFromMeta,
+} from './differentLifeMvuHelper';
+import {
+  applyCyberpunkJsonPatch,
+  buildCyberpunkMvuPromptDirective,
+  createDefaultCyberpunkMeta,
+  extractCyberpunkJsonPatchFromText,
+  isCyberpunkJsonPatchOps,
+  mergeMvuCyberpunkMeta,
+  sanitizeMvuCyberpunkMeta,
+  syncCyberpunkSnapshotFromMeta,
+} from './cyberpunkMvuHelper';
 import { getApocalypseSubModeMeta } from '../data/apocalypseBuiltInLorebook';
 import { getDouluoEraMeta } from '../data/douluoBuiltInLorebook';
 import {
@@ -154,7 +185,9 @@ export type MvuGenreFlavor =
   | 'court_intrigue'
   | 'dong_kinh'
   | 'apocalypse'
-  | 'douluo';
+  | 'douluo'
+  | 'different_life'
+  | 'cyberpunk';
 
 export interface MvuEligibility {
   eligible: boolean;
@@ -1884,14 +1917,14 @@ export function getMvuFlavorMeta(flavor: MvuGenreFlavor): MvuFlavorMeta {
   }
   if (flavor === 'apocalypse') {
     return {
-      panelTitle: 'HỒ SƠ MẠT THẾ SINH TỒN · 3 CHẾ ĐỘ',
-      badgeLabel: 'Mạt Thế',
+      panelTitle: 'BĂNG PHONG TOÀN CẦU v3.1.3 · BẢNG TRẠNG THÁI SINH TỒN',
+      badgeLabel: 'Băng Phong',
       buttonTitle:
-        'Mở Bảng MVU Mạt Thế Sinh Tồn (Thức tỉnh & Dị năng/Tinh Hạch, Căn cứ 4 hạng mục & Xe bọc thép, Chu kỳ Thiên tai & Nhân lực)',
-      buttonAriaLabel: 'Mở MVU Mạt Thế Sinh Tồn',
-      techUnit: 'dị năng',
+        'Mở Bảng MVU Băng Phong Toàn Cầu v3.1.3 (7 tab: Thế Giới, Người Chơi, Khu Tị Nạn & 18 Thống Kê Thần Dân, Vật Tư 8 nhóm, Thế Lực, Hậu Cung, Sự Kiện)',
+      buttonAriaLabel: 'Mở MVU Băng Phong Toàn Cầu',
+      techUnit: 'công nghệ',
       itemUnit: 'vật tư',
-      relUnit: 'nhân lực',
+      relUnit: 'nhân vật',
     };
   }
   if (flavor === 'douluo') {
@@ -1918,6 +1951,30 @@ export function getMvuFlavorMeta(flavor: MvuGenreFlavor): MvuFlavorMeta {
       relUnit: 'quan hệ',
     };
   }
+  if (flavor === 'different_life') {
+    return {
+      panelTitle: 'CỔNG THÔNG TIN HỌC ĐƯỜNG & CUỘC ĐỜI · v1.4',
+      badgeLabel: 'Cuộc Đời',
+      buttonTitle:
+        'Mở Cổng Thông Tin Học Đường & Cuộc Đời (Hồ sơ, Học tập/Thời khóa biểu, Tài chính, Nhân mạch, Lý lịch & Sự nghiệp, Ghi nhớ & Định hướng)',
+      buttonAriaLabel: 'Mở Cổng Thông Tin Cuộc Đời Khác Biệt',
+      techUnit: 'môn học',
+      itemUnit: 'tài sản',
+      relUnit: 'nhân mạch',
+    };
+  }
+  if (flavor === 'cyberpunk') {
+    return {
+      panelTitle: 'THIẾT BỊ ĐẦU CUỐI NEURAL-LINK · CYBERPUNK 2099',
+      badgeLabel: 'Neural-Link',
+      buttonTitle:
+        'Mở Thiết Bị Đầu Cuối Neural-Link (Tầng đô thị, Credits, Nhân Tính, 4 khe Cyberware, Hợp đồng Fixer & Danh vọng 5 Đại Tập Đoàn)',
+      buttonAriaLabel: 'Mở Thiết Bị Đầu Cuối Neural-Link MVU',
+      techUnit: 'cấy ghép',
+      itemUnit: 'trang bị',
+      relUnit: 'liên lạc',
+    };
+  }
   return {
     panelTitle: 'Ngọc Giản Tu Chân · Tu Tiên & Huyền Huyễn',
     badgeLabel: 'Ngọc Giản',
@@ -1939,6 +1996,9 @@ const APOCALYPSE_HINT_RE =
 const DONG_KINH_HINT_RE =
   /(?:đông\s*kinh\s*mộng\s*hoa\s*lục|phủ\s*khai\s*phong|biện\s*kinh|tuyên\s*hòa\s*thứ\s*sáu|mạnh\s*nguyên\s*lão|cầu\s*kim\s*lương|chùa\s*(?:đại\s*)?tương\s*quốc|chợ\s*đêm\s*châu\s*kiều|phố\s*mã\s*hành|hồ\s*kim\s*minh|sổ\s*hành\s*tung)/i;
 
+const DIFFERENT_LIFE_HINT_RE =
+  /(?:cuộc\s*đời\s*khác\s*biệt|cổng\s*thông\s*tin\s*học\s*đường|hồ\s*sơ\s*nhập\s*học|tuyến\s*quan\s*sát|điểm\s*học\s*lực|độ\s*nóng\s*mập\s*mờ|thẻ\s*sinh\s*viên\s*đại\s*học)/i;
+
 const COURT_INTRIGUE_HINT_RE =
   /(?:quyền\s*mưu|cung\s*đấu|trạch\s*đấu|hậu\s*trạch|hậu\s*cung|nội\s*trạch|thứ\s*nữ|thứ\s*tử|đích\s*mẫu|phi\s*tần|đông\s*cung|quốc\s*công|lang\s*gia\s*bảng|minh\s*lan\s*truyện|của\s*hồi\s*môn|thánh\s*sủng|chốn\s*quan\s*trường|triều\s*đình)/i;
 
@@ -1957,10 +2017,12 @@ const POKEMON_HINT_RE =
 const SHOWBIZ_HINT_RE =
   /(?:showbiz|giải\s*trí\s*&\s*showbiz|giải\s*trí\s*showbiz|\bidol\b|rapper|ca\s*sĩ|làng\s*giải\s*trí)/i;
 
+const CYBERPUNK_HINT_RE =
+  /(?:cyberpunk\s*2099|tân\s*cửu\s*long|neural-?link|cyberware|loạn\s*thần\s*cyber|sandevistan|cyberdeck|ripperdoc|aether\s*corp|kurosawa\s*heavy|nexus\s*net|omnibank|biosyn)/i;
+
 const MODERN_NON_MVU_GENRES = new Set([
   'slice_of_life',
   'urban',
-  'scifi',
   'fantasy',
 ]);
 
@@ -2008,6 +2070,8 @@ function detectMvuFlavorFromTurns(
     if (snap.douluo) return 'douluo';
     if (snap.apocalypse) return 'apocalypse';
     if (snap.dongKinh) return 'dong_kinh';
+    if (snap.differentLife) return 'different_life';
+    if (snap.cyberpunk) return 'cyberpunk';
     if (snap.court) return 'court_intrigue';
     if (snap.hunter) return 'hunter_jujutsu';
     if (snap.esports) return 'esports';
@@ -2035,6 +2099,17 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
 
   const genre = state.world?.genre;
   const genreLabel = String(state.world?.genreLabel || '').trim();
+
+  if (
+    genre === 'different_life' ||
+    (!genre && DIFFERENT_LIFE_HINT_RE.test(genreLabel))
+  ) {
+    return { eligible: true, flavor: 'different_life' };
+  }
+
+  if (genre === 'scifi' || (!genre && CYBERPUNK_HINT_RE.test(genreLabel))) {
+    return { eligible: true, flavor: 'cyberpunk' };
+  }
 
   if (genre === 'xuanhuan' || (!genre && DOULUO_HINT_RE.test(genreLabel))) {
     return { eligible: true, flavor: 'douluo' };
@@ -2111,6 +2186,20 @@ export function getMvuEligibility(state?: ArkState | null): MvuEligibility {
     APOCALYPSE_HINT_RE.test(worldCoreText)
   ) {
     return { eligible: true, flavor: 'apocalypse' };
+  }
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    DIFFERENT_LIFE_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'different_life' };
+  }
+
+  if (
+    (!genre || MODERN_NON_MVU_GENRES.has(genre)) &&
+    CYBERPUNK_HINT_RE.test(worldCoreText)
+  ) {
+    return { eligible: true, flavor: 'cyberpunk' };
   }
 
   if (
@@ -4841,6 +4930,26 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     dongKinh = sanitizeMvuDongKinhMeta(rawDongKinh);
   }
 
+  // Optional Cuộc Đời Khác Biệt v1.4 metadata
+  let differentLife: MvuDifferentLifeMeta | undefined;
+  const rawDifferentLife =
+    root.differentLife && typeof root.differentLife === 'object'
+      ? (root.differentLife as Record<string, unknown>)
+      : null;
+  if (rawDifferentLife) {
+    differentLife = sanitizeMvuDifferentLifeMeta(rawDifferentLife);
+  }
+
+  // Optional Cyberpunk 2099 Neural-Link metadata
+  let cyberpunk: MvuCyberpunkMeta | undefined;
+  const rawCyberpunk =
+    root.cyberpunk && typeof root.cyberpunk === 'object'
+      ? (root.cyberpunk as Record<string, unknown>)
+      : null;
+  if (rawCyberpunk) {
+    cyberpunk = sanitizeMvuCyberpunkMeta(rawCyberpunk);
+  }
+
   const consolidatedInventory =
     showbiz ||
     pokemon ||
@@ -4850,7 +4959,9 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     court ||
     apocalypse ||
     douluo ||
-    dongKinh
+    dongKinh ||
+    differentLife ||
+    cyberpunk
       ? inventory
       : cleanAndConsolidateMvuInventory(inventory, {
           techniques,
@@ -4877,6 +4988,8 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     !apocalypse &&
     !douluo &&
     !dongKinh &&
+    !differentLife &&
+    !cyberpunk &&
     !rawPortraitImage &&
     techniques.length === 0 &&
     consolidatedInventory.length === 0 &&
@@ -4907,6 +5020,8 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
     ...(apocalypse ? { apocalypse } : {}),
     ...(douluo ? { douluo } : {}),
     ...(dongKinh ? { dongKinh } : {}),
+    ...(differentLife ? { differentLife } : {}),
+    ...(cyberpunk ? { cyberpunk } : {}),
     ...(rawPortraitImage ? { portraitImage: rawPortraitImage } : {}),
   };
 
@@ -4916,6 +5031,20 @@ export function sanitizeMvuSnapshot(raw: unknown): MvuSnapshot | null {
         snapshot: baseSnapshot,
         mcName: baseSnapshot.destiny?.name || baseSnapshot.destiny?.title || '',
       }).snapshot || baseSnapshot
+    );
+  }
+  if (differentLife) {
+    return syncDifferentLifeSnapshotFromMeta(
+      differentLife,
+      baseSnapshot,
+      baseSnapshot.destiny?.name,
+    );
+  }
+  if (cyberpunk) {
+    return syncCyberpunkSnapshotFromMeta(
+      cyberpunk,
+      baseSnapshot,
+      baseSnapshot.destiny?.name,
     );
   }
   if (dongKinh) {
@@ -4975,13 +5104,120 @@ export function extractMvuStateFromText(
     requireClosed?: boolean;
     previousMvu?: MvuSnapshot | null;
     mcName?: string;
+    flavor?: MvuGenreFlavor;
+    apocalypseProfile?: ApocalypseCharacterProfile | null;
+    differentLifeProfile?: DifferentLifeProfile | null;
+    cyberpunkProfile?: CyberpunkProfile | null;
   },
 ): MvuSnapshot | null {
   const source = String(raw || '').trim();
   if (!source) return null;
 
-  // 1. Support Đông Kinh Mộng Hoa Lục <UpdateVariable><JSONPatch>...</JSONPatch></UpdateVariable>
+  // 1. Support <UpdateVariable><JSONPatch>...</JSONPatch></UpdateVariable> (Cyberpunk 2099, Cuộc Đời Khác Biệt v1.4, Băng Phong Toàn Cầu v3.1.3 & Đông Kinh Mộng Hoa Lục)
   if (/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) {
+    const cpExtracted = extractCyberpunkJsonPatchFromText(source, {
+      requireClosed: options?.requireClosed,
+    });
+    const isCyberpunkBlock =
+      options?.flavor === 'cyberpunk' ||
+      Boolean(options?.previousMvu?.cyberpunk) ||
+      isCyberpunkJsonPatchOps(cpExtracted.ops);
+
+    if (isCyberpunkBlock) {
+      if (cpExtracted.ops.length > 0 || cpExtracted.analysis) {
+        const baseMeta =
+          options?.previousMvu?.cyberpunk ||
+          createDefaultCyberpunkMeta(options?.cyberpunkProfile, options?.mcName);
+        const patchedMeta = applyCyberpunkJsonPatch(
+          baseMeta,
+          cpExtracted.ops,
+          cpExtracted.analysis,
+        );
+        return syncCyberpunkSnapshotFromMeta(
+          patchedMeta,
+          options?.previousMvu,
+          options?.mcName,
+        );
+      }
+      if (
+        options?.previousMvu?.cyberpunk &&
+        /<\/UpdateVariable\s*>/i.test(source)
+      ) {
+        return options.previousMvu;
+      }
+    }
+
+    const dlExtracted = extractDifferentLifeJsonPatchFromText(source, {
+      requireClosed: options?.requireClosed,
+    });
+    const isDifferentLifeBlock =
+      options?.flavor === 'different_life' ||
+      Boolean(options?.previousMvu?.differentLife) ||
+      isDifferentLifeJsonPatchOps(dlExtracted.ops);
+
+    if (isDifferentLifeBlock) {
+      if (dlExtracted.ops.length > 0 || dlExtracted.analysis) {
+        const baseMeta =
+          options?.previousMvu?.differentLife ||
+          createDefaultDifferentLifeMeta(
+            options?.differentLifeProfile,
+            options?.mcName,
+          );
+        const patchedMeta = applyDifferentLifeJsonPatch(
+          baseMeta,
+          dlExtracted.ops,
+          dlExtracted.analysis,
+        );
+        return syncDifferentLifeSnapshotFromMeta(
+          patchedMeta,
+          options?.previousMvu,
+          options?.mcName,
+        );
+      }
+      if (
+        options?.previousMvu?.differentLife &&
+        /<\/UpdateVariable\s*>/i.test(source)
+      ) {
+        return options.previousMvu;
+      }
+    }
+
+    const apocExtracted = extractApocalypseJsonPatchFromText(source, {
+      requireClosed: options?.requireClosed,
+    });
+    const isApocBlock =
+      options?.flavor === 'apocalypse' ||
+      Boolean(options?.previousMvu?.apocalypse?.frozenGlobal) ||
+      isApocalypseJsonPatchOps(apocExtracted.ops);
+
+    if (isApocBlock) {
+      if (apocExtracted.ops.length > 0 || apocExtracted.analysis) {
+        const baseFrozen =
+          options?.previousMvu?.apocalypse?.frozenGlobal ||
+          createDefaultFrozenGlobalState(
+            options?.apocalypseProfile,
+            options?.mcName,
+          );
+        const patchedFrozen = applyApocalypseJsonPatch(
+          baseFrozen,
+          apocExtracted.ops,
+          apocExtracted.analysis,
+        );
+        return syncApocalypseSnapshotFromFrozenState(
+          patchedFrozen,
+          options?.previousMvu,
+          options?.mcName,
+        );
+      }
+      // Valid empty <UpdateVariable></UpdateVariable> on apocalypse turn preserves previous state
+      if (
+        options?.previousMvu?.apocalypse?.frozenGlobal &&
+        /<\/UpdateVariable\s*>/i.test(source)
+      ) {
+        return options.previousMvu;
+      }
+    }
+
     const patchOps = extractDongKinhJsonPatchFromText(source, {
       requireClosed: options?.requireClosed,
     });
@@ -6643,7 +6879,9 @@ export function mergeMvuSnapshotPreservingHistory(options: {
       flavor === 'esports' ||
       flavor === 'hunter_jujutsu' ||
       flavor === 'court_intrigue' ||
-      flavor === 'dong_kinh'
+      flavor === 'dong_kinh' ||
+      flavor === 'different_life' ||
+      flavor === 'cyberpunk'
     ) {
       return incoming;
     }
@@ -7295,6 +7533,14 @@ export function mergeMvuSnapshotPreservingHistory(options: {
   );
   const mergedDouluo = mergeMvuDouluoMeta(basePrev.douluo, incoming.douluo);
   const mergedDongKinh = mergeMvuDongKinhMeta(basePrev.dongKinh, incoming.dongKinh);
+  const mergedDifferentLife = mergeMvuDifferentLifeMeta(
+    basePrev.differentLife,
+    incoming.differentLife,
+  );
+  const mergedCyberpunk = mergeMvuCyberpunkMeta(
+    basePrev.cyberpunk,
+    incoming.cyberpunk,
+  );
 
   const combinedSnapshot: MvuSnapshot = {
     destiny: mergedDestiny,
@@ -7318,6 +7564,8 @@ export function mergeMvuSnapshotPreservingHistory(options: {
     ...(mergedApocalypse ? { apocalypse: mergedApocalypse } : {}),
     ...(mergedDouluo ? { douluo: mergedDouluo } : {}),
     ...(mergedDongKinh ? { dongKinh: mergedDongKinh } : {}),
+    ...(mergedDifferentLife ? { differentLife: mergedDifferentLife } : {}),
+    ...(mergedCyberpunk ? { cyberpunk: mergedCyberpunk } : {}),
     ...(mergedPortraitImage ? { portraitImage: mergedPortraitImage } : {}),
     ...(carriedDeletedInv.length > 0
       ? { deletedInventoryKeys: carriedDeletedInv }
@@ -7329,6 +7577,20 @@ export function mergeMvuSnapshotPreservingHistory(options: {
 
   if (flavor === 'showbiz') {
     return finalizeShowbizSnapshot(combinedSnapshot);
+  }
+  if (flavor === 'different_life' && mergedDifferentLife) {
+    return syncDifferentLifeSnapshotFromMeta(
+      mergedDifferentLife,
+      combinedSnapshot,
+      mcName || combinedSnapshot.destiny.name,
+    );
+  }
+  if (flavor === 'cyberpunk' && mergedCyberpunk) {
+    return syncCyberpunkSnapshotFromMeta(
+      mergedCyberpunk,
+      combinedSnapshot,
+      mcName || combinedSnapshot.destiny.name,
+    );
   }
   if (flavor === 'dong_kinh' && mergedDongKinh) {
     return syncDongKinhSnapshotFromMeta(
@@ -7344,6 +7606,8 @@ export function mergeMvuSnapshotPreservingHistory(options: {
     flavor === 'hunter_jujutsu' ||
     flavor === 'court_intrigue' ||
     flavor === 'dong_kinh' ||
+    flavor === 'different_life' ||
+    flavor === 'cyberpunk' ||
     flavor === 'apocalypse' ||
     flavor === 'douluo'
   ) {
@@ -7581,6 +7845,9 @@ export function buildMvuSystemPromptDirective(options: {
   turnIndex?: number;
   pokemonStarter?: PokemonStarterProfile;
   apocalypseSubMode?: ApocalypseSubMode;
+  apocalypseProfile?: ApocalypseCharacterProfile;
+  differentLifeProfile?: DifferentLifeProfile;
+  cyberpunkProfile?: CyberpunkProfile;
   douluoEra?: DouluoEraId;
 }): string {
   const {
@@ -7591,6 +7858,9 @@ export function buildMvuSystemPromptDirective(options: {
     turnIndex,
     pokemonStarter,
     apocalypseSubMode,
+    apocalypseProfile,
+    differentLifeProfile,
+    cyberpunkProfile,
     douluoEra,
   } = options;
   const mcLabel = mcName.trim() || 'Nhân vật chính';
@@ -7685,6 +7955,24 @@ export function buildMvuSystemPromptDirective(options: {
         JSON.stringify(promptSafePrevMvu),
       ].join('\n')
     : 'Lượt này là khởi đầu (chưa có MVU cũ): hãy khởi tạo đầy đủ các mục gọn nhẹ, chuẩn xác dựa sát vào hồ sơ nhân vật và chính văn mở màn bạn vừa viết.';
+
+  if (flavor === 'different_life') {
+    return buildDifferentLifeMvuPromptDirective({
+      mcName: mcLabel,
+      previousMvu,
+      profile: differentLifeProfile,
+      storyAuditBlock,
+    });
+  }
+
+  if (flavor === 'cyberpunk') {
+    return buildCyberpunkMvuPromptDirective({
+      mcName: mcLabel,
+      previousMvu,
+      profile: cyberpunkProfile,
+      storyAuditBlock,
+    });
+  }
 
   if (flavor === 'dong_kinh') {
     return buildDongKinhMvuPromptDirective(mcLabel, previousMvu);
@@ -7840,6 +8128,23 @@ export function buildMvuSystemPromptDirective(options: {
   }
 
   if (flavor === 'apocalypse') {
+    const isLegacyV2Save = Boolean(
+      !apocalypseProfile &&
+        previousMvu?.apocalypse &&
+        !previousMvu.apocalypse.frozenGlobal &&
+        ((previousMvu.apocalypse.abilities?.length || 0) > 0 ||
+          previousMvu.apocalypse.base ||
+          previousMvu.apocalypse.vehicle),
+    );
+    if (!isLegacyV2Save) {
+      return buildApocalypseV3PromptDirective({
+        mcName: mcLabel,
+        previousMvu,
+        profile: apocalypseProfile,
+        storyAuditBlock,
+      });
+    }
+
     const activeSubMode: ApocalypseSubMode =
       apocalypseSubMode || previousMvu?.apocalypse?.subMode || 'hybrid_base';
     const subModeMeta = getApocalypseSubModeMeta(activeSubMode);

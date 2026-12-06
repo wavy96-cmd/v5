@@ -104,6 +104,12 @@ import {
 } from './utils/animeJourney';
 import { DONG_KINH_DEFAULT_FIRST_MES } from './data/dongKinhBuiltInLorebook';
 import { createDefaultDongKinhMvuSnapshot } from './utils/dongKinhMvuHelper';
+import { formatApocalypseCreationPrompt } from './data/apocalypseBuiltInLorebook';
+import { createInitialApocalypseMvuSnapshot } from './utils/apocalypseMvuHelper';
+import { formatDifferentLifeEnrollmentPrompt } from './data/differentLifeBuiltInLorebook';
+import { createInitialDifferentLifeMvuSnapshot } from './utils/differentLifeMvuHelper';
+import { formatCyberpunkLaunchPrompt } from './data/cyberpunkBuiltInLorebook';
+import { createInitialCyberpunkMvuSnapshot } from './utils/cyberpunkMvuHelper';
 import {
   AVATAR_COMFYUI_TIMEOUT_MS,
   AVATAR_SEEDREAM_TIMEOUT_MS,
@@ -831,6 +837,7 @@ export default function App() {
   );
   const turnPreClockRef = useRef<Map<number, StoryClockState>>(new Map());
   const abortControllerRef = useRef<AbortController | null>(null);
+  const activeRunIdRef = useRef<number>(0);
   const imageAbortControllerRef = useRef<AbortController | null>(null);
   const suggestionAbortRef = useRef<AbortController | null>(null);
   const bgPortraitAbortRef = useRef<AbortController | null>(null);
@@ -6173,9 +6180,9 @@ export default function App() {
     async (
       turnIndex: number,
       snapshotState?: ArkState,
-      options?: { continueExisting?: boolean },
+      options?: { continueExisting?: boolean; forceRestart?: boolean },
     ) => {
-      if (isGenerating) return;
+      if (isGenerating && !options?.forceRestart) return;
       const workingState = snapshotState || stateRef.current;
       const baseTurn = workingState.turns[turnIndex];
       if (!baseTurn) return;
@@ -6195,7 +6202,15 @@ export default function App() {
         : normalizeStoryClock(workingState.memory?.storyClock);
       turnPreClockRef.current.set(turnIndex, preTurnClock);
 
+      // Explicitly abort any lingering previous stream socket before opening a new one
       cancelScheduledStreamFrame();
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+      const myRunId = activeRunIdRef.current + 1;
+      activeRunIdRef.current = myRunId;
+
       const controller = new AbortController();
       abortControllerRef.current = controller;
       const startTs = Date.now();
@@ -6263,7 +6278,7 @@ export default function App() {
             }
           : {}),
         onChunk: (accumulated) => {
-          if (streamAbortedRef.current) return;
+          if (streamAbortedRef.current || activeRunIdRef.current !== myRunId) return;
           const displayAccumulated = isContinueMode
             ? mergeContinuationProse(existingPrefixText, accumulated)
             : accumulated;
@@ -6287,7 +6302,7 @@ export default function App() {
           }
         },
         onResetStream: () => {
-          if (streamAbortedRef.current) return;
+          if (streamAbortedRef.current || activeRunIdRef.current !== myRunId) return;
           cancelScheduledStreamFrame();
           streamTargetRef.current = {
             turnIndex,
@@ -6301,7 +6316,13 @@ export default function App() {
           });
         },
         onPhaseChange: (phase) => {
-          if (streamAbortedRef.current || controller.signal.aborted) return;
+          if (
+            streamAbortedRef.current ||
+            controller.signal.aborted ||
+            activeRunIdRef.current !== myRunId
+          ) {
+            return;
+          }
           setGenPhase(phase);
           setGenStatus({
             text:
@@ -6315,6 +6336,11 @@ export default function App() {
         },
         onLog: appendProxyLog,
       });
+
+      // If superseded by a newer Regenerate / turn execution, exit quietly without touching active refs
+      if (activeRunIdRef.current !== myRunId) {
+        return;
+      }
 
       // If user already pressed Stop (or AbortSignal triggered), smoothly return to idle without any error notice
       if (
@@ -6717,6 +6743,10 @@ export default function App() {
         ? extractMvuStateFromText(rawFinalText || result.text || '', {
             previousMvu: previousMvuBeforeTurn,
             mcName: mvuMcNameForSave,
+            flavor: mvuEligibilityForSave?.flavor,
+            apocalypseProfile: latest.world?.apocalypseProfile,
+            differentLifeProfile: latest.world?.differentLifeProfile,
+            cyberpunkProfile: latest.world?.cyberpunkProfile,
           })
         : null;
       const boundCompForMvu =
@@ -7233,13 +7263,21 @@ export default function App() {
   );
 
   const handleRegenerateCurrent = useCallback(() => {
-    if (isGenerating || !stateRef.current.turns.length) return;
+    if (!stateRef.current.turns.length) return;
+    // Always abort any existing in-flight stream cleanly before opening a new socket
+    if (abortControllerRef.current) {
+      streamAbortedRef.current = true;
+      cancelScheduledStreamFrame();
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    streamTargetRef.current = null;
     const safeIdx = clampPageIndex(
       stateRef.current.currentPage,
       stateRef.current.turns.length,
     );
-    void runModelTurn(safeIdx);
-  }, [isGenerating, runModelTurn]);
+    void runModelTurn(safeIdx, undefined, { forceRestart: true });
+  }, [cancelScheduledStreamFrame, runModelTurn]);
 
   const handleContinueCurrentTurn = useCallback(() => {
     if (isGenerating || !stateRef.current.turns.length) return;
@@ -7469,6 +7507,15 @@ export default function App() {
           : {}),
         ...(payload.apocalypseSubMode
           ? { apocalypseSubMode: payload.apocalypseSubMode }
+          : {}),
+        ...(payload.apocalypseProfile
+          ? { apocalypseProfile: payload.apocalypseProfile }
+          : {}),
+        ...(payload.differentLifeProfile
+          ? { differentLifeProfile: payload.differentLifeProfile }
+          : {}),
+        ...(payload.cyberpunkProfile
+          ? { cyberpunkProfile: payload.cyberpunkProfile }
           : {}),
         ...(payload.douluoEra ? { douluoEra: payload.douluoEra } : {}),
       };
@@ -7701,6 +7748,33 @@ export default function App() {
             )
           : undefined;
 
+      const defaultApocalypseMvu =
+        payload.genre === 'apocalypse'
+          ? createInitialApocalypseMvuSnapshot(
+              payload.apocalypseProfile,
+              payload.apocalypseProfile?.name || payload.mc.name || 'Lâm Thần',
+            )
+          : undefined;
+      const defaultDifferentLifeMvu =
+        payload.genre === 'different_life'
+          ? createInitialDifferentLifeMvuSnapshot(
+              payload.differentLifeProfile,
+              payload.differentLifeProfile?.fullName || payload.mc.name || 'Trần Mặc',
+            )
+          : undefined;
+      const defaultCyberpunkMvu =
+        payload.genre === 'scifi'
+          ? createInitialCyberpunkMvuSnapshot(
+              payload.cyberpunkProfile,
+              payload.cyberpunkProfile?.alias || payload.mc.name || 'V',
+            )
+          : undefined;
+      const initialTurnMvu =
+        defaultDongKinhMvu ||
+        defaultApocalypseMvu ||
+        defaultDifferentLifeMvu ||
+        defaultCyberpunkMvu;
+
       let initialTurns: Turn[] = [];
       if (usedDongKinhBuiltInOpening) {
         initialTurns = [
@@ -7714,16 +7788,32 @@ export default function App() {
           },
         ];
       } else if (wantAiOpening) {
-        const openingPrompt = payload.openingScenario
-          ? payload.openingScenario
-          : [
-              `Bắt đầu cảnh mở màn cho thế giới "${payload.worldName}" (${payload.genreLabel}) tại mốc thời gian ${formattedStartClock.fullLabel}.`,
-              payload.mc.absentAtStart
-                ? 'Hãy mở màn bằng góc nhìn bối cảnh và dàn NPC khởi đầu (chưa có mặt nhân vật chính), không tự sinh thêm NPC ngẫu nhiên ngoài danh sách khi chưa cần.'
-                : payload.mc.name
-                  ? `Hãy dẫn nhập tự nhiên vào bối cảnh mở đầu, giữ trọng tâm vào nhân vật chính ${payload.mc.name}${payload.npcs.length ? ' và các nhân vật khởi đầu đã thiết lập' : ''}, không tự sinh tràn lan NPC nền ngẫu nhiên.`
-                  : 'Hãy dẫn nhập giàu không khí vào khung cảnh mở đầu, giữ trọng tâm gọn gàng và không tự sinh tràn lan NPC nền ngẫu nhiên.',
-            ].join(' ');
+        const openingPrompt =
+          payload.genre === 'different_life' && payload.differentLifeProfile
+            ? formatDifferentLifeEnrollmentPrompt(
+                payload.differentLifeProfile,
+                payload.openingScenario,
+              )
+            : payload.genre === 'scifi' && payload.cyberpunkProfile
+              ? formatCyberpunkLaunchPrompt(
+                  payload.cyberpunkProfile,
+                  payload.openingScenario,
+                )
+            : payload.genre === 'apocalypse' && payload.apocalypseProfile
+              ? formatApocalypseCreationPrompt(
+                  payload.apocalypseProfile,
+                  payload.openingScenario,
+                )
+              : payload.openingScenario
+                ? payload.openingScenario
+              : [
+                  `Bắt đầu cảnh mở màn cho thế giới "${payload.worldName}" (${payload.genreLabel}) tại mốc thời gian ${formattedStartClock.fullLabel}.`,
+                  payload.mc.absentAtStart
+                    ? 'Hãy mở màn bằng góc nhìn bối cảnh và dàn NPC khởi đầu (chưa có mặt nhân vật chính), không tự sinh thêm NPC ngẫu nhiên ngoài danh sách khi chưa cần.'
+                    : payload.mc.name
+                      ? `Hãy dẫn nhập tự nhiên vào bối cảnh mở đầu, giữ trọng tâm vào nhân vật chính ${payload.mc.name}${payload.npcs.length ? ' và các nhân vật khởi đầu đã thiết lập' : ''}, không tự sinh tràn lan NPC nền ngẫu nhiên.`
+                      : 'Hãy dẫn nhập giàu không khí vào khung cảnh mở đầu, giữ trọng tâm gọn gàng và không tự sinh tràn lan NPC nền ngẫu nhiên.',
+                ].join(' ');
         initialTurns = [
           {
             id: `turn_${nowTs}`,
@@ -7731,7 +7821,7 @@ export default function App() {
             assistant: '',
             createdAt: nowTs,
             storyClockSnapshot: formattedStartClock.compactLabel,
-            ...(defaultDongKinhMvu ? { mvuState: defaultDongKinhMvu } : {}),
+            ...(initialTurnMvu ? { mvuState: initialTurnMvu } : {}),
           },
         ];
       }
