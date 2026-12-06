@@ -574,7 +574,11 @@ export async function fetchProxyTargetWithFirstByteWatchdog(options: {
   maxWatchdogRetries?: number;
   onPhaseChange?: (phase: 'connecting' | 'receiving') => void;
   onLog?: (line: string) => void;
-}): Promise<{ res: Response; releaseAbortLink: () => void }> {
+}): Promise<{
+  res: Response;
+  releaseAbortLink: () => void;
+  abortRequest: () => void;
+}> {
   const {
     signal: userSignal,
     watchdogMs = FIRST_BYTE_WATCHDOG_TIMEOUT_MS,
@@ -613,6 +617,12 @@ export async function fetchProxyTargetWithFirstByteWatchdog(options: {
       }
     };
 
+    const abortRequest = () => {
+      if (!attemptController.signal.aborted) {
+        attemptController.abort();
+      }
+    };
+
     const watchdogTimer = setTimeout(() => {
       if (!abortedByUser && !userSignal?.aborted) {
         timedOutOnFirstByte = true;
@@ -633,7 +643,7 @@ export async function fetchProxyTargetWithFirstByteWatchdog(options: {
         throw createManualAbortError();
       }
 
-      return { res, releaseAbortLink };
+      return { res, releaseAbortLink, abortRequest };
     } catch (err) {
       clearTimeout(watchdogTimer);
       releaseAbortLink();
@@ -3027,6 +3037,21 @@ export function buildMessagesPayload(
     });
   }
 
+  const isUpdateVariableMvuFlavor =
+    mvuEligibility.eligible &&
+    (mvuEligibility.flavor === 'dong_kinh' ||
+      mvuEligibility.flavor === 'apocalypse' ||
+      mvuEligibility.flavor === 'different_life' ||
+      mvuEligibility.flavor === 'cyberpunk');
+  const systemAlreadyMentionsUpdateVariable = msgs.some(
+    (m) =>
+      m.role === 'system' &&
+      typeof m.content === 'string' &&
+      /<\/?UpdateVariable\b/i.test(m.content),
+  );
+  const usesUpdateVariableTail =
+    isUpdateVariableMvuFlavor || systemAlreadyMentionsUpdateVariable;
+
   const choicesMcRef = activeMcNameForChoices
     ? `${activeMcNameForChoices} ({{user}})`
     : '{{user}}';
@@ -3036,7 +3061,9 @@ export function buildMessagesPayload(
     content: [
       '[CHỈ THỊ BẮT BUỘC CUỐI MỌI LƯỢT — THẺ LỰA CHỌN <lk_choices>]',
       'BẮT BUỘC ÁP DỤNG CHO MỌI LƯỢT TRUYỆN (cả Trang 1 mở màn lẫn mọi trang tiếp theo):',
-      `Ở vị trí CUỐI CÙNG của toàn bộ hồi đáp (sau khi viết xong trọn vẹn chính văn${hasAttachedImages ? ', thẻ <visual_memory>' : ''}${mvuEligibility.eligible ? (mvuEligibility.flavor === 'dong_kinh' || mvuEligibility.flavor === 'apocalypse' || mvuEligibility.flavor === 'different_life' || mvuEligibility.flavor === 'cyberpunk' ? ', khối <UpdateVariable>' : ', khối <mvu_state>') : ''} và khối <story_image_prompts> nếu có), BẮT BUỘC phải xuất đúng 1 cặp thẻ <lk_choices>...</lk_choices> chứa ĐÚNG 4 dòng lựa chọn hành động/lời thoại tiếp theo cho ${choicesMcRef}.`,
+      usesUpdateVariableTail
+        ? `Ngay sau khi viết xong trọn vẹn chính văn${hasAttachedImages ? ', thẻ <visual_memory>' : ''} và khối <story_image_prompts> nếu có (và NGAY TRƯỚC khối <UpdateVariable>), BẮT BUỘC phải xuất đúng 1 cặp thẻ <lk_choices>...</lk_choices> chứa ĐÚNG 4 dòng lựa chọn hành động/lời thoại tiếp theo cho ${choicesMcRef}.`
+        : `Ở vị trí CUỐI CÙNG của toàn bộ hồi đáp (sau khi viết xong trọn vẹn chính văn${hasAttachedImages ? ', thẻ <visual_memory>' : ''}${mvuEligibility.eligible ? ', khối <mvu_state>' : ''} và khối <story_image_prompts> nếu có), BẮT BUỘC phải xuất đúng 1 cặp thẻ <lk_choices>...</lk_choices> chứa ĐÚNG 4 dòng lựa chọn hành động/lời thoại tiếp theo cho ${choicesMcRef}.`,
       'Quy tắc bắt buộc bên trong <lk_choices>:',
       `1. NGÔI THỨ BA TUYỆT ĐỐI: Cả 4 dòng PHẢI viết ở ngôi thứ ba (gọi thẳng tên ${exampleMcName} hoặc đại từ ngôi thứ ba phù hợp như anh/cô/hắn/y/nàng). TUYỆT ĐỐI KHÔNG dùng "tôi", "mình", "ta" trong phần dẫn truyện (chỉ được xuất hiện trong dấu ngoặc kép nếu là lời thoại trực tiếp).`,
       '2. ĐÚNG 4 DÒNG — 4 SẮC THÁI theo đúng mẫu `[Nhãn] Nội dung` (mỗi dòng 1–2 câu tiếng Việt tự nhiên, bám sát cảnh vừa kết thúc):',
@@ -3046,9 +3073,23 @@ export function buildMessagesPayload(
       `[Táo bạo] ${exampleMcName} ... (chủ động đẩy nhịp, nói thẳng ý định hoặc hành động phá cách hợp logic)`,
       `[Chuyển hướng] ${exampleMcName} ... (xoay nhịp sang hướng mới hoặc lắng lại bộc lộ nội tâm/cử chỉ riêng)`,
       '</lk_choices>',
-      '3. KHÔNG bỏ qua thẻ <lk_choices>, KHÔNG gom 2 lựa chọn trên 1 dòng và KHÔNG viết thêm bất kỳ văn bản nào sau thẻ đóng </lk_choices>.',
+      usesUpdateVariableTail
+        ? '3. KHÔNG bỏ qua thẻ <lk_choices>, KHÔNG gom 2 lựa chọn trên 1 dòng; ngay sau </lk_choices>, xuất ngay khối <UpdateVariable>...</UpdateVariable> gọn nhất có thể rồi dừng.'
+        : '3. KHÔNG bỏ qua thẻ <lk_choices>, KHÔNG gom 2 lựa chọn trên 1 dòng và KHÔNG viết thêm bất kỳ văn bản nào sau thẻ đóng </lk_choices>.',
     ].join('\n'),
   });
+
+  if (usesUpdateVariableTail) {
+    msgs.push({
+      role: 'system',
+      content: [
+        '[TỐI ƯU TỐC ĐỘ KHỐI <UpdateVariable> CUỐI LƯỢT — CẤM DÀI DÒNG]',
+        'Khi xuất khối <UpdateVariable> ở vị trí CUỐI CÙNG của lượt (ngay sau </lk_choices>):',
+        '1. VIẾT GỌN TUYỆT ĐỐI — JSON HỢP LỆ ĐI THẲNG VÀO BIẾN THAY ĐỔI: Chỉ xuất JSON / <JSONPatch> hợp lệ, ngắn gọn cho ĐÚNG các trường thực sự thay đổi trong lượt này; KHÔNG lặp lại các trường không đổi, KHÔNG viết <Analysis> hay giải thích dài dòng rườm rà làm chậm cuối lượt.',
+        '2. ĐÓNG THẺ VÀ DỪNG NGAY: Ngay khi đóng thẻ </UpdateVariable>, kết thúc hồi đáp lập tức — tuyệt đối không viết thêm bất kỳ ký tự, bình luận hay thẻ nào phía sau </UpdateVariable>.',
+      ].join('\n'),
+    });
+  }
 
   // 4-BAR LYRIC PACING HARD LOCK — MUST BE AT THE VERY END OF SYSTEM PROMPT
   // Active whenever in Showbiz world OR whenever user turn contains song lyrics / lyric mode is active.
@@ -3341,6 +3382,17 @@ function extractPiecesFromModelPayload(json: Record<string, unknown>): {
 export function isLengthFinishReason(reason?: string | null): boolean {
   if (!reason) return false;
   return /^(?:length|max_tokens|max_output_tokens)$/i.test(reason.trim());
+}
+
+export function isTerminalFinishReason(reason?: string | null): boolean {
+  if (!reason) return false;
+  const norm = reason.trim().toLowerCase();
+  if (!norm || norm === 'null' || norm === 'none' || norm === 'unspecified') {
+    return false;
+  }
+  return /^(?:stop|length|end_turn|max_tokens|max_output_tokens|stop_sequence|content_filter|eos|eos_token|finish_reason_stop|safety|recitation)$/i.test(
+    norm,
+  );
 }
 
 /**
@@ -3692,11 +3744,19 @@ function buildSeamlessAutoResumeMessages(options: {
   const exactTail = accumulatedRaw.slice(-140).replace(/\s+/g, ' ').trim();
 
   const missingTags: string[] = [];
-  if (needsUpdateVariableTag && (missingUpdateVariable || hasUnclosedUpdateVariable)) {
+  if (!/<\/lk_choices>/i.test(accumulatedRaw)) {
+    missingTags.push(
+      'xuất đúng 4 lựa chọn ngôi thứ ba bên trong <lk_choices>...</lk_choices>',
+    );
+  }
+  if (
+    needsUpdateVariableTag &&
+    (missingUpdateVariable || hasUnclosedUpdateVariable)
+  ) {
     missingTags.push(
       hasUnclosedUpdateVariable
-        ? 'đóng trọn khối <UpdateVariable><JSONPatch>...</JSONPatch></UpdateVariable> đang xuất dở'
-        : 'xuất đầy đủ khối <UpdateVariable><JSONPatch>...</JSONPatch></UpdateVariable>',
+        ? 'đóng trọn khối <UpdateVariable> đang xuất dở bằng JSON gọn hợp lệ cho đúng các biến thay đổi (không viết <Analysis> dài dòng)'
+        : 'xuất gọn khối <UpdateVariable>...</UpdateVariable> ở cuối cùng bằng JSON hợp lệ chỉ gồm đúng các biến thực sự thay đổi (không viết <Analysis> dài dòng)',
     );
   } else if (
     mvuEligibility.eligible &&
@@ -3704,9 +3764,6 @@ function buildSeamlessAutoResumeMessages(options: {
     !/<\/mvu_state>/i.test(accumulatedRaw)
   ) {
     missingTags.push('xuất đầy đủ khối <mvu_state>...</mvu_state>');
-  }
-  if (!/<\/lk_choices>/i.test(accumulatedRaw)) {
-    missingTags.push('xuất đúng 4 lựa chọn ngôi thứ ba bên trong <lk_choices>...</lk_choices>');
   }
 
   const systemLines: string[] = [
@@ -3717,8 +3774,8 @@ function buildSeamlessAutoResumeMessages(options: {
     `1. Viết nối tiếp NGAY LẬP TỨC từ đúng ký tự cuối cùng của đoạn trợ lý đang dở ("...${exactTail}").`,
     '2. TUYỆT ĐỐI KHÔNG lặp lại bất kỳ câu, ý hay thẻ mở nào đã xuất ở đoạn trên; KHÔNG tóm tắt lại, KHÔNG mở lại <wave_mind> và KHÔNG viết suy nghĩ tiếng Anh.',
     missingTags.length > 0
-      ? `3. Sau khi hoàn tất trọn vẹn chính văn (hoặc đóng phần thẻ đang dở), BẮT BUỘC ${missingTags.join(' và ')} rồi dừng.`
-      : '3. Hoàn tất trọn vẹn phần kết của lượt truyện rồi dừng.',
+      ? `3. Sau khi hoàn tất trọn vẹn chính văn (hoặc đóng phần thẻ đang dở), BẮT BUỘC ${missingTags.join(' rồi ')} và DỪNG NGAY lập tức.`
+      : '3. Hoàn tất trọn vẹn phần kết của lượt truyện rồi DỪNG NGAY lập tức.',
   ];
 
   // If <UpdateVariable> or <mvu_state> is still missing, attach the MVU directive so the schema stays 100% accurate
@@ -3842,7 +3899,7 @@ export const MIN_CHAT_COMPLETIONS_DEFAULT_MAX_TOKENS = 8_192;
 const EMPTY_STREAM_MIN_SUBSTANTIVE_CHARS = 10;
 const EMPTY_STREAM_SILENT_RETRY_DELAY_MS = 600;
 const EMPTY_STREAM_MAX_SILENT_RETRIES = 3;
-const STREAM_AUTO_RESUME_MAX_RETRIES = 3;
+const STREAM_AUTO_RESUME_MAX_RETRIES = 2;
 const STREAM_AUTO_RESUME_DELAY_MS = 600;
 
 export function resolveChatCompletionsMaxTokens(
@@ -4378,14 +4435,21 @@ export async function executeModelTurn(options: {
                 };
           };
 
+          const hasCompletedUpdateVariable = (raw: string): boolean =>
+            /<UpdateVariable\b/i.test(raw) &&
+            /<\/UpdateVariable\s*>/i.test(raw) &&
+            !hasOpenUnclosedTag(raw, 'UpdateVariable');
+
           const readSseStreamBody = async (
             streamBody: ReadableStream<Uint8Array>,
             prefixRaw: string,
+            onTerminateTransport?: () => void,
           ): Promise<{
             contentAcc: string;
             reasoningAcc: string;
             lastFinishReason: string;
             receivedDoneMarker: boolean;
+            receivedTerminalSignal: boolean;
             fellBackToWholeJson: boolean;
             prematureStreamErr: unknown;
           }> => {
@@ -4397,22 +4461,36 @@ export async function executeModelTurn(options: {
             let contentAcc = '';
             let lastFinishReason = '';
             let receivedDoneMarker = false;
+            let receivedTerminalSignal = false;
+            let terminatedCleanly = false;
             let fellBackToWholeJson = false;
             let chunkHadContentDelta = false;
 
-            const emitMerged = () => {
-              if (isSessionCancelled()) return;
-              const mergedRaw = prefixRaw
+            const getMergedRaw = () =>
+              prefixRaw
                 ? mergeRawStreamContinuation(prefixRaw, contentAcc)
                 : contentAcc;
-              onChunk(sanitizeStreamingContentForRender(mergedRaw));
+
+            const emitMerged = () => {
+              if (isSessionCancelled()) return;
+              onChunk(sanitizeStreamingContentForRender(getMergedRaw()));
+            };
+
+            const closeStreamImmediately = () => {
+              terminatedCleanly = true;
+              receivedTerminalSignal = true;
+              if (contentAcc) {
+                emitMerged();
+              }
+              void reader.cancel().catch(() => {});
+              onTerminateTransport?.();
             };
 
             // Parse ONE complete SSE line cleanly:
             // - NEVER exit on empty lines, SSE comments (`: ping`, `: keep-alive`), metadata (`event:`, `id:`, `retry:`),
             //   or valid JSON chunks without `delta.content` (e.g., role-only chunk or `finish_reason: null`).
             // - Strictly wrap `JSON.parse` in try/catch so split/malformed packets NEVER throw or abort the stream.
-            // - Signal termination ONLY on genuine `data: [DONE]` / `data:[DONE]`.
+            // - Detect `data: [DONE]` immediately and track terminal `finish_reason` (`stop` / `length` / `end_turn` / etc.).
             const processSseLine = (rawLine: string): boolean => {
               const trimmed = rawLine.replace(/\r$/, '').trim();
               if (!trimmed) return false;
@@ -4465,11 +4543,13 @@ export async function executeModelTurn(options: {
             let prematureStreamErr: unknown = null;
 
             try {
-              // Strictly locked SSE loop: ONLY terminates on user abort, `done === true` (EOF),
-              // or genuine `data: [DONE]` signal.
+              // Decisive SSE loop: stays locked until EOF, user abort, `data: [DONE]`,
+              // terminal `finish_reason` (`stop` / `length` / `end_turn`), or complete `</UpdateVariable>`.
+              // The moment a terminal condition arrives, flush 100% of prose and tear down reader + transport immediately.
               while (true) {
                 if (isSessionCancelled()) {
-                  await reader.cancel().catch(() => {});
+                  void reader.cancel().catch(() => {});
+                  onTerminateTransport?.();
                   throw createManualAbortError();
                 }
                 const { done, value } = await readChunkUntilUserAbort(
@@ -4477,7 +4557,8 @@ export async function executeModelTurn(options: {
                   signal,
                 );
                 if (isSessionCancelled()) {
-                  await reader.cancel().catch(() => {});
+                  void reader.cancel().catch(() => {});
+                  onTerminateTransport?.();
                   throw createManualAbortError();
                 }
                 if (done) break;
@@ -4503,34 +4584,48 @@ export async function executeModelTurn(options: {
                   chunkHadContentDelta = false;
                   emitMerged();
                 }
-                if (receivedDoneMarker) {
-                  await reader.cancel().catch(() => {});
+                const hasTerminalReason = isTerminalFinishReason(lastFinishReason);
+                const closedUpdateVar =
+                  Boolean(contentAcc) && hasCompletedUpdateVariable(getMergedRaw());
+                if (receivedDoneMarker || hasTerminalReason || closedUpdateVar) {
+                  closeStreamImmediately();
                   break;
                 }
               }
               // Flush any remaining UTF-8 bytes & final tail line without trailing newline
-              const finalDecoded = decoder.decode();
-              if (finalDecoded) {
-                rawEntireStream += finalDecoded;
-                lineBuffer += finalDecoded;
-              }
-              if (lineBuffer.trim()) {
-                for (const tailLine of lineBuffer.split(/\r?\n/)) {
-                  if (processSseLine(tailLine)) {
-                    break;
+              if (!terminatedCleanly) {
+                const finalDecoded = decoder.decode();
+                if (finalDecoded) {
+                  rawEntireStream += finalDecoded;
+                  lineBuffer += finalDecoded;
+                }
+                if (lineBuffer.trim()) {
+                  for (const tailLine of lineBuffer.split(/\r?\n/)) {
+                    if (processSseLine(tailLine)) {
+                      break;
+                    }
+                  }
+                  if (chunkHadContentDelta) {
+                    chunkHadContentDelta = false;
+                    emitMerged();
                   }
                 }
-                if (chunkHadContentDelta) {
-                  chunkHadContentDelta = false;
-                  emitMerged();
+                if (
+                  receivedDoneMarker ||
+                  isTerminalFinishReason(lastFinishReason) ||
+                  (Boolean(contentAcc) && hasCompletedUpdateVariable(getMergedRaw()))
+                ) {
+                  receivedTerminalSignal = true;
                 }
               }
             } catch (streamErr) {
-              await reader.cancel().catch(() => {});
-              if (isSessionCancelled()) {
-                throw streamErr;
+              if (!terminatedCleanly) {
+                void reader.cancel().catch(() => {});
+                if (isSessionCancelled()) {
+                  throw streamErr;
+                }
+                prematureStreamErr = streamErr;
               }
-              prematureStreamErr = streamErr;
             } finally {
               try {
                 reader.releaseLock();
@@ -4552,6 +4647,7 @@ export async function executeModelTurn(options: {
                 if (parsed.contentPiece) {
                   contentAcc += parsed.contentPiece;
                   fellBackToWholeJson = true;
+                  receivedTerminalSignal = true;
                   emitMerged();
                 }
               } catch {
@@ -4564,6 +4660,7 @@ export async function executeModelTurn(options: {
               reasoningAcc,
               lastFinishReason,
               receivedDoneMarker,
+              receivedTerminalSignal,
               fellBackToWholeJson,
               prematureStreamErr,
             };
@@ -4572,11 +4669,11 @@ export async function executeModelTurn(options: {
           const isLikelyCutOffMidSentence = (raw: string): boolean => {
             const trimmed = (raw || '').trim();
             if (!trimmed) return false;
-            if (/<\/lk_choices>\s*$/i.test(trimmed)) return false;
-            if (needsUpdateVariableTag && /<\/UpdateVariable>\s*$/i.test(trimmed)) {
+            if (/<\/lk_choices\s*>\s*$/i.test(trimmed)) return false;
+            if (needsUpdateVariableTag && hasCompletedUpdateVariable(trimmed)) {
               return false;
             }
-            if (needsMvuStateTag && /<\/mvu_state>\s*$/i.test(trimmed)) {
+            if (needsMvuStateTag && /<\/mvu_state\s*>/i.test(trimmed)) {
               return false;
             }
             // Cut off inside an incomplete XML/HTML tag (e.g. `<UpdateVar` or `</lk_ch`)
@@ -4611,6 +4708,7 @@ export async function executeModelTurn(options: {
             info: {
               lastFinishReason: string;
               receivedDoneMarker: boolean;
+              receivedTerminalSignal?: boolean;
               fellBackToWholeJson: boolean;
               prematureStreamErr: unknown;
             },
@@ -4625,11 +4723,11 @@ export async function executeModelTurn(options: {
               accumulatedRaw,
               'UpdateVariable',
             );
+            const completedUpdateVar = hasCompletedUpdateVariable(accumulatedRaw);
             const missingUpdateVariable =
-              needsUpdateVariableTag &&
-              !/<\/UpdateVariable>/i.test(accumulatedRaw);
+              needsUpdateVariableTag && !completedUpdateVar;
             const missingMvuState =
-              needsMvuStateTag && !/<\/mvu_state>/i.test(accumulatedRaw);
+              needsMvuStateTag && !/<\/mvu_state\s*>/i.test(accumulatedRaw);
             const hasUnclosedTag =
               hasUnclosedUpdateVariable ||
               hasOpenUnclosedTag(accumulatedRaw, 'JSONPatch') ||
@@ -4638,12 +4736,31 @@ export async function executeModelTurn(options: {
               hasOpenUnclosedTag(accumulatedRaw, 'wave_mind') ||
               hasOpenUnclosedTag(accumulatedRaw, 'story_image_prompts');
             const hitLengthCap = isLengthFinishReason(info.lastFinishReason);
-            const hasAnyFinishReason = Boolean(info.lastFinishReason);
+            const hasTerminalFinish =
+              Boolean(info.receivedTerminalSignal) ||
+              info.receivedDoneMarker ||
+              isTerminalFinishReason(info.lastFinishReason);
             const closedWithoutDone =
               !isGemini &&
-              !info.receivedDoneMarker &&
+              !hasTerminalFinish &&
               !info.fellBackToWholeJson;
             const midSentenceCutoff = isLikelyCutOffMidSentence(accumulatedRaw);
+
+            if (
+              needsUpdateVariableTag &&
+              completedUpdateVar &&
+              !info.prematureStreamErr &&
+              !hitLengthCap &&
+              !hasUnclosedTag
+            ) {
+              return {
+                needsResume: false,
+                reason: '',
+                missingUpdateVariable: false,
+                hasUnclosedUpdateVariable: false,
+                hitLengthCap: false,
+              };
+            }
 
             if (info.prematureStreamErr) {
               const errMsg =
@@ -4714,11 +4831,12 @@ export async function executeModelTurn(options: {
             }
             if (
               closedWithoutDone &&
-              (!hasAnyFinishReason || !/<\/lk_choices>/i.test(accumulatedRaw))
+              !hasTerminalFinish &&
+              !/<\/lk_choices\s*>/i.test(accumulatedRaw)
             ) {
               return {
                 needsResume: true,
-                reason: 'stream đóng đột ngột khi chưa nhận tín hiệu [DONE]',
+                reason: 'stream đóng đột ngột khi chưa nhận tín hiệu kết thúc',
                 missingUpdateVariable,
                 hasUnclosedUpdateVariable,
                 hitLengthCap,
@@ -4740,7 +4858,7 @@ export async function executeModelTurn(options: {
             variant.withSafety,
           );
 
-          const { res, releaseAbortLink } =
+          const { res, releaseAbortLink, abortRequest } =
             await fetchProxyTargetWithFirstByteWatchdog({
               url,
               method: 'POST',
@@ -4818,7 +4936,11 @@ export async function executeModelTurn(options: {
               typeof res.body.getReader === 'function';
 
           if (canReadAsStream && res.body) {
-            const firstPass = await readSseStreamBody(res.body, '');
+            const firstPass = await readSseStreamBody(
+              res.body,
+              '',
+              abortRequest,
+            );
             if (firstPass.reasoningAcc.trim()) {
               onLog(
                 `[Stream] Đã tách riêng ${firstPass.reasoningAcc.length} ký tự reasoning_content (không đổ vào chính văn).`,
@@ -4952,6 +5074,7 @@ export async function executeModelTurn(options: {
                     const pass = await readSseStreamBody(
                       resumeFetch.res.body,
                       accRawText,
+                      resumeFetch.abortRequest,
                     );
                     if (pass.contentAcc) {
                       accRawText = mergeRawStreamContinuation(
@@ -4993,6 +5116,7 @@ export async function executeModelTurn(options: {
                         completion = evaluateStreamCompletion(accRawText, {
                           lastFinishReason: parsed.finishReason,
                           receivedDoneMarker: true,
+                          receivedTerminalSignal: true,
                           fellBackToWholeJson: true,
                           prematureStreamErr: null,
                         });
