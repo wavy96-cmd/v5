@@ -804,97 +804,104 @@ export function extractDifferentLifeJsonPatchFromText(
   rawText: string,
   options?: { requireClosed?: boolean },
 ): { ops: ApocalypseJsonPatchOp[]; analysis?: string } {
-  const source = String(rawText || '');
-  if (!/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) {
-    return { ops: [] };
-  }
-  if (options?.requireClosed) {
-    const hasClosed =
-      /<\/UpdateVariable\s*>/i.test(source) || /<\/JSONPatch\s*>/i.test(source);
-    if (!hasClosed) return { ops: [] };
-  }
+  try {
+    const source = String(rawText || '');
+    if (!/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) {
+      return { ops: [] };
+    }
+    if (options?.requireClosed) {
+      const hasClosed =
+        /<\/UpdateVariable\s*>/i.test(source) || /<\/JSONPatch\s*>/i.test(source);
+      if (!hasClosed) return { ops: [] };
+    }
 
-  const repaired = repairApocalypseUpdateVariableText(source);
-  const analysisMatch = /<Analysis\b[^>]*>([\s\S]*?)<\/Analysis\s*>/i.exec(
-    repaired,
-  );
-  const analysis = analysisMatch?.[1]
-    ? cleanStr(analysisMatch[1], 240)
-    : undefined;
+    const repaired = repairApocalypseUpdateVariableText(source);
+    const analysisMatch = /<Analysis\b[^>]*>([\s\S]*?)<\/Analysis\s*>/i.exec(
+      repaired,
+    );
+    const analysis = analysisMatch?.[1]
+      ? cleanStr(analysisMatch[1], 240)
+      : undefined;
 
-  const ops: ApocalypseJsonPatchOp[] = [];
-  const patchRe = /<JSONPatch\b[^>]*>([\s\S]*?)<\/JSONPatch\s*>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = patchRe.exec(repaired)) !== null) {
-    const cleaned = (m[1] || '')
-      .replace(/^```(?:json)?\s*/i, '')
-      .replace(/\s*```$/i, '')
-      .replace(/,\s*([}\]])/g, '$1')
-      .trim();
-    if (!cleaned) continue;
-    try {
-      const parsed = JSON.parse(cleaned);
-      if (Array.isArray(parsed)) {
-        for (const item of parsed) {
-          if (!item || typeof item !== 'object') continue;
-          const o = item as Record<string, unknown>;
-          const op = String(o.op ?? '').trim().toLowerCase();
-          const path = String(o.path ?? '').trim();
-          if (!VALID_OPS.has(op) || !path) continue;
-          ops.push({
-            op: op as ApocalypseJsonPatchOpType,
-            path: path.startsWith('/') ? path : `/${path}`,
-            ...('value' in o ? { value: o.value } : {}),
-          });
-        }
-      }
-    } catch {
-      // Try extracting outermost [...]
-      const first = cleaned.indexOf('[');
-      const last = cleaned.lastIndexOf(']');
-      if (first >= 0 && last > first) {
-        try {
-          const arr = JSON.parse(cleaned.slice(first, last + 1));
-          if (Array.isArray(arr)) {
-            for (const item of arr) {
-              if (!item || typeof item !== 'object') continue;
-              const o = item as Record<string, unknown>;
-              const op = String(o.op ?? '').trim().toLowerCase();
-              const path = String(o.path ?? '').trim();
-              if (!VALID_OPS.has(op) || !path) continue;
-              ops.push({
-                op: op as ApocalypseJsonPatchOpType,
-                path: path.startsWith('/') ? path : `/${path}`,
-                ...('value' in o ? { value: o.value } : {}),
-              });
-            }
+    const ops: ApocalypseJsonPatchOp[] = [];
+    const patchRe = /<JSONPatch\b[^>]*>([\s\S]*?)<\/JSONPatch\s*>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = patchRe.exec(repaired)) !== null) {
+      const cleaned = (m[1] || '')
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .replace(/,\s*([}\]])/g, '$1')
+        .trim();
+      if (!cleaned) continue;
+      try {
+        const parsed = JSON.parse(cleaned);
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            if (!item || typeof item !== 'object') continue;
+            const o = item as Record<string, unknown>;
+            const op = String(o.op ?? '').trim().toLowerCase();
+            const path = String(o.path ?? '').trim();
+            if (!VALID_OPS.has(op) || !path) continue;
+            ops.push({
+              op: op as ApocalypseJsonPatchOpType,
+              path: path.startsWith('/') ? path : `/${path}`,
+              ...('value' in o ? { value: o.value } : {}),
+            });
           }
-        } catch {
-          // ignore malformed block
+        }
+      } catch {
+        // Try extracting outermost [...]
+        const first = cleaned.indexOf('[');
+        const last = cleaned.lastIndexOf(']');
+        if (first >= 0 && last > first) {
+          try {
+            const arr = JSON.parse(cleaned.slice(first, last + 1));
+            if (Array.isArray(arr)) {
+              for (const item of arr) {
+                if (!item || typeof item !== 'object') continue;
+                const o = item as Record<string, unknown>;
+                const op = String(o.op ?? '').trim().toLowerCase();
+                const path = String(o.path ?? '').trim();
+                if (!VALID_OPS.has(op) || !path) continue;
+                ops.push({
+                  op: op as ApocalypseJsonPatchOpType,
+                  path: path.startsWith('/') ? path : `/${path}`,
+                  ...('value' in o ? { value: o.value } : {}),
+                });
+              }
+            }
+          } catch {
+            // ignore malformed block
+          }
         }
       }
     }
+    return { ops, analysis };
+  } catch {
+    return { ops: [] };
   }
-  return { ops, analysis };
 }
 
 export function isDifferentLifeJsonPatchOps(
   ops: ApocalypseJsonPatchOp[],
 ): boolean {
-  if (!ops.length) return false;
+  if (!Array.isArray(ops) || !ops.length) return false;
   return ops.some((op) => {
-    const seg = op.path.replace(/^\/+/, '').split('/')[0];
+    const seg = String(op?.path || '').replace(/^\/+/, '').split('/')[0];
     return DIFFERENT_LIFE_PATH_ROOTS.has(seg);
   });
 }
 
+const DANGEROUS_DL_PATCH_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function applySingleOp(root: JsonTree, op: ApocalypseJsonPatchOp): void {
-  const segments = op.path
+  const segments = String(op?.path || '')
     .replace(/^\/+/, '')
     .split('/')
     .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
     .filter(Boolean);
   if (!segments.length || segments[0] === '$meta') return;
+  if (segments.some((s) => DANGEROUS_DL_PATCH_KEYS.has(s))) return;
 
   let cursor: unknown = root;
   for (let i = 0; i < segments.length - 1; i += 1) {
@@ -995,11 +1002,19 @@ export function applyDifferentLifeJsonPatch(
   ops: ApocalypseJsonPatchOp[],
   analysis?: string,
 ): MvuDifferentLifeMeta {
-  const tree = metaToCanonicalTree(prev);
-  for (const op of ops) {
-    applySingleOp(tree, op);
+  try {
+    const tree = metaToCanonicalTree(prev);
+    for (const op of Array.isArray(ops) ? ops : []) {
+      try {
+        applySingleOp(tree, op);
+      } catch {
+        // Safely skip malformed individual patch op
+      }
+    }
+    return canonicalTreeToMeta(tree, prev, analysis);
+  } catch {
+    return prev;
   }
-  return canonicalTreeToMeta(tree, prev, analysis);
 }
 
 export function formatDifferentLifeMoney(amount: number): string {

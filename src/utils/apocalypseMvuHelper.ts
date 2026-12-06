@@ -937,41 +937,45 @@ export function repairApocalypseUpdateVariableText(rawText: string): string {
   const text = String(rawText || '');
   if (!/<(?:UpdateVariable|JSONPatch)\b/i.test(text)) return text;
 
-  // 1. Repair <UpdateVariable> blocks that contain <JSONPatch> without </JSONPatch>
-  let repaired = text.replace(
-    /<UpdateVariable\b[^>]*>([\s\S]*?)(?:<\/UpdateVariable\s*>|$)/gi,
-    (_full, inner: string) => {
-      let body = String(inner || '');
+  try {
+    // 1. Repair <UpdateVariable> blocks that contain <JSONPatch> without </JSONPatch>
+    let repaired = text.replace(
+      /<UpdateVariable\b[^>]*>([\s\S]*?)(?:<\/UpdateVariable\s*>|$)/gi,
+      (_full, inner: string) => {
+        let body = String(inner || '');
 
-      // Case A: Has <JSONPatch> open tag but missing </JSONPatch>
-      if (/<JSONPatch\b[^>]*>/i.test(body) && !/<\/JSONPatch\s*>/i.test(body)) {
-        body = `${body.trimEnd()}\n</JSONPatch>`;
-      }
-
-      // Case B: No <JSONPatch> tag at all, but contains a raw JSON array [{"op":...}]
-      if (!/<JSONPatch\b/i.test(body)) {
-        const arrMatch = /(\[\s*\{[\s\S]*\}\s*\])/.exec(body);
-        if (arrMatch) {
-          body = body.replace(arrMatch[1], `<JSONPatch>${arrMatch[1]}</JSONPatch>`);
+        // Case A: Has <JSONPatch> open tag but missing </JSONPatch>
+        if (/<JSONPatch\b[^>]*>/i.test(body) && !/<\/JSONPatch\s*>/i.test(body)) {
+          body = `${body.trimEnd()}\n</JSONPatch>`;
         }
-      }
 
-      // Clean code fences inside <JSONPatch>
-      body = body.replace(
-        /<JSONPatch\b[^>]*>\s*```(?:json)?\s*([\s\S]*?)\s*```\s*<\/JSONPatch\s*>/gi,
-        '<JSONPatch>$1</JSONPatch>',
-      );
+        // Case B: No <JSONPatch> tag at all, but contains a raw JSON array [{"op":...}]
+        if (!/<JSONPatch\b/i.test(body)) {
+          const arrMatch = /(\[\s*\{[\s\S]*\}\s*\])/.exec(body);
+          if (arrMatch) {
+            body = body.replace(arrMatch[1], `<JSONPatch>${arrMatch[1]}</JSONPatch>`);
+          }
+        }
 
-      return `<UpdateVariable>${body}</UpdateVariable>`;
-    },
-  );
+        // Clean code fences inside <JSONPatch>
+        body = body.replace(
+          /<JSONPatch\b[^>]*>\s*```(?:json)?\s*([\s\S]*?)\s*```\s*<\/JSONPatch\s*>/gi,
+          '<JSONPatch>$1</JSONPatch>',
+        );
 
-  // 2. If <JSONPatch> exists outside <UpdateVariable> and lacks closing tag
-  if (/<JSONPatch\b[^>]*>/i.test(repaired) && !/<\/JSONPatch\s*>/i.test(repaired)) {
-    repaired = `${repaired.trimEnd()}\n</JSONPatch>`;
+        return `<UpdateVariable>${body}</UpdateVariable>`;
+      },
+    );
+
+    // 2. If <JSONPatch> exists outside <UpdateVariable> and lacks closing tag
+    if (/<JSONPatch\b[^>]*>/i.test(repaired) && !/<\/JSONPatch\s*>/i.test(repaired)) {
+      repaired = `${repaired.trimEnd()}\n</JSONPatch>`;
+    }
+
+    return repaired;
+  } catch {
+    return text;
   }
-
-  return repaired;
 }
 
 function tryParseJsonPatchArray(rawJson: string): ApocalypseJsonPatchOp[] {
@@ -1048,38 +1052,42 @@ export function extractApocalypseJsonPatchFromText(
   rawText: string,
   options?: { requireClosed?: boolean },
 ): { ops: ApocalypseJsonPatchOp[]; analysis?: string } {
-  const source = String(rawText || '');
-  if (!/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) {
+  try {
+    const source = String(rawText || '');
+    if (!/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) {
+      return { ops: [] };
+    }
+
+    if (options?.requireClosed) {
+      const hasClosed =
+        /<\/UpdateVariable\s*>/i.test(source) || /<\/JSONPatch\s*>/i.test(source);
+      if (!hasClosed) return { ops: [] };
+    }
+
+    const repaired = repairApocalypseUpdateVariableText(source);
+    const analysisMatch = /<Analysis\b[^>]*>([\s\S]*?)<\/Analysis\s*>/i.exec(repaired);
+    const analysis = analysisMatch?.[1]
+      ? cleanStr(analysisMatch[1], 240)
+      : undefined;
+
+    const patchMatches: string[] = [];
+    const patchRe = /<JSONPatch\b[^>]*>([\s\S]*?)<\/JSONPatch\s*>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = patchRe.exec(repaired)) !== null) {
+      if (m[1]?.trim()) patchMatches.push(m[1].trim());
+    }
+
+    // Apply ALL patch blocks in chronological order (usually 1)
+    const allOps: ApocalypseJsonPatchOp[] = [];
+    for (const block of patchMatches) {
+      const ops = tryParseJsonPatchArray(block);
+      if (ops.length > 0) allOps.push(...ops);
+    }
+
+    return { ops: allOps, analysis };
+  } catch {
     return { ops: [] };
   }
-
-  if (options?.requireClosed) {
-    const hasClosed =
-      /<\/UpdateVariable\s*>/i.test(source) || /<\/JSONPatch\s*>/i.test(source);
-    if (!hasClosed) return { ops: [] };
-  }
-
-  const repaired = repairApocalypseUpdateVariableText(source);
-  const analysisMatch = /<Analysis\b[^>]*>([\s\S]*?)<\/Analysis\s*>/i.exec(repaired);
-  const analysis = analysisMatch?.[1]
-    ? cleanStr(analysisMatch[1], 240)
-    : undefined;
-
-  const patchMatches: string[] = [];
-  const patchRe = /<JSONPatch\b[^>]*>([\s\S]*?)<\/JSONPatch\s*>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = patchRe.exec(repaired)) !== null) {
-    if (m[1]?.trim()) patchMatches.push(m[1].trim());
-  }
-
-  // Apply ALL patch blocks in chronological order (usually 1)
-  const allOps: ApocalypseJsonPatchOp[] = [];
-  for (const block of patchMatches) {
-    const ops = tryParseJsonPatchArray(block);
-    if (ops.length > 0) allOps.push(...ops);
-  }
-
-  return { ops: allOps, analysis };
 }
 
 /**
@@ -1087,26 +1095,29 @@ export function extractApocalypseJsonPatchFromText(
  * (so `<UpdateVariable>` is cleanly routed to Apocalypse instead of Đông Kinh).
  */
 export function isApocalypseJsonPatchOps(ops: ApocalypseJsonPatchOp[]): boolean {
-  if (!ops.length) return false;
+  if (!Array.isArray(ops) || !ops.length) return false;
   return ops.some((op) => {
-    const seg = op.path.replace(/^\/+/, '').split('/')[0];
+    const seg = String(op?.path || '').replace(/^\/+/, '').split('/')[0];
     return APOCALYPSE_PATH_ROOTS.has(seg);
   });
 }
 
 function splitPatchPath(path: string): string[] {
-  return path
+  return String(path || '')
     .replace(/^\/+/, '')
     .split('/')
     .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
     .filter((s) => s.length > 0);
 }
 
+const DANGEROUS_PATCH_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function applySingleOpToTree(root: JsonTree, op: ApocalypseJsonPatchOp): void {
   const segments = splitPatchPath(op.path);
   if (segments.length === 0) return;
-  // Ignore framework $meta unlocks cleanly (tree is always extensible)
+  // Ignore framework $meta unlocks cleanly (tree is always extensible) and block prototype keys
   if (segments[0] === '$meta') return;
+  if (segments.some((seg) => DANGEROUS_PATCH_KEYS.has(seg))) return;
 
   let cursor: unknown = root;
   for (let i = 0; i < segments.length - 1; i += 1) {
@@ -1211,11 +1222,19 @@ export function applyApocalypseJsonPatch(
   ops: ApocalypseJsonPatchOp[],
   analysis?: string,
 ): MvuFrozenGlobalState {
-  const tree = frozenStateToCanonicalTree(prevState);
-  for (const op of ops) {
-    applySingleOpToTree(tree, op);
+  try {
+    const tree = frozenStateToCanonicalTree(prevState);
+    for (const op of Array.isArray(ops) ? ops : []) {
+      try {
+        applySingleOpToTree(tree, op);
+      } catch {
+        // Safely skip malformed individual patch op
+      }
+    }
+    return canonicalTreeToFrozenState(tree, prevState, analysis);
+  } catch {
+    return prevState;
   }
-  return canonicalTreeToFrozenState(tree, prevState, analysis);
 }
 
 /**

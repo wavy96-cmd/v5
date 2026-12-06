@@ -5112,155 +5112,183 @@ export function extractMvuStateFromText(
     cyberpunkProfile?: CyberpunkProfile | null;
   },
 ): MvuSnapshot | null {
-  const source = String(raw || '').trim();
-  if (!source) return null;
+  try {
+    const source = String(raw || '').trim();
+    if (!source) return null;
 
-  // 1. Support <UpdateVariable><JSONPatch>...</JSONPatch></UpdateVariable> (Cyberpunk 2099, Cuộc Đời Khác Biệt v1.4, Băng Phong Toàn Cầu v3.1.3 & Đông Kinh Mộng Hoa Lục)
-  if (/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) {
-    const cpExtracted = extractCyberpunkJsonPatchFromText(source, {
-      requireClosed: options?.requireClosed,
-    });
-    const isCyberpunkBlock =
-      options?.flavor === 'cyberpunk' ||
-      Boolean(options?.previousMvu?.cyberpunk) ||
-      isCyberpunkJsonPatchOps(cpExtracted.ops);
+    // 1. Support <UpdateVariable><JSONPatch>...</JSONPatch></UpdateVariable> (Cyberpunk 2099, Cuộc Đời Khác Biệt v1.4, Băng Phong Toàn Cầu v3.1.3 & Đông Kinh Mộng Hoa Lục)
+    if (/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) {
+      try {
+        const cpExtracted = extractCyberpunkJsonPatchFromText(source, {
+          requireClosed: options?.requireClosed,
+        });
+        const isCyberpunkBlock =
+          options?.flavor === 'cyberpunk' ||
+          Boolean(options?.previousMvu?.cyberpunk) ||
+          isCyberpunkJsonPatchOps(cpExtracted.ops);
 
-    if (isCyberpunkBlock) {
-      if (cpExtracted.ops.length > 0 || cpExtracted.analysis) {
-        const baseMeta =
-          options?.previousMvu?.cyberpunk ||
-          createDefaultCyberpunkMeta(options?.cyberpunkProfile, options?.mcName);
-        const patchedMeta = applyCyberpunkJsonPatch(
-          baseMeta,
-          cpExtracted.ops,
-          cpExtracted.analysis,
-        );
-        return syncCyberpunkSnapshotFromMeta(
-          patchedMeta,
-          options?.previousMvu,
-          options?.mcName,
-        );
+        if (isCyberpunkBlock) {
+          if (cpExtracted.ops.length > 0 || cpExtracted.analysis) {
+            const baseMeta =
+              options?.previousMvu?.cyberpunk ||
+              createDefaultCyberpunkMeta(options?.cyberpunkProfile, options?.mcName);
+            const patchedMeta = applyCyberpunkJsonPatch(
+              baseMeta,
+              cpExtracted.ops,
+              cpExtracted.analysis,
+            );
+            return syncCyberpunkSnapshotFromMeta(
+              patchedMeta,
+              options?.previousMvu,
+              options?.mcName,
+            );
+          }
+          if (
+            options?.previousMvu?.cyberpunk &&
+            /<\/UpdateVariable\s*>/i.test(source)
+          ) {
+            return options.previousMvu;
+          }
+        }
+      } catch {
+        // Safely skip malformed Cyberpunk variable patch
       }
-      if (
-        options?.previousMvu?.cyberpunk &&
-        /<\/UpdateVariable\s*>/i.test(source)
-      ) {
-        return options.previousMvu;
+
+      try {
+        const dlExtracted = extractDifferentLifeJsonPatchFromText(source, {
+          requireClosed: options?.requireClosed,
+        });
+        const isDifferentLifeBlock =
+          options?.flavor === 'different_life' ||
+          Boolean(options?.previousMvu?.differentLife) ||
+          isDifferentLifeJsonPatchOps(dlExtracted.ops);
+
+        if (isDifferentLifeBlock) {
+          if (dlExtracted.ops.length > 0 || dlExtracted.analysis) {
+            const baseMeta =
+              options?.previousMvu?.differentLife ||
+              createDefaultDifferentLifeMeta(
+                options?.differentLifeProfile,
+                options?.mcName,
+              );
+            const patchedMeta = applyDifferentLifeJsonPatch(
+              baseMeta,
+              dlExtracted.ops,
+              dlExtracted.analysis,
+            );
+            return syncDifferentLifeSnapshotFromMeta(
+              patchedMeta,
+              options?.previousMvu,
+              options?.mcName,
+            );
+          }
+          if (
+            options?.previousMvu?.differentLife &&
+            /<\/UpdateVariable\s*>/i.test(source)
+          ) {
+            return options.previousMvu;
+          }
+        }
+      } catch {
+        // Safely skip malformed DifferentLife variable patch
       }
-    }
 
-    const dlExtracted = extractDifferentLifeJsonPatchFromText(source, {
-      requireClosed: options?.requireClosed,
-    });
-    const isDifferentLifeBlock =
-      options?.flavor === 'different_life' ||
-      Boolean(options?.previousMvu?.differentLife) ||
-      isDifferentLifeJsonPatchOps(dlExtracted.ops);
+      try {
+        const apocExtracted = extractApocalypseJsonPatchFromText(source, {
+          requireClosed: options?.requireClosed,
+        });
+        const isApocBlock =
+          options?.flavor === 'apocalypse' ||
+          Boolean(options?.previousMvu?.apocalypse?.frozenGlobal) ||
+          isApocalypseJsonPatchOps(apocExtracted.ops);
 
-    if (isDifferentLifeBlock) {
-      if (dlExtracted.ops.length > 0 || dlExtracted.analysis) {
-        const baseMeta =
-          options?.previousMvu?.differentLife ||
-          createDefaultDifferentLifeMeta(
-            options?.differentLifeProfile,
+        if (isApocBlock) {
+          if (apocExtracted.ops.length > 0 || apocExtracted.analysis) {
+            const baseFrozen =
+              options?.previousMvu?.apocalypse?.frozenGlobal ||
+              createDefaultFrozenGlobalState(
+                options?.apocalypseProfile,
+                options?.mcName,
+              );
+            const patchedFrozen = applyApocalypseJsonPatch(
+              baseFrozen,
+              apocExtracted.ops,
+              apocExtracted.analysis,
+            );
+            return syncApocalypseSnapshotFromFrozenState(
+              patchedFrozen,
+              options?.previousMvu,
+              options?.mcName,
+            );
+          }
+          // Valid empty <UpdateVariable></UpdateVariable> on apocalypse turn preserves previous state
+          if (
+            options?.previousMvu?.apocalypse?.frozenGlobal &&
+            /<\/UpdateVariable\s*>/i.test(source)
+          ) {
+            return options.previousMvu;
+          }
+        }
+      } catch {
+        // Safely skip malformed Apocalypse variable patch
+      }
+
+      try {
+        const patchOps = extractDongKinhJsonPatchFromText(source, {
+          requireClosed: options?.requireClosed,
+        });
+        if (patchOps.length > 0) {
+          const baseMeta =
+            options?.previousMvu?.dongKinh || createDefaultDongKinhMeta();
+          const patchedMeta = applyDongKinhJsonPatch(baseMeta, patchOps);
+          return syncDongKinhSnapshotFromMeta(
+            patchedMeta,
+            options?.previousMvu,
             options?.mcName,
           );
-        const patchedMeta = applyDifferentLifeJsonPatch(
-          baseMeta,
-          dlExtracted.ops,
-          dlExtracted.analysis,
-        );
-        return syncDifferentLifeSnapshotFromMeta(
-          patchedMeta,
-          options?.previousMvu,
-          options?.mcName,
-        );
-      }
-      if (
-        options?.previousMvu?.differentLife &&
-        /<\/UpdateVariable\s*>/i.test(source)
-      ) {
-        return options.previousMvu;
+        }
+      } catch {
+        // Safely skip malformed DongKinh variable patch
       }
     }
 
-    const apocExtracted = extractApocalypseJsonPatchFromText(source, {
-      requireClosed: options?.requireClosed,
-    });
-    const isApocBlock =
-      options?.flavor === 'apocalypse' ||
-      Boolean(options?.previousMvu?.apocalypse?.frozenGlobal) ||
-      isApocalypseJsonPatchOps(apocExtracted.ops);
+    if (!/<mvu_state\b/i.test(source)) return null;
 
-    if (isApocBlock) {
-      if (apocExtracted.ops.length > 0 || apocExtracted.analysis) {
-        const baseFrozen =
-          options?.previousMvu?.apocalypse?.frozenGlobal ||
-          createDefaultFrozenGlobalState(
-            options?.apocalypseProfile,
-            options?.mcName,
-          );
-        const patchedFrozen = applyApocalypseJsonPatch(
-          baseFrozen,
-          apocExtracted.ops,
-          apocExtracted.analysis,
-        );
-        return syncApocalypseSnapshotFromFrozenState(
-          patchedFrozen,
-          options?.previousMvu,
-          options?.mcName,
-        );
-      }
-      // Valid empty <UpdateVariable></UpdateVariable> on apocalypse turn preserves previous state
-      if (
-        options?.previousMvu?.apocalypse?.frozenGlobal &&
-        /<\/UpdateVariable\s*>/i.test(source)
-      ) {
-        return options.previousMvu;
+    const withoutDrafts = source.replace(DRAFT_STRIP_RE, '\n');
+
+    const closedMatches: string[] = [];
+    const closedRe = /<mvu_state\b[^>]*>([\s\S]*?)<\/mvu_state\s*>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = closedRe.exec(withoutDrafts)) !== null) {
+      if (m[1]?.trim()) {
+        closedMatches.push(m[1].trim());
       }
     }
 
-    const patchOps = extractDongKinhJsonPatchFromText(source, {
-      requireClosed: options?.requireClosed,
-    });
-    if (patchOps.length > 0) {
-      const baseMeta =
-        options?.previousMvu?.dongKinh || createDefaultDongKinhMeta();
-      const patchedMeta = applyDongKinhJsonPatch(baseMeta, patchOps);
-      return syncDongKinhSnapshotFromMeta(
-        patchedMeta,
-        options?.previousMvu,
-        options?.mcName,
-      );
+    for (let i = closedMatches.length - 1; i >= 0; i -= 1) {
+      try {
+        const parsed = tryParseMvuJsonBlock(closedMatches[i]);
+        if (parsed) return parsed;
+      } catch {
+        // Skip malformed <mvu_state> block
+      }
     }
-  }
 
-  if (!/<mvu_state\b/i.test(source)) return null;
-
-  const withoutDrafts = source.replace(DRAFT_STRIP_RE, '\n');
-
-  const closedMatches: string[] = [];
-  const closedRe = /<mvu_state\b[^>]*>([\s\S]*?)<\/mvu_state\s*>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = closedRe.exec(withoutDrafts)) !== null) {
-    if (m[1]?.trim()) {
-      closedMatches.push(m[1].trim());
+    if (!options?.requireClosed) {
+      const openMatch = /<mvu_state\b[^>]*>([\s\S]*)$/i.exec(withoutDrafts);
+      if (openMatch?.[1]?.trim()) {
+        try {
+          return tryParseMvuJsonBlock(openMatch[1].trim());
+        } catch {
+          return null;
+        }
+      }
     }
-  }
 
-  for (let i = closedMatches.length - 1; i >= 0; i -= 1) {
-    const parsed = tryParseMvuJsonBlock(closedMatches[i]);
-    if (parsed) return parsed;
+    return null;
+  } catch {
+    return options?.previousMvu || null;
   }
-
-  if (!options?.requireClosed) {
-    const openMatch = /<mvu_state\b[^>]*>([\s\S]*)$/i.exec(withoutDrafts);
-    if (openMatch?.[1]?.trim()) {
-      return tryParseMvuJsonBlock(openMatch[1].trim());
-    }
-  }
-
-  return null;
 }
 
 /**
@@ -5276,34 +5304,56 @@ export function resolveMvuSnapshotForPage(options: {
   sourcePageIndex: number | null;
   isFromCurrentPage: boolean;
 } {
-  const { turns, pageIndex, isStreamingCurrentPage, streamingText } = options;
+  try {
+    const { turns, pageIndex, isStreamingCurrentPage, streamingText } = options;
 
-  if (isStreamingCurrentPage && streamingText) {
-    const live = extractMvuStateFromText(streamingText, { requireClosed: true });
-    if (live) {
-      return {
-        snapshot: live,
-        sourcePageIndex: pageIndex,
-        isFromCurrentPage: true,
-      };
+    if (isStreamingCurrentPage && streamingText) {
+      try {
+        const live = extractMvuStateFromText(streamingText, {
+          requireClosed: true,
+        });
+        if (live) {
+          return {
+            snapshot: live,
+            sourcePageIndex: pageIndex,
+            isFromCurrentPage: true,
+          };
+        }
+      } catch {
+        // Ignore live parse failure while streaming
+      }
     }
-  }
 
-  const maxIdx = Math.min(pageIndex, turns.length - 1);
-  for (let i = maxIdx; i >= 0; i -= 1) {
-    const t = turns[i];
-    if (!t) continue;
-    const snap =
-      t.mvuState ||
-      extractMvuStateFromText(t.rawAssistant || '') ||
-      extractMvuStateFromText(t.assistant || '');
-    if (snap) {
-      return {
-        snapshot: snap,
-        sourcePageIndex: i,
-        isFromCurrentPage: i === pageIndex,
-      };
+    const safeTurns = Array.isArray(turns) ? turns : [];
+    const maxIdx = Math.min(pageIndex, safeTurns.length - 1);
+    for (let i = maxIdx; i >= 0; i -= 1) {
+      const t = safeTurns[i];
+      if (!t) continue;
+      let snap: MvuSnapshot | null = t.mvuState || null;
+      if (!snap && t.rawAssistant) {
+        try {
+          snap = extractMvuStateFromText(t.rawAssistant);
+        } catch {
+          snap = null;
+        }
+      }
+      if (!snap && t.assistant) {
+        try {
+          snap = extractMvuStateFromText(t.assistant);
+        } catch {
+          snap = null;
+        }
+      }
+      if (snap) {
+        return {
+          snapshot: snap,
+          sourcePageIndex: i,
+          isFromCurrentPage: i === pageIndex,
+        };
+      }
     }
+  } catch {
+    // Never crash UI when resolving MVU snapshot
   }
 
   return {

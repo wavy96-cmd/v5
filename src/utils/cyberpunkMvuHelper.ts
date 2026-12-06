@@ -688,12 +688,15 @@ function normalizePathSegments(path: string): string[] {
   return segs;
 }
 
+const DANGEROUS_CP_PATCH_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function applySinglePatchOp(
   tree: Record<string, unknown>,
   op: ApocalypseJsonPatchOp,
 ): void {
   const segs = normalizePathSegments(op.path);
-  if (segs.length === 0) return;
+  if (segs.length === 0 || segs[0] === '$meta') return;
+  if (segs.some((s) => DANGEROUS_CP_PATCH_KEYS.has(s))) return;
 
   let cursor: unknown = tree;
   for (let i = 0; i < segs.length - 1; i += 1) {
@@ -705,6 +708,7 @@ function applySinglePatchOp(
     } else if (cursor && typeof cursor === 'object') {
       const obj = cursor as Record<string, unknown>;
       if (!(key in obj) || obj[key] === null || typeof obj[key] !== 'object') {
+        if (op.op === 'remove') return;
         obj[key] = {};
       }
       cursor = obj[key];
@@ -770,59 +774,64 @@ export function extractCyberpunkJsonPatchFromText(
   rawText: string,
   options?: { requireClosed?: boolean },
 ): { ops: ApocalypseJsonPatchOp[]; analysis: string } {
-  const repaired = repairApocalypseUpdateVariableText(rawText);
-  if (!repaired) return { ops: [], analysis: '' };
+  try {
+    const repaired = repairApocalypseUpdateVariableText(rawText);
+    if (!repaired) return { ops: [], analysis: '' };
 
-  if (options?.requireClosed && !/<\/UpdateVariable\s*>/i.test(repaired)) {
+    if (options?.requireClosed && !/<\/UpdateVariable\s*>/i.test(repaired)) {
+      return { ops: [], analysis: '' };
+    }
+
+    const analysisMatch = repaired.match(/<Analysis\b[^>]*>([\s\S]*?)<\/Analysis\s*>/i);
+    const analysis = analysisMatch ? cleanStr(analysisMatch[1], 400) : '';
+
+    const patchMatches = Array.from(
+      repaired.matchAll(/<JSONPatch\b[^>]*>([\s\S]*?)<\/JSONPatch\s*>/gi),
+    );
+    const rawBlocks = patchMatches.map((m) => m[1]);
+    if (rawBlocks.length === 0) {
+      const uvMatch = repaired.match(
+        /<UpdateVariable\b[^>]*>([\s\S]*?)(?:<\/UpdateVariable\s*>|$)/i,
+      );
+      if (uvMatch && uvMatch[1].includes('[')) {
+        rawBlocks.push(uvMatch[1]);
+      }
+    }
+
+    const ops: ApocalypseJsonPatchOp[] = [];
+    for (const blk of rawBlocks) {
+      const cleaned = blk
+        .replace(/```(?:json)?/gi, '')
+        .replace(/```/g, '')
+        .replace(/,\s*([}\]])/g, '$1')
+        .trim();
+      const start = cleaned.indexOf('[');
+      const end = cleaned.lastIndexOf(']');
+      if (start < 0 || end <= start) continue;
+      try {
+        const parsed = JSON.parse(cleaned.slice(start, end + 1));
+        if (!Array.isArray(parsed)) continue;
+        for (const entry of parsed) {
+          if (!entry || typeof entry !== 'object') continue;
+          const rec = entry as Record<string, unknown>;
+          const opName = String(rec.op || '').trim().toLowerCase();
+          const path = String(rec.path || '').trim();
+          if (!VALID_OPS.has(opName) || !path) continue;
+          ops.push({
+            op: opName as ApocalypseJsonPatchOpType,
+            path,
+            value: rec.value,
+          });
+        }
+      } catch {
+        // Ignore malformed chunk
+      }
+    }
+
+    return { ops, analysis };
+  } catch {
     return { ops: [], analysis: '' };
   }
-
-  const analysisMatch = repaired.match(/<Analysis\b[^>]*>([\s\S]*?)<\/Analysis\s*>/i);
-  const analysis = analysisMatch ? cleanStr(analysisMatch[1], 400) : '';
-
-  const patchMatches = Array.from(
-    repaired.matchAll(/<JSONPatch\b[^>]*>([\s\S]*?)<\/JSONPatch\s*>/gi),
-  );
-  const rawBlocks = patchMatches.map((m) => m[1]);
-  if (rawBlocks.length === 0) {
-    const uvMatch = repaired.match(
-      /<UpdateVariable\b[^>]*>([\s\S]*?)(?:<\/UpdateVariable\s*>|$)/i,
-    );
-    if (uvMatch && uvMatch[1].includes('[')) {
-      rawBlocks.push(uvMatch[1]);
-    }
-  }
-
-  const ops: ApocalypseJsonPatchOp[] = [];
-  for (const blk of rawBlocks) {
-    const cleaned = blk
-      .replace(/```(?:json)?/gi, '')
-      .replace(/```/g, '')
-      .trim();
-    const start = cleaned.indexOf('[');
-    const end = cleaned.lastIndexOf(']');
-    if (start < 0 || end <= start) continue;
-    try {
-      const parsed = JSON.parse(cleaned.slice(start, end + 1));
-      if (!Array.isArray(parsed)) continue;
-      for (const entry of parsed) {
-        if (!entry || typeof entry !== 'object') continue;
-        const rec = entry as Record<string, unknown>;
-        const opName = String(rec.op || '').trim().toLowerCase();
-        const path = String(rec.path || '').trim();
-        if (!VALID_OPS.has(opName) || !path) continue;
-        ops.push({
-          op: opName as ApocalypseJsonPatchOpType,
-          path,
-          value: rec.value,
-        });
-      }
-    } catch {
-      // Ignore malformed chunk
-    }
-  }
-
-  return { ops, analysis };
 }
 
 export function isCyberpunkJsonPatchOps(ops: ApocalypseJsonPatchOp[]): boolean {
@@ -838,27 +847,35 @@ export function applyCyberpunkJsonPatch(
   ops: ApocalypseJsonPatchOp[],
   analysis?: string,
 ): MvuCyberpunkMeta {
-  const tree = metaToPatchTree(baseMeta);
-  for (const op of ops) {
-    applySinglePatchOp(tree, op);
+  try {
+    const tree = metaToPatchTree(baseMeta);
+    for (const op of Array.isArray(ops) ? ops : []) {
+      try {
+        applySinglePatchOp(tree, op);
+      } catch {
+        // Safely skip malformed individual patch op
+      }
+    }
+    const next = sanitizeMvuCyberpunkMeta(tree);
+    // Keep Cyberpsychosis warning synced automatically whenever Humanity drops below 30%
+    if (
+      next.protagonist.humanity < 30 &&
+      !/loạn\s*thần|ảo\s*giác|cyberpsychosis/i.test(next.protagonist.statusEffect)
+    ) {
+      next.protagonist.statusEffect =
+        'Cảnh báo Loạn Thần Cyber (<30% Nhân Tính · Xuất hiện ảo giác)';
+    }
+    return {
+      ...next,
+      ...(analysis?.trim()
+        ? { lastPatchAnalysis: cleanStr(analysis, 400) }
+        : baseMeta.lastPatchAnalysis
+          ? { lastPatchAnalysis: baseMeta.lastPatchAnalysis }
+          : {}),
+    };
+  } catch {
+    return baseMeta;
   }
-  const next = sanitizeMvuCyberpunkMeta(tree);
-  // Keep Cyberpsychosis warning synced automatically whenever Humanity drops below 30%
-  if (
-    next.protagonist.humanity < 30 &&
-    !/loạn\s*thần|ảo\s*giác|cyberpsychosis/i.test(next.protagonist.statusEffect)
-  ) {
-    next.protagonist.statusEffect =
-      'Cảnh báo Loạn Thần Cyber (<30% Nhân Tính · Xuất hiện ảo giác)';
-  }
-  return {
-    ...next,
-    ...(analysis?.trim()
-      ? { lastPatchAnalysis: cleanStr(analysis, 400) }
-      : baseMeta.lastPatchAnalysis
-        ? { lastPatchAnalysis: baseMeta.lastPatchAnalysis }
-        : {}),
-  };
 }
 
 export function syncCyberpunkSnapshotFromMeta(

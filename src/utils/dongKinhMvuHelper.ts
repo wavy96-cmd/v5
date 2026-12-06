@@ -530,31 +530,35 @@ export function extractDongKinhJsonPatchFromText(
   rawText: string,
   options?: { requireClosed?: boolean },
 ): DongKinhJsonPatchOp[] {
-  const source = String(rawText || '');
-  if (!source || !/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) return [];
+  try {
+    const source = String(rawText || '');
+    if (!source || !/<(?:UpdateVariable|JSONPatch)\b/i.test(source)) return [];
 
-  const patches: string[] = [];
-  const patchClosedRe = /<JSONPatch\b[^>]*>([\s\S]*?)<\/JSONPatch\s*>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = patchClosedRe.exec(source)) !== null) {
-    if (m[1]?.trim()) patches.push(m[1].trim());
-  }
-
-  for (let i = patches.length - 1; i >= 0; i -= 1) {
-    const parsed = tryParseJsonPatchArray(patches[i]);
-    if (parsed.length > 0) return parsed;
-  }
-
-  if (!options?.requireClosed) {
-    const openMatch = /<JSONPatch\b[^>]*>([\s\S]*?)(?:<\/UpdateVariable\s*>|$)/i.exec(
-      source,
-    );
-    if (openMatch?.[1]?.trim()) {
-      return tryParseJsonPatchArray(openMatch[1].trim());
+    const patches: string[] = [];
+    const patchClosedRe = /<JSONPatch\b[^>]*>([\s\S]*?)<\/JSONPatch\s*>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = patchClosedRe.exec(source)) !== null) {
+      if (m[1]?.trim()) patches.push(m[1].trim());
     }
-  }
 
-  return [];
+    for (let i = patches.length - 1; i >= 0; i -= 1) {
+      const parsed = tryParseJsonPatchArray(patches[i]);
+      if (parsed.length > 0) return parsed;
+    }
+
+    if (!options?.requireClosed) {
+      const openMatch = /<JSONPatch\b[^>]*>([\s\S]*?)(?:<\/UpdateVariable\s*>|$)/i.exec(
+        source,
+      );
+      if (openMatch?.[1]?.trim()) {
+        return tryParseJsonPatchArray(openMatch[1].trim());
+      }
+    }
+
+    return [];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -565,312 +569,345 @@ export function applyDongKinhJsonPatch(
   baseMeta: MvuDongKinhMeta | undefined | null,
   ops: DongKinhJsonPatchOp[],
 ): MvuDongKinhMeta {
-  const prev = baseMeta
-    ? (JSON.parse(JSON.stringify(baseMeta)) as MvuDongKinhMeta)
-    : createDefaultDongKinhMeta();
-  const next: MvuDongKinhMeta = JSON.parse(JSON.stringify(prev));
+  const defaults = createDefaultDongKinhMeta();
+  let prev: MvuDongKinhMeta;
+  try {
+    const cloned = baseMeta
+      ? (JSON.parse(JSON.stringify(baseMeta)) as Partial<MvuDongKinhMeta>)
+      : {};
+    prev = {
+      ...defaults,
+      ...cloned,
+      time: { ...defaults.time, ...(cloned.time || {}) },
+      affairs: { ...defaults.affairs, ...(cloned.affairs || {}) },
+      travel: { ...defaults.travel, ...(cloned.travel || {}) },
+      wealth: { ...defaults.wealth, ...(cloned.wealth || {}) },
+      relations: Array.isArray(cloned.relations) ? cloned.relations : defaults.relations,
+      reputation: Array.isArray(cloned.reputation) ? cloned.reputation : defaults.reputation,
+      tasks: {
+        ...defaults.tasks,
+        ...(cloned.tasks || {}),
+        todos: Array.isArray(cloned.tasks?.todos)
+          ? cloned.tasks.todos
+          : defaults.tasks.todos,
+      },
+    };
+  } catch {
+    prev = defaults;
+  }
 
-  // Clear previous deltas before applying this turn's ops
-  delete next.cashDelta;
-  delete next.silverDelta;
-  for (const r of next.relations) delete r.delta;
-  for (const rep of next.reputation) delete rep.delta;
+  try {
+    const next: MvuDongKinhMeta = JSON.parse(JSON.stringify(prev));
 
-  for (const op of ops) {
-    const segs = op.path
-      .split('/')
-      .slice(1)
-      .map((s) => unescapeJsonPointerSegment(s).trim())
-      .filter(Boolean);
-    if (segs.length === 0) continue;
+    // Clear previous deltas before applying this turn's ops
+    delete next.cashDelta;
+    delete next.silverDelta;
+    for (const r of next.relations) delete r.delta;
+    for (const rep of next.reputation) delete rep.delta;
 
-    const groupFold = foldKey(segs[0]);
-    const fieldFold = segs[1] ? foldKey(segs[1]) : '';
-    const subFold = segs[2] ? foldKey(segs[2]) : '';
+    for (const op of Array.isArray(ops) ? ops : []) {
+      try {
+        if (!op || typeof op.path !== 'string') continue;
+        const segs = op.path
+          .split('/')
+          .slice(1)
+          .map((s) => unescapeJsonPointerSegment(s).trim())
+          .filter(Boolean);
+        if (segs.length === 0) continue;
 
-    // 1. Thời gian
-    if (groupFold === 'thoi gian' || groupFold === 'time') {
-      if (fieldFold === 'nien hieu' || fieldFold === 'era') {
-        next.time.era = cleanStr(op.value, next.time.era, 80);
-      } else if (fieldFold === 'ngay thang' || fieldFold === 'date') {
-        next.time.date = cleanStr(op.value, next.time.date, 80);
-      } else if (fieldFold === 'gio khac' || fieldFold === 'hour') {
-        next.time.hour = cleanStr(op.value, next.time.hour, 60);
-      } else if (fieldFold === 'thoi tiet' || fieldFold === 'weather') {
-        next.time.weather = cleanStr(op.value, next.time.weather, 160);
-      } else if (fieldFold === 'tiet khi' || fieldFold === 'solarterm') {
-        next.time.solarTerm = cleanStr(op.value, next.time.solarTerm, 120);
-      }
-      continue;
-    }
+        const groupFold = foldKey(segs[0]);
+        const fieldFold = segs[1] ? foldKey(segs[1]) : '';
+        const subFold = segs[2] ? foldKey(segs[2]) : '';
 
-    // 2. Thế sự
-    if (groupFold === 'the su' || groupFold === 'affairs') {
-      if (fieldFold === 'tin don' || fieldFold === 'rumor') {
-        next.affairs.rumor = cleanStr(op.value, next.affairs.rumor, 260);
-      } else if (
-        fieldFold === 'tinh hinh thi truong' ||
-        fieldFold === 'thi truong' ||
-        fieldFold === 'market'
-      ) {
-        next.affairs.market = cleanStr(op.value, next.affairs.market, 220);
-      } else if (
-        fieldFold === 'lenh gioi nghiem' ||
-        fieldFold === 'gioi nghiem' ||
-        fieldFold === 'curfew'
-      ) {
-        next.affairs.curfew = cleanStr(op.value, next.affairs.curfew, 220);
-      } else if (
-        fieldFold === 'tinh hinh trieu chinh' ||
-        fieldFold === 'cuc dien trieu chinh' ||
-        fieldFold === 'trieu chinh' ||
-        fieldFold === 'courtsituation'
-      ) {
-        next.affairs.courtSituation = cleanStr(
-          op.value,
-          next.affairs.courtSituation,
-          240,
-        );
-      }
-      continue;
-    }
-
-    // 3. Hành tung
-    if (groupFold === 'hanh tung' || groupFold === 'travel') {
-      if (
-        fieldFold === 'noi o' ||
-        fieldFold === 'vi tri' ||
-        fieldFold === 'location'
-      ) {
-        next.travel.location = cleanStr(op.value, next.travel.location, 180);
-      } else if (fieldFold === 'diem den' || fieldFold === 'destination') {
-        next.travel.destination = cleanStr(
-          op.value,
-          next.travel.destination,
-          140,
-        );
-      }
-      continue;
-    }
-
-    // 4. Tài sản / Túi tiền
-    if (
-      groupFold === 'tai san' ||
-      groupFold === 'tui tien' ||
-      groupFold === 'wealth'
-    ) {
-      if (
-        fieldFold === 'tien mat' ||
-        fieldFold === 'tien dong' ||
-        fieldFold === 'cash'
-      ) {
-        next.wealth.cash = clampNum(op.value, 0, 200000, next.wealth.cash);
-      } else if (
-        fieldFold === 'luong bac' ||
-        fieldFold === 'bac vun' ||
-        fieldFold === 'silver'
-      ) {
-        next.wealth.silver = clampNum(op.value, 0, 1000, next.wealth.silver);
-      } else if (fieldFold === 'gia san' || fieldFold === 'estate') {
-        next.wealth.estate = cleanStr(op.value, next.wealth.estate, 240);
-      }
-      continue;
-    }
-
-    // 5. Quan hệ / Mối quan hệ
-    if (
-      groupFold === 'quan he' ||
-      groupFold === 'moi quan he' ||
-      groupFold === 'relations'
-    ) {
-      const charName = segs[1];
-      if (!charName) continue;
-      const charFold = foldKey(charName);
-      const existingIdx = next.relations.findIndex(
-        (r) => foldKey(r.name) === charFold,
-      );
-
-      if (op.op === 'remove' && segs.length === 2) {
-        if (existingIdx >= 0) {
-          next.relations.splice(existingIdx, 1);
-        }
-        continue;
-      }
-
-      if (segs.length === 2 && op.value && typeof op.value === 'object') {
-        const rec = op.value as Record<string, unknown>;
-        const entry: MvuDongKinhRelation = {
-          name: cleanStr(charName, charName, 64),
-          title: cleanStr(
-            pickKey(rec, ['Cách xưng hô', 'Xưng hô', 'title']),
-            existingIdx >= 0 ? next.relations[existingIdx].title : 'Người quen phố thị',
-            80,
-          ),
-          affinity: clampNum(
-            pickKey(rec, ['Thiện cảm', 'Hảo cảm', 'affinity']),
-            0,
-            100,
-            existingIdx >= 0 ? next.relations[existingIdx].affinity : 40,
-          ),
-          recentNote: cleanStr(
-            pickKey(rec, ['Tình hình gần đây', 'Gần đây', 'recentNote']),
-            existingIdx >= 0 ? next.relations[existingIdx].recentNote : '',
-            220,
-          ),
-        };
-        if (existingIdx >= 0) {
-          next.relations[existingIdx] = entry;
-        } else {
-          next.relations.push(entry);
-        }
-        continue;
-      }
-
-      if (segs.length >= 3) {
-        let target = existingIdx >= 0 ? next.relations[existingIdx] : undefined;
-        if (!target) {
-          target = {
-            name: cleanStr(charName, charName, 64),
-            title: 'Người quen chốn kinh kỳ',
-            affinity: 40,
-            recentNote: '',
-          };
-          next.relations.push(target);
-        }
-        if (
-          subFold === 'thien cam' ||
-          subFold === 'hao cam' ||
-          subFold === 'affinity'
-        ) {
-          target.affinity = clampNum(op.value, 0, 100, target.affinity);
-        } else if (
-          subFold === 'cach xung ho' ||
-          subFold === 'xung ho' ||
-          subFold === 'title'
-        ) {
-          target.title = cleanStr(op.value, target.title, 80);
-        } else if (
-          subFold === 'tinh hinh gan day' ||
-          subFold === 'gan day' ||
-          subFold === 'recentnote'
-        ) {
-          target.recentNote = cleanStr(op.value, target.recentNote, 220);
-        }
-      }
-      continue;
-    }
-
-    // 6. Danh tiếng
-    if (groupFold === 'danh tieng' || groupFold === 'reputation') {
-      const rawFaction = segs[1];
-      if (!rawFaction) continue;
-      const canonical = resolveCanonicalFactionName(rawFaction);
-      let target = next.reputation.find((r) => r.faction === canonical);
-      if (!target) {
-        target = {
-          faction: canonical,
-          fame: 10,
-          attitude: 'Xưa nay chưa từng qua lại',
-        };
-        next.reputation.push(target);
-      }
-      if (segs.length === 2 && op.value && typeof op.value === 'object') {
-        const rec = op.value as Record<string, unknown>;
-        target.fame = clampNum(
-          pickKey(rec, ['Danh vọng', 'Uy tín', 'fame']),
-          0,
-          100,
-          target.fame,
-        );
-        target.attitude = cleanStr(
-          pickKey(rec, ['Thái độ', 'attitude']),
-          target.attitude,
-          160,
-        );
-      } else if (segs.length >= 3) {
-        if (
-          subFold === 'danh vong' ||
-          subFold === 'uy tin' ||
-          subFold === 'fame'
-        ) {
-          target.fame = clampNum(op.value, 0, 100, target.fame);
-        } else if (subFold === 'thai do' || subFold === 'attitude') {
-          target.attitude = cleanStr(op.value, target.attitude, 160);
-        }
-      }
-      continue;
-    }
-
-    // 7. Công việc / Sự việc
-    if (
-      groupFold === 'cong viec' ||
-      groupFold === 'su viec' ||
-      groupFold === 'tasks'
-    ) {
-      if (
-        fieldFold === 'viec hien tai' ||
-        fieldFold === 'hien tai' ||
-        fieldFold === 'current'
-      ) {
-        next.tasks.current = cleanStr(op.value, next.tasks.current, 240);
-      } else if (
-        fieldFold === 'viec can lam' ||
-        fieldFold === 'can lam' ||
-        fieldFold === 'todos'
-      ) {
-        if (segs.length === 2 && op.value && typeof op.value === 'object') {
-          const updated: MvuDongKinhTodoItem[] = [];
-          for (const [k, v] of Object.entries(op.value as Record<string, unknown>)) {
-            const title = cleanStr(k, '', 90);
-            if (title) updated.push({ title, detail: cleanStr(v, '', 200) });
+        // 1. Thời gian
+        if (groupFold === 'thoi gian' || groupFold === 'time') {
+          if (fieldFold === 'nien hieu' || fieldFold === 'era') {
+            next.time.era = cleanStr(op.value, next.time.era, 80);
+          } else if (fieldFold === 'ngay thang' || fieldFold === 'date') {
+            next.time.date = cleanStr(op.value, next.time.date, 80);
+          } else if (fieldFold === 'gio khac' || fieldFold === 'hour') {
+            next.time.hour = cleanStr(op.value, next.time.hour, 60);
+          } else if (fieldFold === 'thoi tiet' || fieldFold === 'weather') {
+            next.time.weather = cleanStr(op.value, next.time.weather, 160);
+          } else if (fieldFold === 'tiet khi' || fieldFold === 'solarterm') {
+            next.time.solarTerm = cleanStr(op.value, next.time.solarTerm, 120);
           }
-          next.tasks.todos = updated.slice(0, 5);
-        } else if (segs.length >= 3) {
-          const todoTitle = cleanStr(segs[2], '', 90);
-          if (!todoTitle) continue;
-          const tFold = foldKey(todoTitle);
-          const idx = next.tasks.todos.findIndex((t) => foldKey(t.title) === tFold);
-          if (op.op === 'remove') {
-            if (idx >= 0) next.tasks.todos.splice(idx, 1);
-          } else {
-            const detail = cleanStr(op.value, '', 200);
-            if (idx >= 0) {
-              next.tasks.todos[idx] = { title: todoTitle, detail };
+          continue;
+        }
+
+        // 2. Thế sự
+        if (groupFold === 'the su' || groupFold === 'affairs') {
+          if (fieldFold === 'tin don' || fieldFold === 'rumor') {
+            next.affairs.rumor = cleanStr(op.value, next.affairs.rumor, 260);
+          } else if (
+            fieldFold === 'tinh hinh thi truong' ||
+            fieldFold === 'thi truong' ||
+            fieldFold === 'market'
+          ) {
+            next.affairs.market = cleanStr(op.value, next.affairs.market, 220);
+          } else if (
+            fieldFold === 'lenh gioi nghiem' ||
+            fieldFold === 'gioi nghiem' ||
+            fieldFold === 'curfew'
+          ) {
+            next.affairs.curfew = cleanStr(op.value, next.affairs.curfew, 220);
+          } else if (
+            fieldFold === 'tinh hinh trieu chinh' ||
+            fieldFold === 'cuc dien trieu chinh' ||
+            fieldFold === 'trieu chinh' ||
+            fieldFold === 'courtsituation'
+          ) {
+            next.affairs.courtSituation = cleanStr(
+              op.value,
+              next.affairs.courtSituation,
+              240,
+            );
+          }
+          continue;
+        }
+
+        // 3. Hành tung
+        if (groupFold === 'hanh tung' || groupFold === 'travel') {
+          if (
+            fieldFold === 'noi o' ||
+            fieldFold === 'vi tri' ||
+            fieldFold === 'location'
+          ) {
+            next.travel.location = cleanStr(op.value, next.travel.location, 180);
+          } else if (fieldFold === 'diem den' || fieldFold === 'destination') {
+            next.travel.destination = cleanStr(
+              op.value,
+              next.travel.destination,
+              140,
+            );
+          }
+          continue;
+        }
+
+        // 4. Tài sản / Túi tiền
+        if (
+          groupFold === 'tai san' ||
+          groupFold === 'tui tien' ||
+          groupFold === 'wealth'
+        ) {
+          if (
+            fieldFold === 'tien mat' ||
+            fieldFold === 'tien dong' ||
+            fieldFold === 'cash'
+          ) {
+            next.wealth.cash = clampNum(op.value, 0, 200000, next.wealth.cash);
+          } else if (
+            fieldFold === 'luong bac' ||
+            fieldFold === 'bac vun' ||
+            fieldFold === 'silver'
+          ) {
+            next.wealth.silver = clampNum(op.value, 0, 1000, next.wealth.silver);
+          } else if (fieldFold === 'gia san' || fieldFold === 'estate') {
+            next.wealth.estate = cleanStr(op.value, next.wealth.estate, 240);
+          }
+          continue;
+        }
+
+        // 5. Quan hệ / Mối quan hệ
+        if (
+          groupFold === 'quan he' ||
+          groupFold === 'moi quan he' ||
+          groupFold === 'relations'
+        ) {
+          const charName = segs[1];
+          if (!charName) continue;
+          const charFold = foldKey(charName);
+          const existingIdx = next.relations.findIndex(
+            (r) => foldKey(r.name) === charFold,
+          );
+
+          if (op.op === 'remove' && segs.length === 2) {
+            if (existingIdx >= 0) {
+              next.relations.splice(existingIdx, 1);
+            }
+            continue;
+          }
+
+          if (segs.length === 2 && op.value && typeof op.value === 'object') {
+            const rec = op.value as Record<string, unknown>;
+            const entry: MvuDongKinhRelation = {
+              name: cleanStr(charName, charName, 64),
+              title: cleanStr(
+                pickKey(rec, ['Cách xưng hô', 'Xưng hô', 'title']),
+                existingIdx >= 0 ? next.relations[existingIdx].title : 'Người quen phố thị',
+                80,
+              ),
+              affinity: clampNum(
+                pickKey(rec, ['Thiện cảm', 'Hảo cảm', 'affinity']),
+                0,
+                100,
+                existingIdx >= 0 ? next.relations[existingIdx].affinity : 40,
+              ),
+              recentNote: cleanStr(
+                pickKey(rec, ['Tình hình gần đây', 'Gần đây', 'recentNote']),
+                existingIdx >= 0 ? next.relations[existingIdx].recentNote : '',
+                220,
+              ),
+            };
+            if (existingIdx >= 0) {
+              next.relations[existingIdx] = entry;
             } else {
-              next.tasks.todos.push({ title: todoTitle, detail });
+              next.relations.push(entry);
+            }
+            continue;
+          }
+
+          if (segs.length >= 3) {
+            let target = existingIdx >= 0 ? next.relations[existingIdx] : undefined;
+            if (!target) {
+              target = {
+                name: cleanStr(charName, charName, 64),
+                title: 'Người quen chốn kinh kỳ',
+                affinity: 40,
+                recentNote: '',
+              };
+              next.relations.push(target);
+            }
+            if (
+              subFold === 'thien cam' ||
+              subFold === 'hao cam' ||
+              subFold === 'affinity'
+            ) {
+              target.affinity = clampNum(op.value, 0, 100, target.affinity);
+            } else if (
+              subFold === 'cach xung ho' ||
+              subFold === 'xung ho' ||
+              subFold === 'title'
+            ) {
+              target.title = cleanStr(op.value, target.title, 80);
+            } else if (
+              subFold === 'tinh hinh gan day' ||
+              subFold === 'gan day' ||
+              subFold === 'recentnote'
+            ) {
+              target.recentNote = cleanStr(op.value, target.recentNote, 220);
+            }
+          }
+          continue;
+        }
+
+        // 6. Danh tiếng
+        if (groupFold === 'danh tieng' || groupFold === 'reputation') {
+          const rawFaction = segs[1];
+          if (!rawFaction) continue;
+          const canonical = resolveCanonicalFactionName(rawFaction);
+          let target = next.reputation.find((r) => r.faction === canonical);
+          if (!target) {
+            target = {
+              faction: canonical,
+              fame: 10,
+              attitude: 'Xưa nay chưa từng qua lại',
+            };
+            next.reputation.push(target);
+          }
+          if (segs.length === 2 && op.value && typeof op.value === 'object') {
+            const rec = op.value as Record<string, unknown>;
+            target.fame = clampNum(
+              pickKey(rec, ['Danh vọng', 'Uy tín', 'fame']),
+              0,
+              100,
+              target.fame,
+            );
+            target.attitude = cleanStr(
+              pickKey(rec, ['Thái độ', 'attitude']),
+              target.attitude,
+              160,
+            );
+          } else if (segs.length >= 3) {
+            if (
+              subFold === 'danh vong' ||
+              subFold === 'uy tin' ||
+              subFold === 'fame'
+            ) {
+              target.fame = clampNum(op.value, 0, 100, target.fame);
+            } else if (subFold === 'thai do' || subFold === 'attitude') {
+              target.attitude = cleanStr(op.value, target.attitude, 160);
+            }
+          }
+          continue;
+        }
+
+        // 7. Công việc / Sự việc
+        if (
+          groupFold === 'cong viec' ||
+          groupFold === 'su viec' ||
+          groupFold === 'tasks'
+        ) {
+          if (
+            fieldFold === 'viec hien tai' ||
+            fieldFold === 'hien tai' ||
+            fieldFold === 'current'
+          ) {
+            next.tasks.current = cleanStr(op.value, next.tasks.current, 240);
+          } else if (
+            fieldFold === 'viec can lam' ||
+            fieldFold === 'can lam' ||
+            fieldFold === 'todos'
+          ) {
+            if (segs.length === 2 && op.value && typeof op.value === 'object') {
+              const updated: MvuDongKinhTodoItem[] = [];
+              for (const [k, v] of Object.entries(op.value as Record<string, unknown>)) {
+                const title = cleanStr(k, '', 90);
+                if (title) updated.push({ title, detail: cleanStr(v, '', 200) });
+              }
+              next.tasks.todos = updated.slice(0, 5);
+            } else if (segs.length >= 3) {
+              const todoTitle = cleanStr(segs[2], '', 90);
+              if (!todoTitle) continue;
+              const tFold = foldKey(todoTitle);
+              const idx = next.tasks.todos.findIndex((t) => foldKey(t.title) === tFold);
+              if (op.op === 'remove') {
+                if (idx >= 0) next.tasks.todos.splice(idx, 1);
+              } else {
+                const detail = cleanStr(op.value, '', 200);
+                if (idx >= 0) {
+                  next.tasks.todos[idx] = { title: todoTitle, detail };
+                } else {
+                  next.tasks.todos.push({ title: todoTitle, detail });
+                }
+              }
             }
           }
         }
+      } catch {
+        // Safely skip malformed individual Đông Kinh patch op
       }
     }
-  }
 
-  // Enforce limits
-  next.relations = next.relations.slice(0, 10);
-  next.tasks.todos = next.tasks.todos.slice(0, 5);
+    // Enforce limits
+    next.relations = next.relations.slice(0, 10);
+    next.tasks.todos = next.tasks.todos.slice(0, 5);
 
-  // Compute turn-over-turn deltas
-  const cashDiff = next.wealth.cash - prev.wealth.cash;
-  if (cashDiff !== 0) next.cashDelta = cashDiff;
-  const silverDiff = next.wealth.silver - prev.wealth.silver;
-  if (silverDiff !== 0) next.silverDelta = silverDiff;
+    // Compute turn-over-turn deltas
+    const cashDiff = next.wealth.cash - prev.wealth.cash;
+    if (cashDiff !== 0) next.cashDelta = cashDiff;
+    const silverDiff = next.wealth.silver - prev.wealth.silver;
+    if (silverDiff !== 0) next.silverDelta = silverDiff;
 
-  for (const rel of next.relations) {
-    const oldRel = prev.relations.find((r) => foldKey(r.name) === foldKey(rel.name));
-    if (oldRel) {
-      const d = rel.affinity - oldRel.affinity;
-      if (d !== 0) rel.delta = d;
+    for (const rel of next.relations) {
+      const oldRel = prev.relations.find((r) => foldKey(r.name) === foldKey(rel.name));
+      if (oldRel) {
+        const d = rel.affinity - oldRel.affinity;
+        if (d !== 0) rel.delta = d;
+      }
     }
-  }
-  for (const rep of next.reputation) {
-    const oldRep = prev.reputation.find((r) => r.faction === rep.faction);
-    if (oldRep) {
-      const d = rep.fame - oldRep.fame;
-      if (d !== 0) rep.delta = d;
+    for (const rep of next.reputation) {
+      const oldRep = prev.reputation.find((r) => r.faction === rep.faction);
+      if (oldRep) {
+        const d = rep.fame - oldRep.fame;
+        if (d !== 0) rep.delta = d;
+      }
     }
-  }
 
-  return next;
+    return next;
+  } catch {
+    return prev;
+  }
 }
 
 export function mergeMvuDongKinhMeta(

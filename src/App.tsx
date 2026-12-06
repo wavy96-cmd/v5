@@ -6855,60 +6855,86 @@ export default function App() {
         }
       }
 
-      const extractedBeatPrompts = result.ok
-        ? extractStoryImageBeatPrompts(rawFinalText || result.text || '')
-        : null;
-      const extractedLkChoices = result.ok
-        ? extractLkChoicesFromText(rawFinalText || result.text || '').slice(0, 4)
-        : [];
-      const mvuEligibilityForSave = result.ok
-        ? getMvuEligibility(latest)
-        : null;
-      const priorBranchTurnsForMvu =
-        resolvedTurnIndex > 0 ? latest.turns.slice(0, resolvedTurnIndex) : [];
-      const previousMvuBeforeTurn =
-        mvuEligibilityForSave?.eligible && resolvedTurnIndex > 0
-          ? resolveMvuSnapshotForPage({
-              turns: latest.turns || [],
-              pageIndex: resolvedTurnIndex - 1,
-            }).snapshot
-          : null;
-      const mvuMcNameForSave =
-        getShowbizMcProfile(latest).name || latest.player?.name || '';
-      const rawExtractedMvuState = result.ok
-        ? extractMvuStateFromText(rawFinalText || result.text || '', {
-            previousMvu: previousMvuBeforeTurn,
-            mcName: mvuMcNameForSave,
-            flavor: mvuEligibilityForSave?.flavor,
-            apocalypseProfile: latest.world?.apocalypseProfile,
-            differentLifeProfile: latest.world?.differentLifeProfile,
-            cyberpunkProfile: latest.world?.cyberpunkProfile,
-          })
-        : null;
-      const boundCompForMvu =
-        rawExtractedMvuState && mvuEligibilityForSave?.eligible
-          ? getStoryBoundCompanionFromState(latest)
-          : null;
-      const extractedMvuState =
-        rawExtractedMvuState && mvuEligibilityForSave?.eligible
-          ? mergeMvuSnapshotPreservingHistory({
-              incoming: rawExtractedMvuState,
+      let extractedBeatPrompts: ReturnType<typeof extractStoryImageBeatPrompts> = null;
+      let extractedLkChoices: ReturnType<typeof extractLkChoicesFromText> = [];
+      if (result.ok) {
+        try {
+          extractedBeatPrompts = extractStoryImageBeatPrompts(
+            rawFinalText || result.text || '',
+          );
+        } catch {
+          extractedBeatPrompts = null;
+        }
+        try {
+          extractedLkChoices = extractLkChoicesFromText(
+            rawFinalText || result.text || '',
+          ).slice(0, 4);
+        } catch {
+          extractedLkChoices = [];
+        }
+      }
+
+      let extractedMvuState: ReturnType<typeof extractMvuStateFromText> = null;
+      if (result.ok) {
+        try {
+          const mvuEligibilityForSave = getMvuEligibility(latest);
+          const priorBranchTurnsForMvu =
+            resolvedTurnIndex > 0 ? latest.turns.slice(0, resolvedTurnIndex) : [];
+          const previousMvuBeforeTurn =
+            mvuEligibilityForSave.eligible && resolvedTurnIndex > 0
+              ? resolveMvuSnapshotForPage({
+                  turns: latest.turns || [],
+                  pageIndex: resolvedTurnIndex - 1,
+                }).snapshot
+              : null;
+          const mvuMcNameForSave =
+            getShowbizMcProfile(latest).name || latest.player?.name || '';
+          const rawExtractedMvuState = extractMvuStateFromText(
+            rawFinalText || result.text || '',
+            {
               previousMvu: previousMvuBeforeTurn,
-              historicalTurns: priorBranchTurnsForMvu,
-              currentTurnProse: finalText || '',
-              currentTurnRawAssistant: rawFinalText || result.text || '',
-              flavor: mvuEligibilityForSave.flavor,
-              lorebook: latest.world?.lorebook,
               mcName: mvuMcNameForSave,
-              player: latest.player,
-              showbizPhone: latest.showbizPhone,
-              portraits: latest.portraitBank?.portraits,
-              companionNpcs: boundCompForMvu?.npcs,
-              characterStates: latest.memory?.characterStates,
-              memoryEntries: latest.memory?.entries,
-              pokemonStarter: latest.world?.pokemonStarter,
-            })
-          : rawExtractedMvuState;
+              flavor: mvuEligibilityForSave.flavor,
+              apocalypseProfile: latest.world?.apocalypseProfile,
+              differentLifeProfile: latest.world?.differentLifeProfile,
+              cyberpunkProfile: latest.world?.cyberpunkProfile,
+            },
+          );
+          if (rawExtractedMvuState && mvuEligibilityForSave.eligible) {
+            const boundCompForMvu = getStoryBoundCompanionFromState(latest);
+            try {
+              extractedMvuState = mergeMvuSnapshotPreservingHistory({
+                incoming: rawExtractedMvuState,
+                previousMvu: previousMvuBeforeTurn,
+                historicalTurns: priorBranchTurnsForMvu,
+                currentTurnProse: finalText || '',
+                currentTurnRawAssistant: rawFinalText || result.text || '',
+                flavor: mvuEligibilityForSave.flavor,
+                lorebook: latest.world?.lorebook,
+                mcName: mvuMcNameForSave,
+                player: latest.player,
+                showbizPhone: latest.showbizPhone,
+                portraits: latest.portraitBank?.portraits,
+                companionNpcs: boundCompForMvu?.npcs,
+                characterStates: latest.memory?.characterStates,
+                memoryEntries: latest.memory?.entries,
+                pokemonStarter: latest.world?.pokemonStarter,
+              });
+            } catch {
+              extractedMvuState = rawExtractedMvuState;
+            }
+          } else {
+            extractedMvuState = rawExtractedMvuState;
+          }
+        } catch (mvuErr) {
+          appendProxyLog(
+            `[MVU] Bỏ qua khối cập nhật biến lỗi cuối lượt (vẫn giữ trọn chính văn): ${
+              mvuErr instanceof Error ? mvuErr.message : String(mvuErr)
+            }`,
+          );
+          extractedMvuState = null;
+        }
+      }
 
       const savedRawAssistant =
         rawFinalText && rawFinalText.trim() !== finalText.trim()

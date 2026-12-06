@@ -4779,9 +4779,9 @@ export async function executeModelTurn(options: {
             let prematureStreamErr: unknown = null;
 
             try {
-              // Decisive SSE loop: stays locked until EOF, user abort, `data: [DONE]`,
-              // terminal `finish_reason` (`stop` / `length` / `end_turn`), or complete `</UpdateVariable>`.
-              // The moment a terminal condition arrives, flush 100% of prose and tear down reader + transport immediately.
+              // Decisive SSE loop: stays completely independent of variable-update tags
+              // (<UpdateVariable>/<JSONPatch>/<mvu_state>) and locks strictly on transport
+              // completion: EOF, user abort, `data: [DONE]`, or terminal `finish_reason`.
               while (true) {
                 if (isSessionCancelled()) {
                   void reader.cancel().catch(() => {});
@@ -4821,15 +4821,7 @@ export async function executeModelTurn(options: {
                   emitMerged();
                 }
                 const hasTerminalReason = isTerminalFinishReason(lastFinishReason);
-                const maybeHasCloseUpdateVar =
-                  Boolean(contentAcc) &&
-                  (contentAcc.includes('</UpdateVariable') ||
-                    contentAcc.includes('</updatevariable') ||
-                    contentAcc.includes('</UPDATEVARIABLE'));
-                const closedUpdateVar =
-                  maybeHasCloseUpdateVar &&
-                  hasCompletedUpdateVariable(getMergedRaw());
-                if (receivedDoneMarker || hasTerminalReason || closedUpdateVar) {
+                if (receivedDoneMarker || hasTerminalReason) {
                   closeStreamImmediately();
                   break;
                 }
@@ -4852,16 +4844,9 @@ export async function executeModelTurn(options: {
                     emitMerged();
                   }
                 }
-                const maybeHasTailCloseUpdateVar =
-                  Boolean(contentAcc) &&
-                  (contentAcc.includes('</UpdateVariable') ||
-                    contentAcc.includes('</updatevariable') ||
-                    contentAcc.includes('</UPDATEVARIABLE'));
                 if (
                   receivedDoneMarker ||
-                  isTerminalFinishReason(lastFinishReason) ||
-                  (maybeHasTailCloseUpdateVar &&
-                    hasCompletedUpdateVariable(getMergedRaw()))
+                  isTerminalFinishReason(lastFinishReason)
                 ) {
                   receivedTerminalSignal = true;
                 }
@@ -4915,40 +4900,44 @@ export async function executeModelTurn(options: {
           };
 
           const isLikelyCutOffMidSentence = (raw: string): boolean => {
-            const trimmed = (raw || '').trim();
-            if (!trimmed) return false;
-            if (/<\/lk_choices\s*>\s*$/i.test(trimmed)) return false;
-            if (needsUpdateVariableTag && hasCompletedUpdateVariable(trimmed)) {
+            try {
+              const trimmed = (raw || '').trim();
+              if (!trimmed) return false;
+              if (/<\/lk_choices\s*>\s*$/i.test(trimmed)) return false;
+              if (needsUpdateVariableTag && hasCompletedUpdateVariable(trimmed)) {
+                return false;
+              }
+              if (needsMvuStateTag && /<\/mvu_state\s*>/i.test(trimmed)) {
+                return false;
+              }
+              // Cut off inside an incomplete XML/HTML tag (e.g. `<UpdateVar` or `</lk_ch`)
+              if (/<\/?[A-Za-z0-9_:-]*$/.test(trimmed)) return true;
+              // Check the visible prose tail after stripping completed hidden blocks
+              const cleanTail = stripStoryPlanningAndMeta(trimmed).trim();
+              if (!cleanTail) return false;
+              // Ends mid-word or mid-clause without natural sentence-ending punctuation
+              const lastChar = cleanTail.slice(-1);
+              const hasTerminalPunctuation =
+                /[.!?…"”»')\]}>~—–\n]/.test(lastChar) ||
+                /\*\*$/.test(cleanTail);
+              if (!hasTerminalPunctuation && !/<\/lk_choices>/i.test(trimmed)) {
+                return true;
+              }
+              // Also detect unclosed quotation mark at the very end when </lk_choices> is missing
+              const lastPara = cleanTail.split(/\n+/).pop() || '';
+              const doubleQuoteCount = (lastPara.match(/"/g) || []).length;
+              const openCurlyCount = (lastPara.match(/“/g) || []).length;
+              const closeCurlyCount = (lastPara.match(/”/g) || []).length;
+              if (
+                !/<\/lk_choices>/i.test(trimmed) &&
+                (doubleQuoteCount % 2 === 1 || openCurlyCount > closeCurlyCount)
+              ) {
+                return true;
+              }
+              return false;
+            } catch {
               return false;
             }
-            if (needsMvuStateTag && /<\/mvu_state\s*>/i.test(trimmed)) {
-              return false;
-            }
-            // Cut off inside an incomplete XML/HTML tag (e.g. `<UpdateVar` or `</lk_ch`)
-            if (/<\/?[A-Za-z0-9_:-]*$/.test(trimmed)) return true;
-            // Check the visible prose tail after stripping completed hidden blocks
-            const cleanTail = stripStoryPlanningAndMeta(trimmed).trim();
-            if (!cleanTail) return false;
-            // Ends mid-word or mid-clause without natural sentence-ending punctuation
-            const lastChar = cleanTail.slice(-1);
-            const hasTerminalPunctuation =
-              /[.!?…"”»')\]}>~—–\n]/.test(lastChar) ||
-              /\*\*$/.test(cleanTail);
-            if (!hasTerminalPunctuation && !/<\/lk_choices>/i.test(trimmed)) {
-              return true;
-            }
-            // Also detect unclosed quotation mark at the very end when </lk_choices> is missing
-            const lastPara = cleanTail.split(/\n+/).pop() || '';
-            const doubleQuoteCount = (lastPara.match(/"/g) || []).length;
-            const openCurlyCount = (lastPara.match(/“/g) || []).length;
-            const closeCurlyCount = (lastPara.match(/”/g) || []).length;
-            if (
-              !/<\/lk_choices>/i.test(trimmed) &&
-              (doubleQuoteCount % 2 === 1 || openCurlyCount > closeCurlyCount)
-            ) {
-              return true;
-            }
-            return false;
           };
 
           const evaluateStreamCompletion = (
@@ -4974,15 +4963,6 @@ export async function executeModelTurn(options: {
             const completedUpdateVar = hasCompletedUpdateVariable(accumulatedRaw);
             const missingUpdateVariable =
               needsUpdateVariableTag && !completedUpdateVar;
-            const missingMvuState =
-              needsMvuStateTag && !/<\/mvu_state\s*>/i.test(accumulatedRaw);
-            const hasUnclosedTag =
-              hasUnclosedUpdateVariable ||
-              hasOpenUnclosedTag(accumulatedRaw, 'JSONPatch') ||
-              hasOpenUnclosedTag(accumulatedRaw, 'mvu_state') ||
-              hasOpenUnclosedTag(accumulatedRaw, 'lk_choices') ||
-              hasOpenUnclosedTag(accumulatedRaw, 'wave_mind') ||
-              hasOpenUnclosedTag(accumulatedRaw, 'story_image_prompts');
             const hitLengthCap = isLengthFinishReason(info.lastFinishReason);
             const hasTerminalFinish =
               Boolean(info.receivedTerminalSignal) ||
@@ -4992,24 +4972,8 @@ export async function executeModelTurn(options: {
               !isGemini &&
               !hasTerminalFinish &&
               !info.fellBackToWholeJson;
-            const midSentenceCutoff = isLikelyCutOffMidSentence(accumulatedRaw);
 
-            if (
-              needsUpdateVariableTag &&
-              completedUpdateVar &&
-              !info.prematureStreamErr &&
-              !hitLengthCap &&
-              !hasUnclosedTag
-            ) {
-              return {
-                needsResume: false,
-                reason: '',
-                missingUpdateVariable: false,
-                hasUnclosedUpdateVariable: false,
-                hitLengthCap: false,
-              };
-            }
-
+            // 1. Genuine network/stream error while reading SSE -> auto-resume
             if (info.prematureStreamErr) {
               const errMsg =
                 info.prematureStreamErr instanceof Error
@@ -5023,24 +4987,8 @@ export async function executeModelTurn(options: {
                 hitLengthCap,
               };
             }
-            if (hasUnclosedUpdateVariable) {
-              return {
-                needsResume: true,
-                reason: 'chưa đóng thẻ </UpdateVariable>',
-                missingUpdateVariable,
-                hasUnclosedUpdateVariable,
-                hitLengthCap,
-              };
-            }
-            if (hasUnclosedTag) {
-              return {
-                needsResume: true,
-                reason: 'thẻ cuối lượt bị cắt dở giữa chừng',
-                missingUpdateVariable,
-                hasUnclosedUpdateVariable,
-                hitLengthCap,
-              };
-            }
+
+            // 2. Hit output token cap (`finish_reason: "length"` / `"max_tokens"`) -> auto-resume
             if (hitLengthCap) {
               return {
                 needsResume: true,
@@ -5050,37 +4998,27 @@ export async function executeModelTurn(options: {
                 hitLengthCap,
               };
             }
-            if (missingUpdateVariable) {
+
+            // 3. Clean terminal finish (`[DONE]` or `finish_reason: "stop"` / `"end_turn"`):
+            // NEVER block or force extra retries because of missing/unclosed/malformed
+            // <UpdateVariable>, <JSONPatch>, or <mvu_state> tags — variable parsing runs
+            // independently and fault-tolerantly after the stream finishes.
+            if (hasTerminalFinish || info.fellBackToWholeJson) {
               return {
-                needsResume: true,
-                reason: 'thiếu thẻ đóng </UpdateVariable>',
+                needsResume: false,
+                reason: '',
                 missingUpdateVariable,
                 hasUnclosedUpdateVariable,
-                hitLengthCap,
+                hitLengthCap: false,
               };
             }
-            if (missingMvuState) {
-              return {
-                needsResume: true,
-                reason: 'thiếu thẻ đóng </mvu_state>',
-                missingUpdateVariable,
-                hasUnclosedUpdateVariable,
-                hitLengthCap,
-              };
-            }
-            if (midSentenceCutoff) {
-              return {
-                needsResume: true,
-                reason: 'câu văn bị cắt ngang giữa chừng khi chưa đóng lượt',
-                missingUpdateVariable,
-                hasUnclosedUpdateVariable,
-                hitLengthCap,
-              };
-            }
+
+            // 4. Silent stream close without [DONE] or terminal finish_reason:
+            // resume only when the stream genuinely cut off before completing.
             if (
               closedWithoutDone &&
-              !hasTerminalFinish &&
-              !/<\/lk_choices\s*>/i.test(accumulatedRaw)
+              !/<\/lk_choices\s*>/i.test(accumulatedRaw) &&
+              !completedUpdateVar
             ) {
               return {
                 needsResume: true,
@@ -5090,6 +5028,21 @@ export async function executeModelTurn(options: {
                 hitLengthCap,
               };
             }
+
+            const hasUnclosedProseBlock =
+              hasOpenUnclosedTag(accumulatedRaw, 'lk_choices') ||
+              hasOpenUnclosedTag(accumulatedRaw, 'wave_mind') ||
+              hasOpenUnclosedTag(accumulatedRaw, 'story_image_prompts');
+            if (hasUnclosedProseBlock || isLikelyCutOffMidSentence(accumulatedRaw)) {
+              return {
+                needsResume: true,
+                reason: 'câu văn bị cắt ngang giữa chừng khi chưa nhận tín hiệu kết thúc',
+                missingUpdateVariable,
+                hasUnclosedUpdateVariable,
+                hitLengthCap,
+              };
+            }
+
             return {
               needsResume: false,
               reason: '',

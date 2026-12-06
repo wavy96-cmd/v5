@@ -557,12 +557,56 @@ export function parseStoryTurnStream(
     }
   }
 
-  let sanitizedWorking = normalizeParallelWorldTags(working)
+  const stripVariableUpdateBlocksSafely = (input: string): string => {
+    try {
+      let out = String(input || '');
+      if (!out) return '';
+
+      // 1. Always strip cleanly paired variable update blocks first
+      out = out
+        .replace(/<UpdateVariable\b[^>]*>[\s\S]*?<\/UpdateVariable\s*>/gi, '')
+        .replace(/<JSONPatch\b[^>]*>[\s\S]*?<\/JSONPatch\s*>/gi, '')
+        .replace(/<mvu_state\b[^>]*>[\s\S]*?<\/mvu_state\s*>/gi, '')
+        // Strip orphan closing variable tags without touching surrounding prose
+        .replace(/<\/(?:UpdateVariable|JSONPatch|mvu_state)\s*>/gi, '');
+
+      // 2. For any remaining UNCLOSED <UpdateVariable> / <JSONPatch> / <mvu_state> tag:
+      // hide the unclosed tail ONLY when visible prose already exists before it, OR when
+      // the remaining content after the tag is purely JSON/analysis markup (never wipe prose).
+      const unclosedMatch = /<(UpdateVariable|JSONPatch|mvu_state)\b[^>]*>/i.exec(out);
+      if (unclosedMatch && typeof unclosedMatch.index === 'number') {
+        const before = out.slice(0, unclosedMatch.index);
+        const beforeVisible = normalizeText(
+          before.replace(/<\/?[a-zA-Z_][^>]*>/g, ''),
+        );
+        if (beforeVisible.length > 0) {
+          out = before;
+        } else {
+          // No visible prose before the tag: preserve any accidental prose after stripping
+          // only variable tag markup / <Analysis> / JSON patch payload.
+          const afterBody = out
+            .slice(unclosedMatch.index + unclosedMatch[0].length)
+            .replace(/<Analysis\b[^>]*>[\s\S]*?(?:<\/Analysis\s*>|$)/gi, '')
+            .replace(/<JSONPatch\b[^>]*>[\s\S]*?(?:<\/JSONPatch\s*>|$)/gi, '')
+            .replace(/<\/?(?:UpdateVariable|JSONPatch|mvu_state|Analysis)\b[^>]*>/gi, '')
+            .replace(/```(?:json)?[\s\S]*?```/gi, '')
+            .trim();
+          const looksLikeRawJson = /^[[{]/.test(afterBody);
+          out = !looksLikeRawJson && afterBody.length > 0 ? afterBody : before;
+        }
+      }
+
+      return out;
+    } catch {
+      return String(input || '');
+    }
+  };
+
+  let sanitizedWorking = stripVariableUpdateBlocksSafely(
+    normalizeParallelWorldTags(working),
+  )
     .replace(STORY_WRAPPER_TAG_STRIP_RE, '')
     .replace(/<visual_memory\b[^>]*>[\s\S]*?(?:<\/visual_memory\s*>|$)/gi, '')
-    .replace(/<mvu_state\b[^>]*>[\s\S]*?(?:<\/mvu_state\s*>|$)/gi, '')
-    .replace(/<UpdateVariable\b[^>]*>[\s\S]*?(?:<\/UpdateVariable\s*>|$)/gi, '')
-    .replace(/<JSONPatch\b[^>]*>[\s\S]*?(?:<\/JSONPatch\s*>|$)/gi, '')
     .replace(/<initvar\b[^>]*>[\s\S]*?(?:<\/initvar\s*>|$)/gi, '')
     .replace(/<StatusPlaceHolderImpl\s*\/?>/gi, '')
     .replace(/<lk_choices\b[^>]*>[\s\S]*?(?:<\/lk_choices\s*>|$)/gi, '')
@@ -1293,7 +1337,13 @@ export function sanitizeCompletedStoryResponse(raw: string): string {
   const parsed = parseStoryTurnStream(original, false, false);
   const cleanMain = normalizeParallelWorldTags(parsed.mainText.trim());
   if (!cleanMain) {
-    return original;
+    // Fallback without leaking raw <UpdateVariable> / <JSONPatch> blocks if prose existed outside them
+    const strippedFallback = original
+      .replace(/<UpdateVariable\b[^>]*>[\s\S]*?<\/UpdateVariable\s*>/gi, '')
+      .replace(/<JSONPatch\b[^>]*>[\s\S]*?<\/JSONPatch\s*>/gi, '')
+      .replace(/<\/?(?:UpdateVariable|JSONPatch)\b[^>]*>/gi, '')
+      .trim();
+    return strippedFallback || original;
   }
   if (parsed.metaText) {
     return `${cleanMain}\n\n${parsed.metaText}`.trim();
